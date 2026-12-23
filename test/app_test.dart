@@ -1,0 +1,276 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mi_plata/app.dart';
+import 'package:mi_plata/data/models.dart';
+
+import 'support.dart';
+
+/// Desplaza las listas hasta que el elemento exista.
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  for (final delta in [const Offset(0, 250), const Offset(0, -150)]) {
+    for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
+      final lists = find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .hitTestable();
+      if (lists.evaluate().isEmpty) return;
+      await tester.drag(lists.first, delta);
+      await tester.pumpAndSettle();
+    }
+  }
+}
+
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await reveal(tester, finder);
+  await tester.ensureVisible(finder.first);
+  await tester.pumpAndSettle();
+  await tester.tap(finder.first);
+  await tester.pumpAndSettle();
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
+Finder nav(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+
+void main() {
+  setUpAll(setUpFonts);
+  // Un toque que no llega a su destino es un fallo.
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
+  testWidgets('primer uso, anotar un gasto y ver el saldo', (tester) async {
+    usePhone(tester);
+    final store = emptyStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.text('Comenzar'));
+    await tester.enterText(find.byType(TextField).at(1), '5000');
+    await tap(tester, find.text('Continuar'));
+    await tester.enterText(find.byType(TextField).first, '968');
+    await tap(tester, find.text('Listo'));
+
+    expect(store.settings.onboarded, true);
+    expect(store.accounts.length, 2);
+    expect(store.rateOf('USD'), 968);
+    expect(find.text('5,000 CUP'), findsWidgets);
+
+    await tap(tester, find.text('Anotar'));
+    for (final key in ['3', '×', '2', '5', '0']) {
+      await tap(tester, find.widgetWithText(InkWell, key));
+    }
+    expect(find.text('750 CUP'), findsOneWidget);
+    await tap(tester, find.text('Guardar'));
+    expect(find.text('Elige una categoría'), findsOneWidget);
+    await tap(tester, find.text('Agro'));
+    await tap(tester, find.text('Guardar'));
+
+    expect(store.data.txs.single.amount, 75000);
+    expect(find.text('4,250 CUP'), findsWidgets);
+    await reveal(tester, find.text('−750 CUP'));
+    expect(find.text('−750 CUP'), findsOneWidget);
+  });
+
+  testWidgets('cambiar dólares a pesos', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    final usd = store.balanceOf('usd'), cash = store.balanceOf('cash');
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.text('Cambiar'));
+    await tap(tester, find.widgetWithText(InkWell, '1'));
+    await tap(tester, find.widgetWithText(InkWell, '0'));
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Efectivo USD').first);
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Efectivo CUP').last);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Monto que llega'),
+      '9700',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cambio a 970 CUP por 1 USD'), findsOneWidget);
+    await tap(tester, find.text('Guardar'));
+
+    expect(store.balanceOf('usd'), usd - 1000);
+    expect(store.balanceOf('cash'), cash + 970000);
+    final saved = store.data.txs.firstWhere((t) => t.amount == 1000);
+    expect(saved.type, TxType.transfer);
+  });
+
+  testWidgets('editar, borrar y deshacer', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    final count = store.data.txs.length;
+
+    await tap(tester, nav('Movimientos'));
+    await tester.enterText(find.byType(TextField).first, 'frijol');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Agro'));
+    expect(find.text('Editar'), findsOneWidget);
+    await tap(tester, find.byTooltip('Eliminar'));
+    expect(store.data.txs.length, count - 1);
+    await tap(tester, find.text('Deshacer'));
+    expect(store.data.txs.length, count);
+  });
+
+  for (final theme in ['light', 'dark']) {
+    testWidgets('todas las pantallas caben en un teléfono pequeño ($theme)', (
+      tester,
+    ) async {
+      usePhone(tester, size: const Size(320, 600));
+      final store = await demoStore();
+      await store.updateSettings((s) => s.theme = theme);
+      await tester.pumpWidget(MiPlataApp(store: store));
+      await tester.pumpAndSettle();
+
+      Future<void> scrollAll() async {
+        for (var i = 0; i < 6; i++) {
+          final list = find.byType(Scrollable).hitTestable();
+          if (list.evaluate().isEmpty) return;
+          await tester.drag(list.first, const Offset(0, -400));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      await scrollAll();
+      for (final tab in ['Movimientos', 'Reportes']) {
+        await tap(tester, nav(tab));
+        await scrollAll();
+      }
+      await tap(tester, nav('Más'));
+      for (final entry in [
+        'Presupuestos',
+        'Metas de ahorro',
+        'Deudas',
+        'Pagos fijos',
+        'Billeteras',
+        'Categorías',
+        'Tasas de cambio',
+        'Convertidor',
+        'Contador de efectivo',
+        'Respaldo y exportar',
+        'Ajustes',
+      ]) {
+        await tap(tester, find.text(entry));
+        await scrollAll();
+        await back(tester);
+      }
+
+      // Formularios y detalles.
+      Future<void> open(String screen, List<Finder> steps) async {
+        await tap(tester, find.text(screen));
+        for (final step in steps) {
+          await tap(tester, step);
+          await scrollAll();
+          await back(tester);
+        }
+        await back(tester);
+      }
+
+      final fab = find.byType(FloatingActionButton);
+      await open('Presupuestos', [fab, find.text('Transporte')]);
+      await open('Metas de ahorro', [fab, find.text('Panel solar y batería')]);
+      await open('Deudas', [fab, find.text('Yusniel')]);
+      await open('Pagos fijos', [fab, find.text('Internet Nauta Hogar')]);
+      await open('Billeteras', [fab, find.text('Efectivo CUP')]);
+      await open('Categorías', [fab, find.text('Comida')]);
+    });
+  }
+
+  testWidgets('con letra grande no se desborda nada', (tester) async {
+    usePhone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.text('Cambiar'));
+    await back(tester);
+    await tap(tester, find.text('Anotar'));
+    await back(tester);
+    for (final tab in ['Movimientos', 'Reportes', 'Más']) {
+      await tap(tester, nav(tab));
+    }
+    for (final entry in [
+      'Presupuestos',
+      'Metas de ahorro',
+      'Deudas',
+      'Pagos fijos',
+      'Billeteras',
+      'Convertidor',
+      'Contador de efectivo',
+      'Ajustes',
+    ]) {
+      await tap(tester, find.text(entry));
+      await back(tester);
+    }
+  });
+
+  testWidgets('borrar todo vuelve al inicio', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Ajustes'));
+    await tap(tester, find.text('Borrar todos los datos'));
+    await tap(tester, find.text('Borrar todo'));
+
+    expect(store.data.txs, isEmpty);
+    expect(find.text('Comenzar'), findsOneWidget);
+  });
+
+  testWidgets('editar una transferencia no inventa comisiones', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await store.saveTx(
+      tx(
+        TxType.transfer,
+        100000,
+        'card',
+        to: 'cash',
+        received: 100000,
+        toCurrency: 'CUP',
+        note: 'sacar efectivo',
+      ),
+    );
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, nav('Movimientos'));
+    await tap(tester, find.text('Transferencia'));
+    await tap(tester, find.byKey(const Key('amount')));
+    await tap(tester, find.widgetWithText(InkWell, '0'));
+    await tap(tester, find.text('Guardar'));
+
+    final edited = store.data.txs.firstWhere((t) => t.note == 'sacar efectivo');
+    expect(edited.amount, 1000000);
+    expect(edited.toAmount, 1000000);
+  });
+
+  testWidgets('el PIN bloquea la app', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await store.setPin('2468');
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.text('Escribe tu PIN'), findsOneWidget);
+
+    for (final d in ['1', '1', '1', '1']) {
+      await tap(tester, find.widgetWithText(TextButton, d));
+    }
+    expect(find.text('PIN incorrecto'), findsOneWidget);
+    for (final d in ['2', '4', '6', '8']) {
+      await tap(tester, find.widgetWithText(TextButton, d));
+    }
+    expect(find.text('Escribe tu PIN'), findsNothing);
+  });
+}

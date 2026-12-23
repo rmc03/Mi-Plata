@@ -1,0 +1,293 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mi_plata/data/models.dart';
+import 'package:mi_plata/data/storage.dart';
+import 'package:mi_plata/data/store.dart';
+import 'package:mi_plata/util/calculator.dart';
+import 'package:mi_plata/util/format.dart';
+
+import 'support.dart';
+
+void main() {
+  group('números', () {
+    test('formato', () {
+      expect(number(0), '0');
+      expect(number(123456789), '1,234,567.89');
+      expect(number(-150005), '−1,500.05');
+      expect(money(150000, 'CUP'), '1,500 CUP');
+    });
+
+    test('lectura con distintos separadores', () {
+      expect(parseCents('1500'), 150000);
+      expect(parseCents('1,500'), 150000);
+      expect(parseCents('1.500'), 150000);
+      expect(parseCents('1,500.50'), 150050);
+      expect(parseCents('1.500,50'), 150050);
+      expect(parseCents('12,5'), 1250);
+      expect(parseCents('0.125'), 13);
+      expect(parseCents('1.000.000'), 100000000);
+      expect(parseCents(''), null);
+      expect(parseCents('abc'), null);
+      expect(parseCents('9999999999999999999'), null);
+    });
+
+    test('calculadora', () {
+      String type(List<String> keys) => keys.fold('', pressKey);
+      expect(evaluate(type(['1', '000'])), 100000);
+      expect(evaluate(type(['3', '×', '2', '5', '0', '+', '5', '0'])), 80000);
+      expect(evaluate(type(['1', '0', '0', '−', '3', '0'])), 7000);
+      expect(evaluate(type(['1', '2', '+'])), 1200);
+      expect(type(['+']), '');
+      expect(type(['0', '0', '5']), '5');
+      expect(type(['.', '5', '5', '5']), '0.55');
+      expect(type(['1', '.', '000']), '1.00');
+      expect(type(['5', '+', '×']), '5×');
+      expect(type(['5', '⌫', '⌫']), '');
+    });
+  });
+
+  group('saldos', () {
+    late Store s;
+    setUp(() async {
+      s = emptyStore();
+      await s.saveAccount(account('a', 'Efectivo', 'CUP', initial: 100000));
+      await s.saveAccount(account('b', 'Tarjeta', 'CUP'));
+      await s.saveAccount(account('u', 'Dólares', 'USD', initial: 10000));
+      await s.setRate('USD', 900);
+    });
+
+    test('ingresos, gastos y cambio de moneda', () async {
+      await s.saveTx(tx(TxType.income, 50000, 'a', category: 'salary'));
+      await s.saveTx(tx(TxType.expense, 20000, 'a', category: 'food'));
+      await s.saveTx(
+        tx(
+          TxType.transfer,
+          1000,
+          'u',
+          currency: 'USD',
+          to: 'a',
+          received: 900000,
+          toCurrency: 'CUP',
+          rate: 900,
+        ),
+      );
+      expect(s.balanceOf('a'), 1030000);
+      expect(s.balanceOf('u'), 9000);
+      expect(s.netWorth('CUP'), 1030000 + 9000 * 900);
+      expect(s.netWorth('USD'), ((1030000 / 900) + 9000).round());
+      final month = s.monthStats(today);
+      expect(month.income, 50000);
+      expect(month.expense, 20000, reason: 'cambiar moneda no es gasto');
+    });
+
+    test('la comisión de una transferencia cuenta como gasto', () async {
+      await s.saveTx(
+        tx(
+          TxType.transfer,
+          50000,
+          'a',
+          to: 'b',
+          received: 45000,
+          toCurrency: 'CUP',
+        ),
+      );
+      expect(s.balanceOf('a'), 50000);
+      expect(s.balanceOf('b'), 45000);
+      expect(s.monthStats(today).expenseByCategory, {'fees': 5000});
+    });
+
+    test('los reportes usan la tasa del día del movimiento', () async {
+      await s.saveTx(
+        tx(
+          TxType.expense,
+          100,
+          'u',
+          currency: 'USD',
+          category: 'food',
+          rate: 500,
+        ),
+      );
+      await s.setRate('USD', 1000);
+      expect(s.monthStats(today).expense, 50000);
+      expect(s.monthStats(today, currency: 'USD').expense, 100);
+    });
+
+    test('sin tasa no se inventa un valor', () async {
+      await s.saveAccount(account('m', 'MLC', 'MLC', initial: 500));
+      await s.saveTx(
+        tx(TxType.expense, 100, 'm', currency: 'MLC', category: 'food'),
+      );
+      expect(s.missingRates, ['MLC']);
+      expect(s.monthStats(today).unconverted, 1);
+      expect(s.monthStats(today).expense, 0);
+      expect(s.netWorth('MLC'), null);
+    });
+
+    test('ajustar el saldo no es gasto', () async {
+      await s.adjustBalance('a', 30000);
+      expect(s.balanceOf('a'), 30000);
+      expect(s.monthStats(today).expense, 0);
+    });
+
+    test('una billetera con historial solo se archiva en cero', () async {
+      await s.saveTx(tx(TxType.expense, 1000, 'a', category: 'food'));
+      expect(await s.removeAccount('a'), false);
+      await s.adjustBalance('a', 0);
+      expect(await s.removeAccount('a'), true);
+      expect(s.account('a')!.archived, true);
+      expect(await s.removeAccount('b'), true);
+      expect(s.account('b'), null);
+    });
+
+    test('borrar una categoría pasa sus movimientos a Otros', () async {
+      await s.saveTx(tx(TxType.expense, 1000, 'a', category: 'agro'));
+      await s.setBudget('agro', 5000);
+      await s.deleteCategory(s.category('agro')!);
+      expect(s.data.txs.single.categoryId, 'other_expense');
+      expect(s.data.budgets, isEmpty);
+    });
+  });
+
+  test('deudas: préstamo, pago, borrar y deshacer', () async {
+    final s = emptyStore();
+    await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+    final debt = Debt(
+      id: 'd',
+      iOwe: true,
+      person: 'Ana',
+      currency: 'CUP',
+      amount: 1000,
+      date: today,
+    );
+    await s.addDebt(debt, accountId: 'a');
+    expect(s.balanceOf('a'), 1000);
+    await s.payDebt(debt, 5000, accountId: 'a');
+    expect(debt.settled, true);
+    expect(s.balanceOf('a'), 0);
+    expect(s.monthStats(today).income, 0);
+    expect(s.monthStats(today).expense, 0);
+
+    final payment = s.data.txs.firstWhere((t) => t.ref == TxRef.debtPayment);
+    await s.deleteTx(payment);
+    expect(debt.pending, 1000);
+    await s.restoreTx(payment);
+    expect(debt.pending, 0);
+
+    await s.deleteDebt(debt);
+    expect(s.data.txs, isEmpty);
+    expect(s.balanceOf('a'), 0);
+  });
+
+  test('pago fijo del día 31 no se corre al 28', () {
+    var r = Recurring(
+      id: 'r',
+      name: 'x',
+      isIncome: false,
+      amount: 1,
+      accountId: 'a',
+      categoryId: 'power',
+      frequency: Frequency.monthly,
+      nextDate: DateTime(2027, 1, 31),
+    );
+    r.nextDate = r.following();
+    expect(r.nextDate, DateTime(2027, 2, 28));
+    r = Recurring.fromJson(r.toJson());
+    expect(r.following(), DateTime(2027, 3, 31));
+  });
+
+  group('respaldo', () {
+    test('ida y vuelta completa sin el PIN', () async {
+      final s = await demoStore();
+      await s.setPin('1234');
+      expect(s.checkPin('1234'), true);
+      expect(s.checkPin('0000'), false);
+
+      final text = s.exportJson();
+      expect(text, isNot(contains('pinHash')));
+      final copy = emptyStore();
+      await copy.setPin('9999');
+      await copy.restore(Store.parseBackup(text));
+      expect(copy.balances, s.balances);
+      expect(copy.data.txs.length, s.data.txs.length);
+      expect(copy.data.debts.first.pending, s.data.debts.first.pending);
+      expect(copy.data.goals.first.saved, 26000);
+      expect(copy.checkPin('9999'), true, reason: 'conserva su PIN');
+    });
+
+    test('rechaza archivos que no sirven', () {
+      for (final bad in [
+        '',
+        'hola',
+        '[]',
+        '{}',
+        '{"app":"otra","schema":1}',
+        '{"app":"mi_plata","schema":99}',
+        '{"app":"mi_plata","schema":1}',
+      ]) {
+        expect(
+          () => Store.parseBackup(bad),
+          throwsFormatException,
+          reason: bad,
+        );
+      }
+    });
+
+    test('el CSV escapa comillas y fórmulas', () async {
+      final s = emptyStore();
+      await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+      await s.saveTx(
+        tx(TxType.expense, 150050, 'a', category: 'food', note: '=1+1 "x"'),
+      );
+      final csv = s.exportCsv();
+      expect(csv, startsWith('\uFEFF"Fecha"'));
+      expect(csv, contains('"1500.50"'));
+      expect(csv, contains('"\'=1+1 ""x"""'));
+    });
+  });
+
+  group('archivo', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('miplata'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('guarda y vuelve a cargar', () async {
+      final s = await Store.open(FileStorage(dir));
+      await s.saveAccount(account('a', 'Efectivo', 'CUP', initial: 5));
+      final again = await Store.open(FileStorage(dir));
+      expect(again.balanceOf('a'), 5);
+    });
+
+    test('si el archivo se daña usa la copia anterior', () async {
+      final storage = FileStorage(dir);
+      final s = await Store.open(storage);
+      await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+      await s.saveAccount(account('b', 'Tarjeta', 'CUP'));
+      File('${dir.path}/mi_plata.json').writeAsStringSync('{"app":');
+      final again = await Store.open(FileStorage(dir));
+      expect(again.account('a'), isNotNull);
+    });
+
+    test('si todo está dañado avisa y no sobrescribe', () async {
+      final file = File('${dir.path}/mi_plata.json')
+        ..writeAsStringSync('basura');
+      await expectLater(
+        Store.open(FileStorage(dir)),
+        throwsA(isA<CorruptDataException>()),
+      );
+      expect(file.readAsStringSync(), 'basura');
+    });
+
+    test('muchas escrituras seguidas no se pisan', () async {
+      final s = await Store.open(FileStorage(dir));
+      await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+      await Future.wait([
+        for (var i = 0; i < 30; i++)
+          s.saveTx(tx(TxType.income, 100, 'a', category: 'salary')),
+      ]);
+      expect(s.saveError, null);
+      final again = await Store.open(FileStorage(dir));
+      expect(again.balanceOf('a'), 3000);
+    });
+  });
+}

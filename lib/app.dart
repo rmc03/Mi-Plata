@@ -1,0 +1,73 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import 'data/store.dart';
+import 'screens/lock.dart';
+import 'screens/onboarding.dart';
+import 'screens/shell.dart';
+import 'theme.dart';
+
+class MiPlataApp extends StatelessWidget {
+  const MiPlataApp({super.key, required this.store});
+
+  final Store store;
+
+  @override
+  Widget build(BuildContext context) => ChangeNotifierProvider.value(
+    value: store,
+    child: Consumer<Store>(
+      builder: (context, store, _) => MaterialApp(
+        title: 'Mi Plata',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: switch (store.settings.theme) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        },
+        locale: const Locale('es'),
+        supportedLocales: const [Locale('es')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => LockGate(child: child!),
+        home: store.settings.onboarded
+            ? const Shell()
+            : const OnboardingScreen(),
+      ),
+    ),
+  );
+}
+
+/// Si los datos no se pueden leer se avisa, sin tocar los archivos.
+class StartupError extends StatelessWidget {
+  const StartupError({super.key, required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(Brightness.light),
+    home: Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline_rounded, size: 56),
+              const SizedBox(height: 16),
+              const Text(
+                'No se pudo abrir Mi Plata. Tus archivos no se han '
+                'modificado; no desinstales la app para no perderlos.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              SelectableText('$error', textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

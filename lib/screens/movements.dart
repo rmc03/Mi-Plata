@@ -1,0 +1,230 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../data/models.dart';
+import '../data/store.dart';
+import '../theme.dart';
+import '../util/format.dart';
+import '../widgets/common.dart';
+import 'tx_form.dart';
+
+enum _Filter {
+  all('Todos'),
+  expense('Gastos'),
+  income('Ingresos'),
+  transfer('Transferencias'),
+  other('Préstamos y ajustes');
+
+  const _Filter(this.label);
+  final String label;
+
+  bool accepts(TxType t) => switch (this) {
+    all => true,
+    expense => t == TxType.expense,
+    income => t == TxType.income,
+    transfer => t == TxType.transfer,
+    other => t == TxType.moneyIn || t == TxType.moneyOut,
+  };
+}
+
+class MovementsScreen extends StatefulWidget {
+  const MovementsScreen({super.key});
+
+  @override
+  State<MovementsScreen> createState() => _MovementsScreenState();
+}
+
+class _MovementsScreenState extends State<MovementsScreen> {
+  late DateTime _month = monthStart(context.read<Store>().now());
+  var _filter = _Filter.all;
+  String? _accountId;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(Store store, Tx t, String query) {
+    final text = [
+      t.note,
+      store.category(t.categoryId)?.name ?? '',
+      store.account(t.accountId)?.name ?? '',
+      store.account(t.toAccountId)?.name ?? '',
+      t.currency,
+      number(t.amount).replaceAll(',', ''),
+    ].join(' ').toLowerCase();
+    return text.contains(query);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final query = _search.text.trim().toLowerCase();
+    final filtered = [
+      for (final t in store.data.txs)
+        // Al buscar se mira en todo el historial.
+        if ((query.isNotEmpty || sameMonth(t.date, _month)) &&
+            _filter.accepts(t.type) &&
+            (_accountId == null ||
+                t.accountId == _accountId ||
+                t.toAccountId == _accountId) &&
+            (query.isEmpty || _matches(store, t, query)))
+          t,
+    ];
+
+    // Lista plana de encabezados (DateTime) y movimientos.
+    final rows = <Object>[];
+    for (final t in filtered) {
+      final day = dayOf(t.date);
+      if (rows.whereType<DateTime>().lastOrNull != day) rows.add(day);
+      rows.add(t);
+    }
+
+    int dayTotal(DateTime day) {
+      var total = 0;
+      for (final t in filtered.where((t) => dayOf(t.date) == day)) {
+        if (t.type == TxType.income) total += store.cupValue(t) ?? 0;
+        if (t.type == TxType.expense) total -= store.cupValue(t) ?? 0;
+      }
+      return total;
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Buscar por nota, categoría o monto',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpiar búsqueda',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(_search.clear),
+                    ),
+              isDense: true,
+            ),
+          ),
+        ),
+        if (query.isEmpty)
+          MonthSelector(
+            label: monthName(_month),
+            onPrevious: () => setState(() => _month = addMonths(_month, -1)),
+            onNext: () => setState(() => _month = addMonths(_month, 1)),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Text('${filtered.length} resultados en todo el historial'),
+          ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            spacing: 8,
+            children: [
+              PopupMenuButton<String>(
+                tooltip: 'Filtrar por billetera',
+                onSelected: (id) =>
+                    setState(() => _accountId = id.isEmpty ? null : id),
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: '',
+                    child: Text('Todas las billeteras'),
+                  ),
+                  for (final a in store.data.accounts)
+                    PopupMenuItem(value: a.id, child: Text(a.name)),
+                ],
+                child: Chip(
+                  avatar: const Icon(Icons.filter_list_rounded, size: 18),
+                  label: Text(store.account(_accountId)?.name ?? 'Billetera'),
+                ),
+              ),
+              for (final f in _Filter.values)
+                ChoiceChip(
+                  label: Text(f.label),
+                  selected: _filter == f,
+                  onSelected: (_) => setState(() => _filter = f),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Expanded(
+          child: rows.isEmpty
+              ? const SingleChildScrollView(
+                  child: EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'Nada por aquí',
+                    message: 'No hay movimientos con estos filtros.',
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) {
+                    final row = rows[i];
+                    if (row is DateTime) {
+                      final total = dayTotal(row);
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                dayLabel(row, store.now()),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (total != 0)
+                              Text(
+                                shown(
+                                  context,
+                                  '${total > 0 ? '+' : ''}${money(total, 'CUP')}',
+                                ),
+                                style: TextStyle(
+                                  color: context.muted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    }
+                    final t = row as Tx;
+                    return Dismissible(
+                      key: ValueKey(t.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        color: context.expenseColor,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 24),
+                        child: const Icon(
+                          Icons.delete_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
+                      onDismissed: (_) => deleteWithUndo(context, t),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: TxTile(
+                          t,
+                          onTap: () => openTxForm(context, tx: t),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
