@@ -31,6 +31,8 @@ Para una versión nueva, sube `version:` en `pubspec.yaml`.
 
 ### La web en Vercel
 
+**https://mi-plata-seven.vercel.app** (la app, en `/app/`).
+
 Vercel compila la web con cada push (`vercel.json` y `tool/vercel-build.sh`):
 la página de presentación (`site/`) queda en `/` y la app en `/app/`. Después
 de la primera visita la app abre sin conexión (`web/sw.js`). El dibujo del icono
