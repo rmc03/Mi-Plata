@@ -9,7 +9,7 @@ name: Compilar
 # ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD.
 on:
   push:
-    branches: [master, claude/magical-brahmagupta-il58j6]
+    branches: [master]
     paths-ignore:
       - "**.md"
   workflow_dispatch:
