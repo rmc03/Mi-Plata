@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -250,6 +251,40 @@ class _TxFormScreenState extends State<TxFormScreen> {
     setState(() => _keypad = true);
   }
 
+  /// Permite escribir el monto con un teclado físico (Windows y web).
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent ||
+        _noteFocus.hasFocus ||
+        _receivedFocus.hasFocus ||
+        _rateFocus.hasFocus) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final char = event.character;
+    final String pressed;
+    if (char != null && RegExp(r'^[\d.]$').hasMatch(char)) {
+      pressed = char;
+    } else if (char == ',') {
+      pressed = '.';
+    } else if (char == '+') {
+      pressed = '+';
+    } else if (char == '-') {
+      pressed = '−';
+    } else if (char == '*') {
+      pressed = '×';
+    } else if (key == LogicalKeyboardKey.backspace) {
+      pressed = '⌫';
+    } else if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      _save();
+      return KeyEventResult.handled;
+    } else {
+      return KeyEventResult.ignored;
+    }
+    setState(() => _expression = pressKey(_expression, pressed));
+    return KeyEventResult.handled;
+  }
+
   /// Categorías ordenadas por las que más se usan.
   List<Category> get _categories {
     final uses = <String, int>{};
@@ -310,246 +345,251 @@ class _TxFormScreenState extends State<TxFormScreen> {
             ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: NotificationListener<UserScrollNotification>(
-                // Al desplazar el formulario se esconde el teclado numérico.
-                onNotification: (n) {
-                  if (_keypad &&
-                      n.metrics.axis == Axis.vertical &&
-                      n.direction == ScrollDirection.reverse) {
-                    setState(() => _keypad = false);
-                  }
-                  return false;
-                },
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  children: [
-                    SegmentedButton<TxType>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(
-                          value: TxType.expense,
-                          label: Text('Gasto'),
-                        ),
-                        ButtonSegment(
-                          value: TxType.income,
-                          label: Text('Ingreso'),
-                        ),
-                        ButtonSegment(
-                          value: TxType.transfer,
-                          label: Text('Transferir'),
-                        ),
-                      ],
-                      selected: {_type},
-                      onSelectionChanged: (s) => setState(() {
-                        _type = s.first;
-                        _categoryId = null;
-                      }),
-                    ),
-                    InkWell(
-                      onTap: _openKeypad,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        child: Column(
-                          children: [
-                            FittedBox(
-                              child: Text(
-                                money(amount, currency),
-                                key: const Key('amount'),
-                                style: TextStyle(
-                                  fontSize: 40,
-                                  fontWeight: FontWeight.w800,
-                                  color: color,
-                                ),
-                              ),
-                            ),
-                            if (!_keypad)
-                              Text(
-                                'Toca el monto para escribir',
-                                style: TextStyle(
-                                  color: context.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            if (hasOperation(_expression))
-                              Text(
-                                _expression,
-                                style: TextStyle(color: context.muted),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    label(_isTransfer ? 'Sale de' : 'Billetera'),
-                    AccountPicker(
-                      accounts: accounts,
-                      value: _accountId,
-                      onChanged: (id) => setState(() {
-                        _accountId = id;
-                        _rate.clear();
-                        _received.clear();
-                        _rateEdited = true;
-                      }),
-                    ),
-                    if (_isTransfer) ...[
-                      label('Llega a'),
-                      AccountPicker(
-                        accounts: accounts
-                            .where((a) => a.id != _accountId)
-                            .toList(),
-                        value: _toId,
-                        onChanged: (id) => setState(() {
-                          _toId = id;
-                          _received.clear();
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: NotificationListener<UserScrollNotification>(
+                  // Al desplazar el formulario se esconde el teclado numérico.
+                  onNotification: (n) {
+                    if (_keypad &&
+                        n.metrics.axis == Axis.vertical &&
+                        n.direction == ScrollDirection.reverse) {
+                      setState(() => _keypad = false);
+                    }
+                    return false;
+                  },
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    children: [
+                      SegmentedButton<TxType>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(
+                            value: TxType.expense,
+                            label: Text('Gasto'),
+                          ),
+                          ButtonSegment(
+                            value: TxType.income,
+                            label: Text('Ingreso'),
+                          ),
+                          ButtonSegment(
+                            value: TxType.transfer,
+                            label: Text('Transferir'),
+                          ),
+                        ],
+                        selected: {_type},
+                        onSelectionChanged: (s) => setState(() {
+                          _type = s.first;
+                          _categoryId = null;
                         }),
                       ),
-                      if (_to != null) ...[
-                        const SizedBox(height: 12),
+                      InkWell(
+                        onTap: _openKeypad,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          child: Column(
+                            children: [
+                              FittedBox(
+                                child: Text(
+                                  money(amount, currency),
+                                  key: const Key('amount'),
+                                  style: TextStyle(
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.w800,
+                                    color: color,
+                                  ),
+                                ),
+                              ),
+                              if (!_keypad)
+                                Text(
+                                  'Toca el monto para escribir',
+                                  style: TextStyle(
+                                    color: context.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              if (hasOperation(_expression))
+                                Text(
+                                  _expression,
+                                  style: TextStyle(color: context.muted),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      label(_isTransfer ? 'Sale de' : 'Billetera'),
+                      AccountPicker(
+                        accounts: accounts,
+                        value: _accountId,
+                        onChanged: (id) => setState(() {
+                          _accountId = id;
+                          _rate.clear();
+                          _received.clear();
+                          _rateEdited = true;
+                        }),
+                      ),
+                      if (_isTransfer) ...[
+                        label('Llega a'),
+                        AccountPicker(
+                          accounts: accounts
+                              .where((a) => a.id != _accountId)
+                              .toList(),
+                          value: _toId,
+                          onChanged: (id) => setState(() {
+                            _toId = id;
+                            _received.clear();
+                          }),
+                        ),
+                        if (_to != null) ...[
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _received,
+                            focusNode: _receivedFocus,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            inputFormatters: [amountInput],
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              labelText: 'Monto que llega',
+                              suffixText: _to!.currency,
+                              hintText: _suggested == null
+                                  ? null
+                                  : number(_suggested!),
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
+                              helperText: _exchangeHelp(amount),
+                              helperMaxLines: 2,
+                            ),
+                          ),
+                        ],
+                      ] else ...[
+                        label('Categoría'),
+                        LayoutBuilder(
+                          builder: (context, box) => Wrap(
+                            children: [
+                              for (final c in _categories)
+                                SizedBox(
+                                  width: box.maxWidth / 4,
+                                  child: _CategoryItem(
+                                    category: c,
+                                    selected: c.id == _categoryId,
+                                    onTap: () =>
+                                        setState(() => _categoryId = c.id),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      label('Fecha'),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Hoy'),
+                            selected: dayOf(_date) == today,
+                            onSelected: (_) => _setDate(today),
+                          ),
+                          ChoiceChip(
+                            label: const Text('Ayer'),
+                            selected: dayOf(_date) == yesterday,
+                            onSelected: (_) => _setDate(yesterday),
+                          ),
+                          ChoiceChip(
+                            avatar: const Icon(Icons.event_rounded, size: 18),
+                            showCheckmark: false,
+                            label: Text(otherDay ? fullDate(_date) : 'Otra'),
+                            selected: otherDay,
+                            onSelected: (_) async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate: _date,
+                                firstDate: DateTime(2000),
+                                lastDate: DateTime(2100),
+                              );
+                              if (picked != null) _setDate(picked);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _note,
+                        focusNode: _noteFocus,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Nota (opcional)',
+                          prefixIcon: Icon(Icons.edit_note_rounded),
+                        ),
+                      ),
+                      if (currency != 'CUP' && !_rateFromExchange) ...[
+                        const SizedBox(height: 14),
                         TextField(
-                          controller: _received,
-                          focusNode: _receivedFocus,
+                          controller: _rate,
+                          focusNode: _rateFocus,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                           inputFormatters: [amountInput],
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) => setState(() => _rateEdited = true),
                           decoration: InputDecoration(
-                            labelText: 'Monto que llega',
-                            suffixText: _to!.currency,
-                            hintText: _suggested == null
-                                ? null
-                                : number(_suggested!),
+                            labelText: 'Tasa de ese día (1 $currency en CUP)',
                             floatingLabelBehavior: FloatingLabelBehavior.always,
-                            helperText: _exchangeHelp(amount),
-                            helperMaxLines: 2,
+                            hintText: _effectiveRate == null
+                                ? 'Sin tasa definida'
+                                : rateText(_effectiveRate!),
+                            suffixText: 'CUP',
                           ),
                         ),
                       ],
-                    ] else ...[
-                      label('Categoría'),
-                      LayoutBuilder(
-                        builder: (context, box) => Wrap(
-                          children: [
-                            for (final c in _categories)
-                              SizedBox(
-                                width: box.maxWidth / 4,
-                                child: _CategoryItem(
-                                  category: c,
-                                  selected: c.id == _categoryId,
-                                  onTap: () =>
-                                      setState(() => _categoryId = c.id),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
                     ],
-                    label('Fecha'),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('Hoy'),
-                          selected: dayOf(_date) == today,
-                          onSelected: (_) => _setDate(today),
-                        ),
-                        ChoiceChip(
-                          label: const Text('Ayer'),
-                          selected: dayOf(_date) == yesterday,
-                          onSelected: (_) => _setDate(yesterday),
-                        ),
-                        ChoiceChip(
-                          avatar: const Icon(Icons.event_rounded, size: 18),
-                          showCheckmark: false,
-                          label: Text(otherDay ? fullDate(_date) : 'Otra'),
-                          selected: otherDay,
-                          onSelected: (_) async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _date,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime(2100),
-                            );
-                            if (picked != null) _setDate(picked);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _note,
-                      focusNode: _noteFocus,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Nota (opcional)',
-                        prefixIcon: Icon(Icons.edit_note_rounded),
-                      ),
-                    ),
-                    if (currency != 'CUP' && !_rateFromExchange) ...[
-                      const SizedBox(height: 14),
-                      TextField(
-                        controller: _rate,
-                        focusNode: _rateFocus,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: [amountInput],
-                        onChanged: (_) => setState(() => _rateEdited = true),
-                        decoration: InputDecoration(
-                          labelText: 'Tasa de ese día (1 $currency en CUP)',
-                          floatingLabelBehavior: FloatingLabelBehavior.always,
-                          hintText: _effectiveRate == null
-                              ? 'Sin tasa definida'
-                              : rateText(_effectiveRate!),
-                          suffixText: 'CUP',
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            if (_keypad && MediaQuery.viewInsetsOf(context).bottom == 0)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
-                child: Keypad(
-                  onKey: (k) =>
-                      setState(() => _expression = pressKey(_expression, k)),
-                  onClear: () => setState(() => _expression = ''),
-                ),
-              ),
-            // El aviso va encima del botón para no taparlo.
-            if (_triedToSave && _problem != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _problem!,
-                    style: TextStyle(
-                      color: context.expenseColor,
-                      fontWeight: FontWeight.w700,
-                    ),
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _save,
-                  child: const Text('Guardar'),
+              if (_keypad && MediaQuery.viewInsetsOf(context).bottom == 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                  child: Keypad(
+                    onKey: (k) =>
+                        setState(() => _expression = pressKey(_expression, k)),
+                    onClear: () => setState(() => _expression = ''),
+                  ),
+                ),
+              // El aviso va encima del botón para no taparlo.
+              if (_triedToSave && _problem != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _problem!,
+                      style: TextStyle(
+                        color: context.expenseColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _save,
+                    child: const Text('Guardar'),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

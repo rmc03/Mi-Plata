@@ -1,0 +1,232 @@
+name: Compilar
+
+# Cada push a master prueba la app, la compila para Android, Windows y web y
+# publica los archivos en «Releases» con la versión de pubspec.yaml. Volver a
+# publicar la misma versión reemplaza sus archivos.
+#
+# Secrets necesarios para firmar el APK (Settings → Secrets and variables →
+# Actions): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD.
+on:
+  push:
+    branches: [master, claude/magical-brahmagupta-il58j6]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: compilar-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.50.4"
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # El runner de un repo privado tiene poca RAM para los valores de
+      # android/gradle.properties (ver release.yml de MiPyUtil).
+      - name: Limitar memoria de Gradle en CI
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<EOF
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m
+          org.gradle.daemon=false
+          kotlin.compiler.execution.strategy=in-process
+          EOF
+
+      # En master la firma es obligatoria: un APK firmado con una clave que
+      # cambia obligaría a desinstalar (y perder los datos) para actualizar.
+      - name: Preparar firma de release
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            if [ "$GITHUB_REF" = "refs/heads/master" ]; then
+              echo "::error::Faltan los secrets de firma (ANDROID_KEYSTORE_BASE64 y compañía)."
+              exit 1
+            fi
+            echo "::warning::Sin secrets de firma: APK de prueba con clave de depuración."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/upload-keystore.jks
+          cat > key.properties <<EOF
+          storeFile=app/upload-keystore.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+      - run: flutter pub get
+
+      # MiPlata.apk para los teléfonos de 64 bits (casi todos los actuales) y
+      # MiPlata-universal.apk también para los de 32 bits.
+      - name: Compilar APK
+        run: |
+          mkdir -p salida
+          flutter build apk --release --no-pub --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk salida/MiPlata.apk
+          flutter build apk --release --no-pub --target-platform android-arm,android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk salida/MiPlata-universal.apk
+          ls -l salida | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: salida/*.apk
+          retention-days: 7
+
+  windows:
+    needs: pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # La imagen de Windows no trae `unzip` y flutter-action lo necesita cuando
+      # no hay caché (ver release.yml de MiPyUtil).
+      - name: Proveer unzip
+        shell: bash
+        run: |
+          command -v unzip >/dev/null 2>&1 && exit 0
+          shims="$RUNNER_TEMP/shims"
+          mkdir -p "$shims"
+          cat > "$shims/unzip" <<'SHIM'
+          #!/usr/bin/env bash
+          set -eu
+          zip="" dir="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dir="$2"; shift 2 ;;
+              -*) shift ;;
+              *)  zip="$1"; shift ;;
+            esac
+          done
+          exec "/c/Program Files/7-Zip/7z.exe" x -y -bso0 -bsp0 \
+            "-o$(cygpath -w "$dir")" "$(cygpath -w "$zip")"
+          SHIM
+          chmod +x "$shims/unzip"
+          cygpath -w "$shims" >> "$GITHUB_PATH"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter build windows --release --no-pub
+
+      # Para que abra en una PC sin el redistribuible de Visual C++.
+      - name: Incluir las DLL de Visual C++
+        shell: pwsh
+        run: |
+          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "C:\Windows\System32\$dll" build\windows\x64\runner\Release\
+          }
+
+      - name: Compilar instalador
+        shell: pwsh
+        run: |
+          $linea = Select-String -Path pubspec.yaml -Pattern '^version:\s*(.+)$'
+          $version = ($linea.Matches[0].Groups[1].Value.Trim() -split '\+')[0]
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" windows\installer\miplata.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: windows/installer/Output/MiPlata-Setup.exe
+          retention-days: 7
+
+  web:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # CanvasKit va dentro de la web en vez de pedirse a un CDN.
+      - run: flutter build web --release --no-pub --no-web-resources-cdn
+
+      - name: Comprimir
+        run: cd build/web && zip -qr "$GITHUB_WORKSPACE/MiPlata-web.zip" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: MiPlata-web.zip
+          retention-days: 7
+
+  publicar:
+    needs: [android, windows, web]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: salida
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//')
+          tag="v$version"
+          assets="salida/MiPlata.apk salida/MiPlata-universal.apk salida/MiPlata-Setup.exe salida/MiPlata-web.zip"
+          ls -l $assets
+          notas="Compilado desde $GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" $assets --clobber
+            gh release edit "$tag" --notes "$notas"
+          else
+            gh release create "$tag" $assets --target "$GITHUB_SHA" --title "Mi Plata $version" --notes "$notas"
+          fi

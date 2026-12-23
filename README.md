@@ -15,31 +15,46 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Herramientas:** convertidor y contador de billetes.
 - **Seguridad:** PIN, ocultar saldos, respaldo completo y exportación a CSV.
 
-## Compilar
+## Descargar
 
-Hace falta Flutter 3.50 o más nuevo y el SDK de Android.
+Cada push a `master` ejecuta [el workflow](.github/workflows/release.yml), que
+prueba la app, la compila y deja en **Releases** del repositorio:
+
+| Archivo | Para |
+| --- | --- |
+| `MiPlata.apk` | Android de 64 bits (casi todos los actuales) |
+| `MiPlata-universal.apk` | Android, incluidos los de 32 bits |
+| `MiPlata-Setup.exe` | Windows 10 u 11 |
+| `MiPlata-web.zip` | La versión web, para subirla a cualquier hosting |
+
+Para una versión nueva, sube `version:` en `pubspec.yaml`.
+
+En la web los datos se guardan en el navegador: si borras los datos del sitio
+se pierden, así que haz respaldos.
+
+### Firma de Android (una sola vez)
+
+Android solo deja actualizar una app si el APK nuevo está firmado con la misma
+clave que el anterior. Crea estos secrets en *Settings → Secrets and variables →
+Actions*:
+
+| Secret | Contenido |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | El archivo `.jks` en base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Contraseña del almacén |
+| `ANDROID_KEY_ALIAS` | Alias de la clave |
+| `ANDROID_KEY_PASSWORD` | Contraseña de la clave |
+
+Guarda una copia del `.jks` y de sus contraseñas fuera de GitHub.
+
+## Desarrollo
+
+Flutter 3.50.4.
 
 ```sh
 flutter pub get
 flutter test
-flutter build apk --release --split-per-abi
-```
-
-Los APK quedan en `build/app/outputs/flutter-apk/`. Para casi todos los
-teléfonos actuales es `app-arm64-v8a-release.apk`; para los de 32 bits,
-`app-armeabi-v7a-release.apk`.
-
-### Firma
-
-Android solo deja actualizar una app si el APK nuevo está firmado con la misma
-clave que el anterior. Para usar la tuya, crea `android/key.properties` (no se
-sube al repositorio):
-
-```properties
-storeFile=/ruta/a/mi-plata.jks
-storePassword=...
-keyAlias=miplata
-keyPassword=...
+flutter run
 ```
 
 ## Estructura

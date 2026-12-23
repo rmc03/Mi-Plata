@@ -12,6 +12,20 @@ val keyProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// `--target-platform` no basta: las librerías de terceros entrarían para todas
+// las arquitecturas, y un teléfono de 32 bits instalaría un APK de 64 que se
+// cierra al abrir. Se excluyen las que no se pidieron (igual que en MiPyUtil).
+val abiByPlatform = mapOf(
+    "android-arm" to "armeabi-v7a",
+    "android-arm64" to "arm64-v8a",
+    "android-x64" to "x86_64",
+)
+val buildAbis: Set<String>? = (findProperty("target-platform") as String?)
+    ?.split(",")
+    ?.mapNotNull { abiByPlatform[it.trim()] }
+    ?.toSet()
+    ?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "cu.miplata.mi_plata"
     compileSdk = flutter.compileSdkVersion
@@ -34,6 +48,18 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    packaging {
+        jniLibs {
+            // Comprimidas: el APK pesa bastante menos al descargarlo.
+            useLegacyPackaging = true
+            buildAbis?.let { abis ->
+                abiByPlatform.values
+                    .filter { it !in abis }
+                    .forEach { excludes += "lib/$it/**" }
+            }
+        }
     }
 
     signingConfigs {

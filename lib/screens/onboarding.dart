@@ -107,7 +107,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       for (final (icon, text) in const [
         (Icons.wifi_off_rounded, 'Funciona sin internet'),
         (Icons.currency_exchange_rounded, 'CUP, MLC, USD, EUR y más'),
-        (Icons.lock_rounded, 'Tus datos se quedan en tu teléfono'),
+        (Icons.lock_rounded, 'Tus datos se quedan en tu dispositivo'),
       ])
         ListTile(leading: IconBubble(icon, brandColor), title: Text(text)),
       const SizedBox(height: 16),

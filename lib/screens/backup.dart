@@ -1,9 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -34,11 +33,11 @@ Future<void> _export(
   final bytes = utf8.encode(content);
   try {
     if (share) {
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/$name');
-      await file.writeAsBytes(bytes, flush: true);
       final result = await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path, mimeType: mime)]),
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: mime)],
+          fileNameOverrides: [name],
+        ),
       );
       if (result.status != ShareResultStatus.success) return;
     } else {
@@ -47,7 +46,8 @@ Future<void> _export(
         bytes: bytes,
         mimeType: mime,
       );
-      if (saved == null) return;
+      // En la web la descarga no devuelve ruta.
+      if (saved == null && !kIsWeb) return;
       _say(messenger, 'Archivo guardado: $name');
     }
     if (isBackup) {
@@ -130,7 +130,8 @@ class BackupScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
           Text(
-            'Tus datos solo están en este teléfono. Guarda un respaldo cada '
+            'Tus datos solo están en este ${kIsWeb ? 'navegador (si borras sus '
+                      'datos, se pierden)' : 'dispositivo'}. Guarda un respaldo cada '
             'cierto tiempo y ponlo en otro lugar. El archivo no está cifrado: '
             'compártelo solo con quien confíes.',
             style: TextStyle(color: context.muted),
@@ -142,7 +143,7 @@ class BackupScreen extends StatelessWidget {
               children: [
                 option(
                   Icons.save_alt_rounded,
-                  'Guardar en el teléfono',
+                  kIsWeb ? 'Descargar respaldo' : 'Guardar en el dispositivo',
                   last == null
                       ? 'Aún no has hecho ninguno'
                       : 'Último: ${fullDate(last)}',

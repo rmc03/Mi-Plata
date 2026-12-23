@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mi_plata/data/models.dart';
 import 'package:mi_plata/data/storage.dart';
+import 'package:mi_plata/data/storage_io.dart';
 import 'package:mi_plata/data/store.dart';
 import 'package:mi_plata/util/calculator.dart';
 import 'package:mi_plata/util/format.dart';
@@ -244,6 +245,25 @@ void main() {
       expect(csv, contains('"1500.50"'));
       expect(csv, contains('"\'=1+1 ""x"""'));
     });
+  });
+
+  test('almacenamiento del navegador con copia anterior', () async {
+    final box = <String, String>{};
+    KeyValueStorage storage() =>
+        KeyValueStorage((k) => box[k], (k, v) => box[k] = v);
+    final s = await Store.open(storage());
+    await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+    await s.saveAccount(account('b', 'Tarjeta', 'CUP'));
+    expect((await Store.open(storage())).account('b'), isNotNull);
+
+    box[KeyValueStorage.mainKey] = '{"app":';
+    expect((await Store.open(storage())).account('a'), isNotNull);
+
+    box[KeyValueStorage.backupKey] = 'basura';
+    await expectLater(
+      Store.open(storage()),
+      throwsA(isA<CorruptDataException>()),
+    );
   });
 
   group('archivo', () {

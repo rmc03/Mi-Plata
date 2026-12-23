@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -29,13 +31,45 @@ class MiPlataApp extends StatelessWidget {
         locale: const Locale('es'),
         supportedLocales: const [Locale('es')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (context, child) => LockGate(child: child!),
+        // Con ratón las listas horizontales también se arrastran.
+        scrollBehavior: const MaterialScrollBehavior().copyWith(
+          dragDevices: PointerDeviceKind.values.toSet(),
+        ),
+        builder: (context, child) => _Frame(child: LockGate(child: child!)),
         home: store.settings.onboarded
             ? const Shell()
             : const OnboardingScreen(),
       ),
     ),
   );
+}
+
+/// En pantallas anchas se mantiene la forma de teléfono, centrada.
+class _Frame extends StatelessWidget {
+  const _Frame({required this.child});
+  final Widget child;
+
+  static const width = 560.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.width <= width) return child;
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: SizedBox(
+          width: width,
+          child: ClipRect(
+            child: MediaQuery(
+              data: media.copyWith(size: Size(width, media.size.height)),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Si los datos no se pueden leer se avisa, sin tocar los archivos.

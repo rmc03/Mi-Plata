@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/app.dart';
@@ -254,6 +255,29 @@ void main() {
     final edited = store.data.txs.firstWhere((t) => t.note == 'sacar efectivo');
     expect(edited.amount, 1000000);
     expect(edited.toAmount, 1000000);
+  });
+
+  testWidgets('en una ventana ancha se escribe con el teclado', (tester) async {
+    usePhone(tester, size: const Size(1280, 800));
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(NavigationBar)).width, 560);
+
+    await tap(tester, find.text('Anotar'));
+    for (final (key, char) in [
+      (LogicalKeyboardKey.digit4, '4'),
+      (LogicalKeyboardKey.digit5, '5'),
+      (LogicalKeyboardKey.digit0, '0'),
+    ]) {
+      await tester.sendKeyEvent(key, character: char);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('450 CUP'), findsOneWidget);
+    await tap(tester, find.text('Agro'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(store.data.txs.any((t) => t.amount == 45000), true);
   });
 
   testWidgets('el PIN bloquea la app', (tester) async {
