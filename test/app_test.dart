@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/app.dart';
 import 'package:mi_plata/data/models.dart';
+import 'package:mi_plata/widgets/common.dart';
+import 'package:mi_plata/widgets/nav_bar.dart';
 
 import 'support.dart';
 
@@ -36,7 +38,9 @@ Future<void> back(WidgetTester tester) async {
 }
 
 Finder nav(String label) =>
-    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+    find.descendant(of: find.byType(AppNavBar), matching: find.text(label));
+
+Finder get add => find.byTooltip('Anotar movimiento');
 
 void main() {
   setUpAll(setUpFonts);
@@ -60,15 +64,16 @@ void main() {
     expect(store.rateOf('USD'), 968);
     expect(find.text('5,000 CUP'), findsWidgets);
 
-    await tap(tester, find.text('Anotar'));
+    await tap(tester, add);
     for (final key in ['3', '×', '2', '5', '0']) {
       await tap(tester, find.widgetWithText(InkWell, key));
     }
     expect(find.text('750 CUP'), findsOneWidget);
-    await tap(tester, find.text('Guardar'));
+    await tap(tester, find.textContaining('Guardar'));
     expect(find.text('Elige una categoría'), findsOneWidget);
+    await tap(tester, find.text('Categoría'));
     await tap(tester, find.text('Agro'));
-    await tap(tester, find.text('Guardar'));
+    await tap(tester, find.textContaining('Guardar'));
 
     expect(store.data.txs.single.amount, 75000);
     expect(find.text('4,250 CUP'), findsWidgets);
@@ -86,15 +91,20 @@ void main() {
     await tap(tester, find.text('Cambiar'));
     await tap(tester, find.widgetWithText(InkWell, '1'));
     await tap(tester, find.widgetWithText(InkWell, '0'));
-    await tap(tester, find.widgetWithText(ChoiceChip, 'Efectivo USD').first);
-    await tap(tester, find.widgetWithText(ChoiceChip, 'Efectivo CUP').last);
+    await tap(tester, find.text('Sale de'));
+    await tap(tester, find.widgetWithText(ListTile, 'Efectivo USD'));
+    await tap(tester, find.text('Llega a'));
+    await tap(tester, find.widgetWithText(ListTile, 'Efectivo CUP'));
     await tester.enterText(
-      find.widgetWithText(TextField, 'Monto que llega'),
+      find.descendant(
+        of: find.widgetWithText(FieldRow, 'Monto que llega'),
+        matching: find.byType(TextField),
+      ),
       '9700',
     );
     await tester.pumpAndSettle();
     expect(find.text('Cambio a 970 CUP por 1 USD'), findsOneWidget);
-    await tap(tester, find.text('Guardar'));
+    await tap(tester, find.textContaining('Guardar'));
 
     expect(store.balanceOf('usd'), usd - 1000);
     expect(store.balanceOf('cash'), cash + 970000);
@@ -140,7 +150,7 @@ void main() {
       }
 
       await scrollAll();
-      for (final tab in ['Movimientos', 'Reportes']) {
+      for (final tab in ['Movimientos', 'Informes']) {
         await tap(tester, nav(tab));
         await scrollAll();
       }
@@ -194,9 +204,9 @@ void main() {
 
     await tap(tester, find.text('Cambiar'));
     await back(tester);
-    await tap(tester, find.text('Anotar'));
+    await tap(tester, add);
     await back(tester);
-    for (final tab in ['Movimientos', 'Reportes', 'Más']) {
+    for (final tab in ['Movimientos', 'Informes', 'Más']) {
       await tap(tester, nav(tab));
     }
     for (final entry in [
@@ -250,7 +260,7 @@ void main() {
     await tap(tester, find.text('Transferencia'));
     await tap(tester, find.byKey(const Key('amount')));
     await tap(tester, find.widgetWithText(InkWell, '0'));
-    await tap(tester, find.text('Guardar'));
+    await tap(tester, find.textContaining('Guardar'));
 
     final edited = store.data.txs.firstWhere((t) => t.note == 'sacar efectivo');
     expect(edited.amount, 1000000);
@@ -262,9 +272,9 @@ void main() {
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(NavigationBar)).width, 560);
+    expect(tester.getSize(find.byType(AppNavBar)).width, 560);
 
-    await tap(tester, find.text('Anotar'));
+    await tap(tester, add);
     for (final (key, char) in [
       (LogicalKeyboardKey.digit4, '4'),
       (LogicalKeyboardKey.digit5, '5'),
@@ -274,6 +284,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.text('450 CUP'), findsOneWidget);
+    await tap(tester, find.text('Categoría'));
     await tap(tester, find.text('Agro'));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
+import '../util/app_icons.dart';
 import '../widgets/common.dart';
 
 class RatesScreen extends StatelessWidget {
@@ -32,7 +33,7 @@ class RatesScreen extends StatelessWidget {
         children: [
           Text(
             'Pon la tasa que uses tú (la de la calle o la del banco). Cada '
-            'movimiento guarda la tasa de su día, así tus reportes viejos no '
+            'movimiento guarda la tasa de su día, así tus informes viejos no '
             'cambian cuando suba.',
             style: TextStyle(color: context.muted),
           ),
@@ -44,7 +45,7 @@ class RatesScreen extends StatelessWidget {
                 onTap: () => _edit(context, c.code),
                 child: Row(
                   children: [
-                    Text(c.flag, style: const TextStyle(fontSize: 28)),
+                    IconBubble(AppIcons.banknote, context.colors.primary),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -71,7 +72,7 @@ class RatesScreen extends StatelessWidget {
                           ? '—'
                           : '${rateText(store.rateOf(c.code)!)} CUP',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
                     ),

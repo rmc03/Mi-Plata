@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../util/app_icons.dart';
 
 Color _colorFor(BuildContext context, double ratio) => ratio > 1
     ? context.expenseColor
@@ -71,7 +72,7 @@ class BudgetsScreen extends StatelessWidget {
             await _edit(context, category);
           }
         },
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Presupuesto'),
       ),
       body: ListView(
@@ -79,7 +80,7 @@ class BudgetsScreen extends StatelessWidget {
         children: [
           if (budgets.isEmpty)
             const EmptyState(
-              icon: Icons.speed_rounded,
+              icon: AppIcons.gauge,
               title: 'Sin presupuestos',
               message:
                   'Decide cuánto quieres gastar al mes en comida, transporte '
@@ -101,7 +102,7 @@ class BudgetsScreen extends StatelessWidget {
                     ),
                     style: const TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 10),

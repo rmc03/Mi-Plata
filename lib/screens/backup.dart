@@ -10,6 +10,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
+import '../util/app_icons.dart';
 
 void _say(ScaffoldMessengerState messenger, String text) => messenger
   ..hideCurrentSnackBar()
@@ -142,7 +143,7 @@ class BackupScreen extends StatelessWidget {
             child: Column(
               children: [
                 option(
-                  Icons.save_alt_rounded,
+                  AppIcons.download,
                   kIsWeb ? 'Descargar respaldo' : 'Guardar en el dispositivo',
                   last == null
                       ? 'Aún no has hecho ninguno'
@@ -150,13 +151,13 @@ class BackupScreen extends StatelessWidget {
                   () => backup(share: false),
                 ),
                 option(
-                  Icons.share_rounded,
+                  AppIcons.share2,
                   'Enviar respaldo',
                   'WhatsApp, Telegram, Bluetooth…',
                   () => backup(share: true),
                 ),
                 option(
-                  Icons.restore_rounded,
+                  AppIcons.rotateCcw,
                   'Restaurar un respaldo',
                   'Elige un archivo .json',
                   () => importBackup(context),
@@ -170,13 +171,13 @@ class BackupScreen extends StatelessWidget {
             child: Column(
               children: [
                 option(
-                  Icons.table_chart_rounded,
+                  AppIcons.table,
                   'Guardar movimientos (CSV)',
                   '${store.data.txs.length} movimientos',
                   () => csv(share: false),
                 ),
                 option(
-                  Icons.ios_share_rounded,
+                  AppIcons.share,
                   'Enviar movimientos (CSV)',
                   'Para abrir en una hoja de cálculo',
                   () => csv(share: true),

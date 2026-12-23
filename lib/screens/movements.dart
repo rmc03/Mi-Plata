@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
 import 'tx_form.dart';
+import '../util/app_icons.dart';
 
 enum _Filter {
   all('Todos'),
@@ -94,18 +95,30 @@ class _MovementsScreenState extends State<MovementsScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Movimientos',
+              style: context.text.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: TextField(
             controller: _search,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: 'Buscar por nota, categoría o monto',
-              prefixIcon: const Icon(Icons.search_rounded),
+              prefixIcon: const Icon(AppIcons.search, size: 20),
               suffixIcon: query.isEmpty
                   ? null
                   : IconButton(
                       tooltip: 'Limpiar búsqueda',
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(AppIcons.x),
                       onPressed: () => setState(_search.clear),
                     ),
               isDense: true,
@@ -123,6 +136,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
             padding: const EdgeInsets.all(10),
             child: Text('${filtered.length} resultados en todo el historial'),
           ),
+        if (query.isEmpty) _Totals(store.monthStats(_month)),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -142,7 +156,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
                     PopupMenuItem(value: a.id, child: Text(a.name)),
                 ],
                 child: Chip(
-                  avatar: const Icon(Icons.filter_list_rounded, size: 18),
+                  avatar: const Icon(AppIcons.listFilter, size: 18),
                   label: Text(store.account(_accountId)?.name ?? 'Billetera'),
                 ),
               ),
@@ -160,7 +174,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
           child: rows.isEmpty
               ? const SingleChildScrollView(
                   child: EmptyState(
-                    icon: Icons.search_off_rounded,
+                    icon: AppIcons.searchX,
                     title: 'Nada por aquí',
                     message: 'No hay movimientos con estos filtros.',
                   ),
@@ -179,8 +193,10 @@ class _MovementsScreenState extends State<MovementsScreen> {
                             Expanded(
                               child: Text(
                                 dayLabel(row, store.now()),
-                                style: const TextStyle(
+                                style: TextStyle(
+                                  color: context.muted,
                                   fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
                                 ),
                               ),
                             ),
@@ -207,17 +223,18 @@ class _MovementsScreenState extends State<MovementsScreen> {
                         color: context.expenseColor,
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 24),
-                        child: const Icon(
-                          Icons.delete_rounded,
-                          color: Colors.white,
-                        ),
+                        child: const Icon(AppIcons.trash2, color: Colors.white),
                       ),
                       onDismissed: (_) => deleteWithUndo(context, t),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: TxTile(
-                          t,
-                          onTap: () => openTxForm(context, tx: t),
+                      child: Material(
+                        color: context.colors.surfaceContainerLow,
+                        shape: Border(bottom: BorderSide(color: context.line)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: TxTile(
+                            t,
+                            onTap: () => openTxForm(context, tx: t),
+                          ),
                         ),
                       ),
                     );
@@ -225,6 +242,48 @@ class _MovementsScreenState extends State<MovementsScreen> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Ingresos, gastos y neto del mes elegido.
+class _Totals extends StatelessWidget {
+  const _Totals(this.stats);
+  final Stats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String label, String value, [Color? color]) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              shown(context, value),
+              style: TextStyle(fontWeight: FontWeight.w700, color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final net = stats.balance;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Row(
+        spacing: 8,
+        children: [
+          cell('Ingresos', '+${number(stats.income)}', context.incomeColor),
+          cell('Gastos', '−${number(stats.expense)}'),
+          cell(
+            'Neto',
+            '${net < 0 ? '−' : '+'}${number(net.abs())}',
+            net < 0 ? context.expenseColor : context.incomeColor,
+          ),
+        ],
+      ),
     );
   }
 }

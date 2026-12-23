@@ -8,8 +8,8 @@ const protectedCategories = {otherExpenseId, otherIncomeId, feesId};
 
 /// Colores disponibles para billeteras, categorías y metas.
 const palette = <int>[
-  0xFF0F9D76, 0xFF2E7DD1, 0xFF7C5CD6, 0xFFD6568B, 0xFFE4683F, //
-  0xFFE09B1A, 0xFF6B9E2F, 0xFF12979E, 0xFF5B6B82, 0xFFB5543B,
+  0xFF4C9A7D, 0xFF5B8DC9, 0xFF8B82C4, 0xFFB97C9C, 0xFFC08063, //
+  0xFFB89752, 0xFF809B5C, 0xFF4E98A0, 0xFF7F8B9B, 0xFFA9746A,
 ];
 
 List<Category> defaultCategories() {
@@ -19,30 +19,30 @@ List<Category> defaultCategories() {
       Category(id: id, name: name, isIncome: true, icon: icon, color: color);
 
   return [
-    out('food', 'Comida', 'food', 0xFFE4683F),
-    out('agro', 'Agro', 'agro', 0xFF6B9E2F),
-    out('bodega', 'Bodega', 'bodega', 0xFFE09B1A),
-    out('mipyme', 'Mipyme', 'store', 0xFF2E7DD1),
-    out('transport', 'Transporte', 'transport', 0xFF12979E),
-    out('power', 'Electricidad', 'power', 0xFFE09B1A),
-    out('water_gas', 'Agua y gas', 'gas', 0xFF2E7DD1),
-    out('phone', 'Móvil y datos', 'phone', 0xFF7C5CD6),
-    out('home', 'Casa', 'home', 0xFFB5543B),
-    out('health', 'Salud', 'health', 0xFFD6568B),
-    out('hygiene', 'Aseo', 'soap', 0xFF12979E),
-    out('clothes', 'Ropa', 'clothes', 0xFF7C5CD6),
-    out('family', 'Familia', 'family', 0xFFD6568B),
-    out('education', 'Estudios', 'school', 0xFF2E7DD1),
-    out('leisure', 'Ocio', 'leisure', 0xFF0F9D76),
-    out('taxes', 'Impuestos', 'tax', 0xFF5B6B82),
-    out(feesId, 'Comisiones', 'percent', 0xFF5B6B82),
-    out(otherExpenseId, 'Otros gastos', 'other', 0xFF5B6B82),
-    inc('salary', 'Salario', 'work', 0xFF0F9D76),
-    inc('business', 'Negocio', 'store', 0xFF2E7DD1),
-    inc('remittance', 'Remesa', 'gift', 0xFF7C5CD6),
-    inc('extra', 'Trabajo extra', 'tools', 0xFFE4683F),
-    inc('sales', 'Ventas', 'sell', 0xFFE09B1A),
-    inc('pension', 'Jubilación', 'elderly', 0xFF12979E),
-    inc(otherIncomeId, 'Otros ingresos', 'other', 0xFF5B6B82),
+    out('food', 'Comida', 'food', 0xFFC08063),
+    out('agro', 'Agro', 'agro', 0xFF809B5C),
+    out('bodega', 'Bodega', 'bodega', 0xFFB89752),
+    out('mipyme', 'Mipyme', 'store', 0xFF5B8DC9),
+    out('transport', 'Transporte', 'transport', 0xFF4E98A0),
+    out('power', 'Electricidad', 'power', 0xFFB89752),
+    out('water_gas', 'Agua y gas', 'gas', 0xFF5B8DC9),
+    out('phone', 'Móvil y datos', 'phone', 0xFF8B82C4),
+    out('home', 'Casa', 'home', 0xFFA9746A),
+    out('health', 'Salud', 'health', 0xFFB97C9C),
+    out('hygiene', 'Aseo', 'soap', 0xFF4E98A0),
+    out('clothes', 'Ropa', 'clothes', 0xFF8B82C4),
+    out('family', 'Familia', 'family', 0xFFB97C9C),
+    out('education', 'Estudios', 'school', 0xFF5B8DC9),
+    out('leisure', 'Ocio', 'leisure', 0xFF4C9A7D),
+    out('taxes', 'Impuestos', 'tax', 0xFF7F8B9B),
+    out(feesId, 'Comisiones', 'percent', 0xFF7F8B9B),
+    out(otherExpenseId, 'Otros gastos', 'other', 0xFF7F8B9B),
+    inc('salary', 'Salario', 'work', 0xFF4C9A7D),
+    inc('business', 'Negocio', 'store', 0xFF5B8DC9),
+    inc('remittance', 'Remesa', 'gift', 0xFF8B82C4),
+    inc('extra', 'Trabajo extra', 'tools', 0xFFC08063),
+    inc('sales', 'Ventas', 'sell', 0xFFB89752),
+    inc('pension', 'Jubilación', 'elderly', 0xFF4E98A0),
+    inc(otherIncomeId, 'Otros ingresos', 'other', 0xFF7F8B9B),
   ];
 }

@@ -13,6 +13,7 @@ import 'rates.dart';
 import 'recurring.dart';
 import 'settings.dart';
 import 'tools.dart';
+import '../util/app_icons.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -21,15 +22,14 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget item(
       IconData icon,
-      int color,
       String title,
       String subtitle,
       Widget Function() screen,
     ) => ListTile(
-      leading: IconBubble(icon, Color(color), size: 40),
+      leading: Icon(icon, color: context.colors.primary),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      subtitle: Text(subtitle, style: TextStyle(color: context.muted)),
+      trailing: Icon(AppIcons.chevronRight, size: 18, color: context.muted),
       onTap: () => push(context, screen()),
     );
 
@@ -49,35 +49,29 @@ class MoreScreen extends StatelessWidget {
       children: [
         Text(
           'Más',
-          style: context.text.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         group('Planificar', [
           item(
-            Icons.speed_rounded,
-            0xFFE4683F,
+            AppIcons.gauge,
             'Presupuestos',
             'Ponle límite a tus gastos',
             () => const BudgetsScreen(),
           ),
           item(
-            Icons.flag_rounded,
-            0xFF0F9D76,
+            AppIcons.flag,
             'Metas de ahorro',
             'Junta para lo que quieres',
             () => const GoalsScreen(),
           ),
           item(
-            Icons.handshake_rounded,
-            0xFF7C5CD6,
+            AppIcons.handshake,
             'Deudas',
             'Lo que debes y lo que te deben',
             () => const DebtsScreen(),
           ),
           item(
-            Icons.event_repeat_rounded,
-            0xFFE09B1A,
+            AppIcons.calendarClock,
             'Pagos fijos',
             'Corriente, internet, salario…',
             () => const RecurringScreen(),
@@ -85,22 +79,19 @@ class MoreScreen extends StatelessWidget {
         ]),
         group('Mi dinero', [
           item(
-            Icons.account_balance_wallet_rounded,
-            0xFF2E7DD1,
+            AppIcons.wallet,
             'Billeteras',
             'Efectivo, tarjetas y cuentas',
             () => const AccountsScreen(),
           ),
           item(
-            Icons.category_rounded,
-            0xFFD6568B,
+            AppIcons.shapes,
             'Categorías',
             'Organiza a tu manera',
             () => const CategoriesScreen(),
           ),
           item(
-            Icons.trending_up_rounded,
-            0xFF12979E,
+            AppIcons.trendingUp,
             'Tasas de cambio',
             'USD, MLC, EUR…',
             () => const RatesScreen(),
@@ -108,15 +99,13 @@ class MoreScreen extends StatelessWidget {
         ]),
         group('Herramientas', [
           item(
-            Icons.calculate_rounded,
-            0xFF6B9E2F,
+            AppIcons.calculator,
             'Convertidor',
             'Calcula entre monedas',
             () => const ConverterScreen(),
           ),
           item(
-            Icons.payments_rounded,
-            0xFF0F9D76,
+            AppIcons.banknote,
             'Contador de efectivo',
             'Cuenta tus billetes',
             () => const CashCounterScreen(),
@@ -124,15 +113,13 @@ class MoreScreen extends StatelessWidget {
         ]),
         group('Datos y ajustes', [
           item(
-            Icons.backup_rounded,
-            0xFF2E7DD1,
+            AppIcons.databaseBackup,
             'Respaldo y exportar',
             'No pierdas tu información',
             () => const BackupScreen(),
           ),
           item(
-            Icons.settings_rounded,
-            0xFF5B6B82,
+            AppIcons.settings,
             'Ajustes',
             'PIN, tema y más',
             () => const SettingsScreen(),

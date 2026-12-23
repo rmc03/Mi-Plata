@@ -6,6 +6,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
+import '../util/app_icons.dart';
 
 class DebtsScreen extends StatelessWidget {
   const DebtsScreen({super.key});
@@ -31,7 +32,7 @@ class DebtsScreen extends StatelessWidget {
               context,
               _DebtForm(DefaultTabController.of(context).index == 0),
             ),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(AppIcons.plus),
             label: const Text('Deuda'),
           ),
         ),
@@ -72,7 +73,7 @@ class _DebtList extends StatelessWidget {
       children: [
         if (debts.isEmpty)
           EmptyState(
-            icon: Icons.handshake_rounded,
+            icon: AppIcons.handshake,
             title: iOwe ? 'No debes nada' : 'Nadie te debe',
             message: 'Anota aquí los préstamos para que no se te olviden.',
           ),
@@ -91,7 +92,7 @@ class _DebtList extends StatelessWidget {
                       shown(context, money(e.value, e.key)),
                       style: TextStyle(
                         fontSize: 24,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: color,
                       ),
                     ),
@@ -146,7 +147,7 @@ class _DebtList extends StatelessWidget {
                       ),
                       Text(
                         shown(context, money(d.pending, d.currency)),
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -227,7 +228,7 @@ class _DebtDetail extends StatelessWidget {
             'Pendiente: ${money(d.pending, d.currency)} '
             'de ${number(d.amount)}',
           ),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         if (d.note.isNotEmpty) Text(d.note),
         const SizedBox(height: 14),
@@ -240,7 +241,7 @@ class _DebtDetail extends StatelessWidget {
         for (final p in d.payments.reversed)
           ListTile(
             dense: true,
-            leading: const Icon(Icons.check_circle_rounded),
+            leading: const Icon(AppIcons.circleCheck),
             title: Text(fullDate(p.date)),
             trailing: Text(
               shown(context, money(p.amount, d.currency)),

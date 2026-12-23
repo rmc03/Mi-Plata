@@ -72,10 +72,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
         Text(
-          'Reportes',
-          style: context.text.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          'Informes',
+          style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         SegmentedButton<bool>(
@@ -154,7 +152,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               style: TextStyle(color: context.warningColor),
             ),
           ),
-        const SectionTitle('¿En qué?'),
+        const SectionTitle('Por categoría'),
         AppCard(
           child: Column(
             children: [
@@ -168,15 +166,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 onSelectionChanged: (s) =>
                     setState(() => _showIncome = s.first),
               ),
-              const SizedBox(height: 16),
-              DonutChart(
-                slices: [
-                  for (final e in entries) Slice(e.value, colorOf(e.key)),
-                ],
-                label: code,
-                value: shown(context, number(total)),
+              const SizedBox(height: 14),
+              Text(
+                shown(context, money(total, code)),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               if (entries.isEmpty)
                 Text(
                   'Sin datos en este período',
@@ -228,9 +226,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             ),
                             const SizedBox(height: 5),
                             ProgressBar(
-                              e.value / total,
-                              colorOf(e.key),
-                              height: 6,
+                              // Relativa a la mayor, para comparar mejor.
+                              e.value / entries.first.value,
+                              context.colors.primary,
+                              height: 5,
                             ),
                           ],
                         ),
@@ -275,7 +274,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         Expanded(child: Text(label)),
         Text(
           shown(context, value),
-          style: TextStyle(fontWeight: FontWeight.w800, color: color),
+          style: TextStyle(fontWeight: FontWeight.w700, color: color),
         ),
       ],
     ),
@@ -303,7 +302,7 @@ class _Summary extends StatelessWidget {
               shown(context, money(value, currency)),
               style: TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: color,
               ),
             ),

@@ -1,47 +1,69 @@
 import 'package:material_ui/material_ui.dart';
 
-const brandColor = Color(0xFF0F8F6E);
+import 'util/app_icons.dart';
+
+/// Azul de acento del tema "Grafito".
+const brandColor = Color(0xFF7FB0EA);
 
 extension AppColors on BuildContext {
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get text => Theme.of(this).textTheme;
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get incomeColor =>
-      isDark ? const Color(0xFF4FD6A6) : const Color(0xFF0E8A61);
+      isDark ? const Color(0xFF72C59B) : const Color(0xFF146C43);
   Color get expenseColor =>
-      isDark ? const Color(0xFFFF9478) : const Color(0xFFCC4B2C);
+      isDark ? const Color(0xFFEE938A) : const Color(0xFFA8322A);
   Color get warningColor =>
-      isDark ? const Color(0xFFF5C264) : const Color(0xFFA86A00);
+      isDark ? const Color(0xFFE0B45C) : const Color(0xFF8A5A00);
   Color get muted => colors.onSurfaceVariant;
+
+  /// Color de los bordes y separadores.
+  Color get line => colors.outlineVariant;
 }
 
 ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
-  final background = dark ? const Color(0xFF0C1210) : const Color(0xFFF3F6F5);
-  final card = dark ? const Color(0xFF161F1C) : Colors.white;
+  Color pick(int darkValue, int lightValue) =>
+      Color(dark ? darkValue : lightValue);
 
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: brandColor,
-        brightness: brightness,
-      ).copyWith(
-        primary: dark ? const Color(0xFF52D3AC) : brandColor,
-        onPrimary: dark ? const Color(0xFF00382A) : Colors.white,
+  final background = pick(0xFF101317, 0xFFF4F6F8);
+  final card = pick(0xFF171B20, 0xFFFFFFFF);
+  final line = pick(0xFF2A3038, 0xFFDDE2E9);
+  final ink = pick(0xFFE8EBEF, 0xFF121820);
+  final muted = pick(0xFF9AA4B2, 0xFF556070);
+  final accent = pick(0xFF7FB0EA, 0xFF1D5A96);
+  final onAccent = pick(0xFF0B1622, 0xFFFFFFFF);
+
+  final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
+      .copyWith(
+        primary: accent,
+        onPrimary: onAccent,
+        secondaryContainer: pick(0xFF25303D, 0xFFE1EBF6),
+        onSecondaryContainer: ink,
         surface: background,
+        onSurface: ink,
+        onSurfaceVariant: muted,
+        outline: pick(0xFF4A535F, 0xFF9AA4B2),
+        outlineVariant: line,
         surfaceContainerLowest: card,
         surfaceContainerLow: card,
         surfaceContainer: card,
-        surfaceContainerHigh: dark ? const Color(0xFF1D2925) : Colors.white,
-        surfaceContainerHighest: dark
-            ? const Color(0xFF24312D)
-            : const Color(0xFFE7EDEB),
+        surfaceContainerHigh: card,
+        surfaceContainerHighest: pick(0xFF222830, 0xFFE9EDF2),
+        surfaceTint: Colors.transparent,
       );
 
-  OutlineInputBorder border([Color? color]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(16),
-    borderSide: color == null
-        ? BorderSide.none
-        : BorderSide(color: color, width: 1.6),
+  final radius = BorderRadius.circular(10);
+  final shape = RoundedRectangleBorder(borderRadius: radius);
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: color, width: width),
+      );
+  const button = TextStyle(
+    fontFamily: 'Manrope',
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
   );
 
   return ThemeData(
@@ -49,52 +71,69 @@ ThemeData buildTheme(Brightness brightness) {
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: background,
-    fontFamily: 'Jakarta',
+    fontFamily: 'Manrope',
+    dividerTheme: DividerThemeData(color: line, space: 1, thickness: 1),
+    iconTheme: IconThemeData(color: ink, size: 22),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(AppIcons.chevronLeft),
+      closeButtonIconBuilder: (_) => const Icon(AppIcons.x),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: background,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
+      shape: Border(bottom: BorderSide(color: line)),
       titleTextStyle: TextStyle(
-        fontFamily: 'Jakarta',
-        fontSize: 20,
+        fontFamily: 'Manrope',
+        fontSize: 17,
         fontWeight: FontWeight.w700,
-        color: scheme.onSurface,
+        color: ink,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: card,
-      border: border(),
-      enabledBorder: border(
-        dark ? const Color(0xFF2A3834) : const Color(0xFFDDE5E2),
-      ),
-      focusedBorder: border(scheme.primary),
+      border: border(line),
+      enabledBorder: border(line),
+      focusedBorder: border(accent, 1.5),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(
-          fontFamily: 'Jakarta',
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-        ),
+        minimumSize: const Size(64, 50),
+        shape: shape,
+        textStyle: button,
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: accent,
+      foregroundColor: onAccent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll(shape),
+        side: WidgetStatePropertyAll(BorderSide(color: line)),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      side: BorderSide(
-        color: dark ? const Color(0xFF2A3834) : const Color(0xFFDDE5E2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      side: BorderSide(color: line),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: line),
       ),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: card,
-      indicatorColor: scheme.primary.withValues(alpha: 0.16),
-    ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: background,
+      backgroundColor: card,
       surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );

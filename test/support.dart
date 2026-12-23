@@ -227,11 +227,14 @@ Future<void> setUpFonts() async {
   Future<ByteData> read(String path) async =>
       ByteData.sublistView(await File(path).readAsBytes());
 
-  final jakarta = FontLoader('Jakarta');
+  final manrope = FontLoader('Manrope');
   for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
-    jakarta.addFont(read('assets/fonts/PlusJakartaSans-$w.ttf'));
+    manrope.addFont(read('assets/fonts/Manrope-$w.ttf'));
   }
-  await jakarta.load();
+  await manrope.load();
+  final lucide = FontLoader('Lucide')
+    ..addFont(read('assets/fonts/Lucide-Light.ttf'));
+  await lucide.load();
 
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root != null) {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../data/store.dart';
 import '../theme.dart';
+import '../util/app_icons.dart';
 
 /// Pide el PIN al abrir la app y al volver tras un minuto fuera.
 class LockGate extends StatefulWidget {
@@ -146,11 +147,7 @@ class _PinPadState extends State<PinPad> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.lock_rounded,
-                  size: 44,
-                  color: context.colors.primary,
-                ),
+                Icon(AppIcons.lock, size: 44, color: context.colors.primary),
                 const SizedBox(height: 16),
                 Text(widget.title, style: context.text.titleLarge),
                 const SizedBox(height: 20),
@@ -197,7 +194,7 @@ class _PinPadState extends State<PinPad> {
                                     onPressed: () => _press(key),
                                     child: key == '⌫'
                                         ? const Icon(
-                                            Icons.backspace_outlined,
+                                            AppIcons.delete,
                                             semanticLabel: 'Borrar',
                                           )
                                         : Text(

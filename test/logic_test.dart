@@ -266,6 +266,37 @@ void main() {
     );
   });
 
+  test('lo que se puede gastar por día hasta el cobro', () async {
+    final s = Store(
+      MemoryStorage(),
+      AppData(),
+      clock: () => DateTime(2026, 12, 23, 10),
+    );
+    await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+    await s.saveAccount(account('u', 'Dólares', 'USD'));
+    await s.saveTx(tx(TxType.moneyIn, 1800000, 'a'));
+    await s.saveTx(tx(TxType.moneyIn, 10000, 'u', currency: 'USD'));
+
+    // Sin ingresos fijos: hasta fin de mes (del 23 al 1 son 9 días).
+    expect(s.dailyAllowance, (perDay: 200000, days: 9, payday: false));
+
+    await s.saveRecurring(
+      Recurring(
+        id: 'sal',
+        name: 'Salario',
+        isIncome: true,
+        amount: 500000,
+        accountId: 'a',
+        categoryId: 'salary',
+        frequency: Frequency.monthly,
+        nextDate: DateTime(2026, 12, 5),
+      ),
+    );
+    // El cobro de este mes ya pasó, así que cuenta el de enero.
+    expect(s.nextPayday, DateTime(2027, 1, 5));
+    expect(s.dailyAllowance, (perDay: 138461, days: 13, payday: true));
+  });
+
   group('archivo', () {
     late Directory dir;
     setUp(() => dir = Directory.systemTemp.createTempSync('miplata'));

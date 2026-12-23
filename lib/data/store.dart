@@ -160,6 +160,58 @@ class Store extends ChangeNotifier {
     return total;
   }
 
+  /// Próxima fecha de cobro según los ingresos fijos, o null si no hay.
+  DateTime? get nextPayday {
+    final today = dayOf(now());
+    DateTime? best;
+    for (final r in data.recurring.where((r) => r.isIncome)) {
+      var copy = Recurring(
+        id: r.id,
+        name: r.name,
+        isIncome: true,
+        amount: r.amount,
+        accountId: r.accountId,
+        categoryId: r.categoryId,
+        frequency: r.frequency,
+        nextDate: r.nextDate,
+        anchorDay: r.anchorDay,
+      );
+      while (!dayOf(copy.nextDate).isAfter(today)) {
+        copy.nextDate = copy.following();
+      }
+      final date = dayOf(copy.nextDate);
+      if (best == null || date.isBefore(best)) best = date;
+    }
+    return best;
+  }
+
+  /// Pesos que se pueden gastar cada día hasta el próximo cobro (o hasta fin
+  /// de mes si no hay ingresos fijos). Solo cuenta las billeteras en CUP.
+  ({int perDay, int days, bool payday}) get dailyAllowance {
+    final today = now();
+    final payday = nextPayday;
+    final until = payday ?? DateTime(today.year, today.month + 1);
+    // En UTC para que el horario de verano no reste un día.
+    final days = DateTime.utc(
+      until.year,
+      until.month,
+      until.day,
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+    final cup = balanceByCurrency['CUP'] ?? 0;
+    return (
+      perDay: cup <= 0 ? 0 : cup ~/ days,
+      days: days,
+      payday: payday != null,
+    );
+  }
+
+  /// Cuánto vale en CUP el saldo de cada moneda, solo lo positivo y con tasa.
+  Map<String, int> get composition => {
+    for (final e in balanceByCurrency.entries)
+      if ((convert(e.value, e.key, 'CUP') ?? 0) > 0)
+        e.key: convert(e.value, e.key, 'CUP')!,
+  };
+
   double? rateForTx(Tx t) =>
       t.currency == 'CUP' ? 1 : t.rate ?? rateOf(t.currency);
 

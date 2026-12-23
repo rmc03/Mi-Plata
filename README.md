@@ -10,7 +10,7 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
   comisiones. Teclado con suma, resta y multiplicación.
-- **Reportes:** por mes o año, por categoría y evolución de ingresos y gastos.
+- **Informes:** por mes o año, por categoría y evolución de ingresos y gastos.
 - **Planificación:** presupuestos, metas de ahorro, deudas y pagos fijos.
 - **Herramientas:** convertidor y contador de billetes.
 - **Seguridad:** PIN, ocultar saldos, respaldo completo y exportación a CSV.
@@ -67,4 +67,5 @@ flutter run
 | `lib/util` | Formato de números y fechas, calculadora |
 | `test` | Pruebas de la lógica y de la interfaz |
 
-La tipografía es Plus Jakarta Sans (licencia OFL, ver `assets/fonts/OFL.txt`).
+La tipografía es Manrope (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de
+Lucide (licencia ISC, ver `assets/fonts/LICENSE-Lucide.txt`).
