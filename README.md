@@ -23,7 +23,7 @@ prueba la app, la compila y deja en **Releases** del repositorio:
 | Archivo | Para |
 | --- | --- |
 | `MiPlata.apk` | Android de 64 bits (casi todos los actuales) |
-| `MiPlata-universal.apk` | Android, incluidos los de 32 bits |
+| `MiPlata-32bits.apk` | Teléfonos Android antiguos, de 32 bits |
 | `MiPlata-Setup.exe` | Windows 10 u 11 |
 | `MiPlata-web.zip` | La versión web, para subirla a cualquier hosting |
 

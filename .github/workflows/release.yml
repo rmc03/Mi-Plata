@@ -96,15 +96,17 @@ jobs:
 
       - run: flutter pub get
 
-      # MiPlata.apk para los teléfonos de 64 bits (casi todos los actuales) y
-      # MiPlata-universal.apk también para los de 32 bits.
+      # Un APK por arquitectura, para que cada teléfono descargue solo lo suyo:
+      # MiPlata.apk (64 bits, casi todos los actuales) y MiPlata-32bits.apk.
+      # Sin información de depuración dentro, pesan bastante menos.
       - name: Compilar APK
         run: |
           mkdir -p salida
-          flutter build apk --release --no-pub --target-platform android-arm64
-          cp build/app/outputs/flutter-apk/app-release.apk salida/MiPlata.apk
-          flutter build apk --release --no-pub --target-platform android-arm,android-arm64
-          cp build/app/outputs/flutter-apk/app-release.apk salida/MiPlata-universal.apk
+          for destino in android-arm64:MiPlata android-arm:MiPlata-32bits; do
+            flutter build apk --release --no-pub --target-platform "${destino%:*}" \
+              --obfuscate --split-debug-info=build/simbolos
+            cp build/app/outputs/flutter-apk/app-release.apk "salida/${destino#*:}.apk"
+          done
           ls -l salida | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -151,7 +153,7 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: flutter build windows --release --no-pub
+      - run: flutter build windows --release --no-pub --obfuscate --split-debug-info=build/simbolos
 
       # Para que abra en una PC sin el redistribuible de Visual C++.
       - name: Incluir las DLL de Visual C++
@@ -192,8 +194,19 @@ jobs:
       # CanvasKit va dentro de la web en vez de pedirse a un CDN.
       - run: flutter build web --release --no-pub --no-web-resources-cdn
 
+      # Solo se usa CanvasKit: los motores de WebAssembly (skwasm, wimp), el
+      # experimental y los símbolos de depuración son más de la mitad del peso.
+      - name: Quitar lo que la web no carga
+        working-directory: build/web/canvaskit
+        run: |
+          rm -rf skwasm* wimp* webparagraph experimental_webparagraph
+          find . -name '*.symbols' -delete
+          test -f canvaskit.wasm && test -f chromium/canvaskit.wasm
+
       - name: Comprimir
-        run: cd build/web && zip -qr "$GITHUB_WORKSPACE/MiPlata-web.zip" .
+        run: |
+          (cd build/web && zip -qr9 "$GITHUB_WORKSPACE/MiPlata-web.zip" .)
+          ls -l MiPlata-web.zip | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -221,7 +234,7 @@ jobs:
         run: |
           version=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//')
           tag="v$version"
-          assets="salida/MiPlata.apk salida/MiPlata-universal.apk salida/MiPlata-Setup.exe salida/MiPlata-web.zip"
+          assets="salida/MiPlata.apk salida/MiPlata-32bits.apk salida/MiPlata-Setup.exe salida/MiPlata-web.zip"
           ls -l $assets
           notas="Compilado desde $GITHUB_SHA"
           if gh release view "$tag" >/dev/null 2>&1; then
