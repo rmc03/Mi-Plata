@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -31,8 +32,10 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      _leftAt = DateTime.now();
+    // En Windows y web, minimizar u ocultar la pestaña solo llega a "hidden".
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _leftAt ??= DateTime.now();
     } else if (state == AppLifecycleState.resumed && _leftAt != null) {
       final away = DateTime.now().difference(_leftAt!);
       _leftAt = null;
@@ -120,78 +123,102 @@ class _PinPadState extends State<PinPad> {
     }
   }
 
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final char = event.character;
+    if (char != null && RegExp(r'^\d$').hasMatch(char)) {
+      _press(char);
+    } else if (event.logicalKey == LogicalKeyboardKey.backspace) {
+      _press('⌫');
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) => Material(
     color: context.colors.surface,
     child: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.lock_rounded, size: 44, color: context.colors.primary),
-              const SizedBox(height: 16),
-              Text(widget.title, style: context.text.titleLarge),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < 4; i++)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: CircleAvatar(
-                        radius: 8,
-                        backgroundColor: i < _pin.length
-                            ? context.colors.primary
-                            : context.colors.surfaceContainerHighest,
-                      ),
-                    ),
-                ],
-              ),
-              SizedBox(
-                height: 28,
-                child: Text(
-                  _error ?? '',
-                  style: TextStyle(color: context.expenseColor),
+      child: _keyboard(
+        Center(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.lock_rounded,
+                  size: 44,
+                  color: context.colors.primary,
                 ),
-              ),
-              for (final row in const [
-                ['1', '2', '3'],
-                ['4', '5', '6'],
-                ['7', '8', '9'],
-                ['', '0', '⌫'],
-              ])
+                const SizedBox(height: 16),
+                Text(widget.title, style: context.text.titleLarge),
+                const SizedBox(height: 20),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final key in row)
+                    for (var i = 0; i < 4; i++)
                       Padding(
                         padding: const EdgeInsets.all(8),
-                        child: SizedBox(
-                          width: 72,
-                          height: 64,
-                          child: key.isEmpty
-                              ? null
-                              : TextButton(
-                                  onPressed: () => _press(key),
-                                  child: key == '⌫'
-                                      ? const Icon(
-                                          Icons.backspace_outlined,
-                                          semanticLabel: 'Borrar',
-                                        )
-                                      : Text(
-                                          key,
-                                          style: const TextStyle(fontSize: 26),
-                                        ),
-                                ),
+                        child: CircleAvatar(
+                          radius: 8,
+                          backgroundColor: i < _pin.length
+                              ? context.colors.primary
+                              : context.colors.surfaceContainerHighest,
                         ),
                       ),
                   ],
                 ),
-            ],
+                SizedBox(
+                  height: 28,
+                  child: Text(
+                    _error ?? '',
+                    style: TextStyle(color: context.expenseColor),
+                  ),
+                ),
+                for (final row in const [
+                  ['1', '2', '3'],
+                  ['4', '5', '6'],
+                  ['7', '8', '9'],
+                  ['', '0', '⌫'],
+                ])
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final key in row)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: SizedBox(
+                            width: 72,
+                            height: 64,
+                            child: key.isEmpty
+                                ? null
+                                : TextButton(
+                                    onPressed: () => _press(key),
+                                    child: key == '⌫'
+                                        ? const Icon(
+                                            Icons.backspace_outlined,
+                                            semanticLabel: 'Borrar',
+                                          )
+                                        : Text(
+                                            key,
+                                            style: const TextStyle(
+                                              fontSize: 26,
+                                            ),
+                                          ),
+                                  ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     ),
   );
+
+  Widget _keyboard(Widget child) =>
+      Focus(autofocus: true, onKeyEvent: _onKey, child: child);
 }

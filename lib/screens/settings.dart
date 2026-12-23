@@ -165,7 +165,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Text(
             'Mi Plata 1.0 · Sin internet, sin anuncios. Tus datos no salen de '
-            'tu teléfono.',
+            'tu dispositivo.',
             textAlign: TextAlign.center,
             style: TextStyle(color: context.muted, fontSize: 12.5),
           ),

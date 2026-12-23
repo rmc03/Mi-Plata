@@ -237,7 +237,7 @@ class HomeScreen extends StatelessWidget {
           Icons.backup_rounded,
           'Haz un respaldo',
           last == null
-              ? 'Si se rompe el teléfono perderás tus datos.'
+              ? 'Sin una copia puedes perder tus datos.'
               : 'El último fue el ${fullDate(last)}.',
           const Color(0xFF2E7DD1),
           () => push(context, const BackupScreen()),
