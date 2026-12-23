@@ -36,8 +36,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _wallets = [
     _Wallet('Efectivo CUP', 'CUP', AccountKind.cash, palette[0], true),
     _Wallet('Tarjeta CUP', 'CUP', AccountKind.card, palette[1], true),
-    _Wallet('Tarjeta MLC', 'MLC', AccountKind.card, palette[2]),
-    _Wallet('Tarjeta Clásica', 'USD', AccountKind.card, palette[7]),
+    _Wallet('Tarjeta Clásica', 'Clásica', AccountKind.card, palette[2]),
     _Wallet('Efectivo USD', 'USD', AccountKind.cash, palette[6]),
     _Wallet('Efectivo EUR', 'EUR', AccountKind.cash, palette[5]),
     _Wallet('Zelle', 'USD', AccountKind.wallet, palette[3]),
@@ -92,7 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _welcome() => Column(
     children: [
       const SizedBox(height: 32),
-      IconBubble(AppIcons.wallet, context.colors.primary, size: 96),
+      Image.asset('assets/icono.png', width: 112, height: 112),
       const SizedBox(height: 24),
       Text(
         'Mi Plata',
@@ -107,7 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       const SizedBox(height: 32),
       for (final (icon, text) in const [
         (AppIcons.wifiOff, 'Funciona sin internet'),
-        (AppIcons.arrowLeftRight, 'CUP, MLC, USD, EUR y más'),
+        (AppIcons.arrowLeftRight, 'CUP, USD, Clásica, EUR y más'),
         (AppIcons.lock, 'Tus datos se quedan en tu dispositivo'),
       ])
         ListTile(

@@ -5,7 +5,7 @@ Funciona sin internet y los datos se quedan en el teléfono.
 
 ## Qué hace
 
-- **Varias monedas:** CUP, MLC, USD, EUR, USDT, CAD y MXN, con la tasa que tú
+- **Varias monedas:** CUP, USD, Clásica, EUR, USDT, CAD y MXN, con la tasa que tú
   pongas. Cada movimiento guarda la tasa de su día.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
@@ -28,6 +28,13 @@ prueba la app, la compila y deja en **Releases** del repositorio:
 | `MiPlata-web.zip` | La versión web, para subirla a cualquier hosting |
 
 Para una versión nueva, sube `version:` en `pubspec.yaml`.
+
+### La web en Vercel
+
+Vercel compila la web con cada push (`vercel.json` y `tool/vercel-build.sh`):
+la página de presentación (`site/`) queda en `/` y la app en `/app/`. Después
+de la primera visita la app abre sin conexión (`web/sw.js`). El dibujo del icono
+está en `design/icono.svg`.
 
 En la web los datos se guardan en el navegador: si borras los datos del sitio
 se pierden, así que haz respaldos.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi Plata — tus finanzas en Cuba, sin internet</title>
+  <meta name="description" content="Lleva tus ingresos y gastos en CUP, USD, Clásica y más. Funciona sin conexión y tus datos no salen de tu dispositivo.">
+  <meta name="theme-color" content="#101317">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    @font-face { font-family: Manrope; src: url(fonts/Manrope-Regular.ttf); font-weight: 400; font-display: swap; }
+    @font-face { font-family: Manrope; src: url(fonts/Manrope-SemiBold.ttf); font-weight: 600; font-display: swap; }
+    @font-face { font-family: Manrope; src: url(fonts/Manrope-Bold.ttf); font-weight: 700; font-display: swap; }
+    :root {
+      --bg: #101317; --card: #171b20; --ink: #e8ebef; --muted: #9aa4b2;
+      --line: #2a3038; --accent: #7fb0ea; --on-accent: #0b1622;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 Manrope, system-ui, sans-serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    header { display: flex; align-items: center; gap: 10px; padding: 20px 0; font-weight: 700; }
+    header img { width: 32px; height: 32px; }
+    .hero { text-align: center; padding: 40px 0 48px; }
+    .hero img { width: 120px; height: 120px; }
+    h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.15; letter-spacing: -.02em; margin: 24px auto 16px; max-width: 15em; }
+    .hero p { color: var(--muted); max-width: 34em; margin: 0 auto 28px; }
+    .button { display: inline-block; background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; padding: 14px 26px; border-radius: 10px; }
+    .button:hover { filter: brightness(1.08); }
+    .button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    .note { display: block; color: var(--muted); font-size: 13px; margin-top: 12px; }
+    .shots { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .shots img { width: min(100%, 290px); height: auto; border: 1px solid var(--line); border-radius: 22px; }
+    h2 { font-size: 22px; margin: 64px 0 16px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+    .card h3 { font-size: 15px; margin-bottom: 4px; }
+    .card p { color: var(--muted); font-size: 14px; }
+    footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40px; }
+  </style>
+</head>
+<body>
+<main>
+  <header><img src="img/icono.png" alt="" width="32" height="32">Mi Plata</header>
+
+  <section class="hero">
+    <img src="img/icono.png" alt="Icono de Mi Plata: una palma real que crece de un gráfico de barras" width="120" height="120">
+    <h1>Cuánto tienes y en qué se te va, en la moneda que sea</h1>
+    <p>Lleva tus ingresos y gastos en CUP, USD, Clásica, EUR y más, con la tasa que tú uses. Sin cuentas, sin anuncios y sin internet.</p>
+    <a class="button" href="app/">Abrir la app</a>
+    <span class="note">Se usa en el navegador. Después de abrirla una vez, también sin conexión.</span>
+  </section>
+
+  <div class="shots">
+    <img src="img/resumen.webp" alt="Pantalla de resumen con el saldo total y su reparto por moneda" width="393" height="830">
+    <img src="img/anotar.webp" alt="Pantalla para anotar un gasto con teclado numérico" width="393" height="830">
+    <img src="img/informes.webp" alt="Informe de gastos del mes por categoría" width="393" height="830">
+  </div>
+
+  <h2>Pensada para Cuba</h2>
+  <div class="grid">
+    <div class="card"><h3>Varias monedas a la vez</h3><p>Cada movimiento guarda la tasa de su día, así los meses viejos no cambian cuando sube el dólar.</p></div>
+    <div class="card"><h3>Cuánto puedes gastar por día</h3><p>Reparte tus pesos entre los días que faltan para el cobro.</p></div>
+    <div class="card"><h3>Presupuestos, deudas y metas</h3><p>Ponle límite al agro, apunta lo que te deben y junta para lo que quieres.</p></div>
+    <div class="card"><h3>Contar efectivo y convertir</h3><p>Suma billetes por denominación y calcula entre monedas.</p></div>
+    <div class="card"><h3>Tus datos se quedan contigo</h3><p>Todo se guarda en tu dispositivo, con PIN opcional. Haz respaldos: en el navegador, borrar los datos del sitio los borra.</p></div>
+    <div class="card"><h3>Ponla en tu pantalla de inicio</h3><p>Ábrela en el teléfono y, en el menú del navegador, toca «Añadir a pantalla de inicio».</p></div>
+  </div>
+
+  <footer>Mi Plata · Las cifras de las capturas son de ejemplo.</footer>
+</main>
+</body>
+</html>

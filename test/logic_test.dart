@@ -115,14 +115,14 @@ void main() {
     });
 
     test('sin tasa no se inventa un valor', () async {
-      await s.saveAccount(account('m', 'MLC', 'MLC', initial: 500));
+      await s.saveAccount(account('m', 'Clásica', 'Clásica', initial: 500));
       await s.saveTx(
-        tx(TxType.expense, 100, 'm', currency: 'MLC', category: 'food'),
+        tx(TxType.expense, 100, 'm', currency: 'Clásica', category: 'food'),
       );
-      expect(s.missingRates, ['MLC']);
+      expect(s.missingRates, ['Clásica']);
       expect(s.monthStats(today).unconverted, 1);
       expect(s.monthStats(today).expense, 0);
-      expect(s.netWorth('MLC'), null);
+      expect(s.netWorth('Clásica'), null);
     });
 
     test('ajustar el saldo no es gasto', () async {

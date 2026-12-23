@@ -234,7 +234,7 @@ class _Balance extends StatelessWidget {
     final missing = store.missingRates;
     final currencies = <String>{
       'CUP',
-      for (final c in ['USD', 'EUR', 'MLC'])
+      for (final c in ['USD', 'EUR', 'Clásica'])
         if (store.rateOf(c) != null) c,
     }.toList();
     final currency = currencies.contains(store.settings.displayCurrency)

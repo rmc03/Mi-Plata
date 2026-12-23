@@ -201,6 +201,7 @@ jobs:
         run: |
           rm -rf skwasm* wimp* webparagraph experimental_webparagraph
           find . -name '*.symbols' -delete
+          rm -f ../flutter_service_worker.js
           test -f canvaskit.wasm && test -f chromium/canvaskit.wasm
 
       - name: Comprimir
