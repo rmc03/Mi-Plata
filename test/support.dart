@@ -63,7 +63,7 @@ Future<Store> demoStore() async {
   });
   await s.setRate('USD', 968);
   await s.setRate('EUR', 1010);
-  await s.setRate('MLC', 615);
+  await s.setRate('Clásica', 900);
   await s.saveAccount(
     account('cash', 'Efectivo CUP', 'CUP', initial: 14525000),
   );
@@ -82,9 +82,9 @@ Future<Store> demoStore() async {
   );
   await s.saveAccount(
     account(
-      'mlc',
-      'Tarjeta MLC',
-      'MLC',
+      'clasica',
+      'Tarjeta Clásica',
+      'Clásica',
       initial: 4550,
       kind: AccountKind.card,
       color: 0xFF7C5CD6,

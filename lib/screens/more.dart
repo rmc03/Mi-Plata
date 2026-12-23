@@ -93,7 +93,7 @@ class MoreScreen extends StatelessWidget {
           item(
             AppIcons.trendingUp,
             'Tasas de cambio',
-            'USD, MLC, EUR…',
+            'USD, Clásica, EUR…',
             () => const RatesScreen(),
           ),
         ]),

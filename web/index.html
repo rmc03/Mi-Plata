@@ -47,14 +47,18 @@
   <style>body { background: #101317; }</style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Tras el primer dibujo, se guarda todo lo cargado para abrir sin conexión.
+    window.addEventListener('flutter-first-frame', async () => {
+      if (!('serviceWorker' in navigator)) return;
+      await navigator.serviceWorker.register('sw.js');
+      const registro = await navigator.serviceWorker.ready;
+      const cargado = performance.getEntriesByType('resource').map((r) => r.name);
+      registro.active.postMessage(
+        [location.href.split(/[?#]/)[0], ...cargado]
+          .filter((url) => url.startsWith(location.origin)));
+    });
+  </script>
 </body>
 </html>

@@ -20,7 +20,7 @@ class Currency {
     cup,
     Currency('USD', 'Dólar estadounidense'),
     Currency('EUR', 'Euro'),
-    Currency('MLC', 'Moneda libremente convertible'),
+    Currency('Clásica', 'Tarjeta Clásica'),
     Currency('USDT', 'Tether (cripto)'),
     Currency('CAD', 'Dólar canadiense'),
     Currency('MXN', 'Peso mexicano'),
