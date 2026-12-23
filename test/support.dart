@@ -228,7 +228,7 @@ Future<void> setUpFonts() async {
       ByteData.sublistView(await File(path).readAsBytes());
 
   final manrope = FontLoader('Manrope');
-  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
     manrope.addFont(read('assets/fonts/Manrope-$w.ttf'));
   }
   await manrope.load();
