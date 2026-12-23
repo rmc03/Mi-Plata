@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../util/app_icons.dart';
 
 /// Cuánto hay que apartar al mes para llegar a tiempo.
 int? _monthlyNeed(Goal g, DateTime now) {
@@ -28,7 +29,7 @@ class GoalsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Metas de ahorro')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showSheet<void>(context, const _GoalForm(null)),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Meta'),
       ),
       body: ListView(
@@ -36,7 +37,7 @@ class GoalsScreen extends StatelessWidget {
         children: [
           if (store.data.goals.isEmpty)
             const EmptyState(
-              icon: Icons.flag_rounded,
+              icon: AppIcons.flag,
               title: 'Sin metas todavía',
               message:
                   '¿Un refrigerador, un panel solar, un viaje? Crea una meta '
@@ -63,7 +64,7 @@ class GoalsScreen extends StatelessWidget {
                         Text(
                           '${(g.progress * 100).floor()} %',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: Color(g.color),
                           ),
                         ),
@@ -139,7 +140,7 @@ class _GoalDetail extends StatelessWidget {
             context,
             '${number(g.saved)} de ${money(g.target, g.currency)}',
           ),
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         ProgressBar(g.progress, Color(g.color), height: 14),
@@ -168,7 +169,7 @@ class _GoalDetail extends StatelessWidget {
         ),
         TextButton.icon(
           onPressed: () => showSheet<void>(context, _GoalForm(g)),
-          icon: const Icon(Icons.edit_rounded),
+          icon: const Icon(AppIcons.pencil),
           label: const Text('Editar meta'),
         ),
         for (final e in g.entries.reversed)

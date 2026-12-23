@@ -6,6 +6,7 @@ import '../data/seed.dart';
 import '../data/store.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../util/app_icons.dart';
 
 class CategoriesScreen extends StatelessWidget {
   const CategoriesScreen({super.key});
@@ -31,7 +32,7 @@ class CategoriesScreen extends StatelessWidget {
               context,
               _CategoryForm(null, DefaultTabController.of(context).index == 1),
             ),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(AppIcons.plus),
             label: const Text('Categoría'),
           ),
         ),
@@ -55,7 +56,7 @@ class CategoriesScreen extends StatelessWidget {
                             IconBubble(iconFor(c.icon), Color(c.color)),
                             const SizedBox(width: 12),
                             Expanded(child: Text(c.name)),
-                            const Icon(Icons.edit_rounded, size: 18),
+                            const Icon(AppIcons.pencil, size: 18),
                           ],
                         ),
                       ),

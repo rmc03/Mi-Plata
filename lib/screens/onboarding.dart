@@ -9,6 +9,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
 import 'backup.dart';
+import '../util/app_icons.dart';
 
 class _Wallet {
   _Wallet(this.name, this.currency, this.kind, this.color, [this.on = false]);
@@ -91,11 +92,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _welcome() => Column(
     children: [
       const SizedBox(height: 32),
-      const IconBubble(Icons.savings_rounded, brandColor, size: 112),
+      IconBubble(AppIcons.wallet, context.colors.primary, size: 96),
       const SizedBox(height: 24),
       Text(
         'Mi Plata',
-        style: context.text.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+        style: context.text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 8),
       Text(
@@ -105,11 +106,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       const SizedBox(height: 32),
       for (final (icon, text) in const [
-        (Icons.wifi_off_rounded, 'Funciona sin internet'),
-        (Icons.currency_exchange_rounded, 'CUP, MLC, USD, EUR y más'),
-        (Icons.lock_rounded, 'Tus datos se quedan en tu dispositivo'),
+        (AppIcons.wifiOff, 'Funciona sin internet'),
+        (AppIcons.arrowLeftRight, 'CUP, MLC, USD, EUR y más'),
+        (AppIcons.lock, 'Tus datos se quedan en tu dispositivo'),
       ])
-        ListTile(leading: IconBubble(icon, brandColor), title: Text(text)),
+        ListTile(
+          leading: IconBubble(icon, context.colors.primary),
+          title: Text(text),
+        ),
       const SizedBox(height: 16),
       TextButton(
         onPressed: () => importBackup(context),
@@ -182,7 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: MoneyField(
             controller: _rates.putIfAbsent(c, TextEditingController.new),
             currency: 'CUP',
-            label: '${Currency.of(c).flag}  1 $c equivale a',
+            label: '1 $c equivale a',
           ),
         ),
     ],

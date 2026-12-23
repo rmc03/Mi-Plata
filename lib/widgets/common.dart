@@ -7,6 +7,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
+import '../util/app_icons.dart';
 
 /// Texto de dinero que se oculta con el modo "ocultar saldos".
 String shown(BuildContext context, String text) =>
@@ -29,7 +30,10 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: color ?? context.colors.surfaceContainerLow,
-    borderRadius: BorderRadius.circular(20),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: BorderSide(color: context.line),
+    ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
@@ -47,13 +51,13 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 20, 0, 8),
+    padding: const EdgeInsets.fromLTRB(4, 18, 0, 6),
     child: Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: context.text.titleMedium?.copyWith(
+            style: context.text.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -65,8 +69,9 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
+/// Icono en un recuadro neutro; el color del elemento solo tiñe el trazo.
 class IconBubble extends StatelessWidget {
-  const IconBubble(this.icon, this.color, {super.key, this.size = 44});
+  const IconBubble(this.icon, this.color, {super.key, this.size = 40});
 
   final IconData icon;
   final Color color;
@@ -77,13 +82,13 @@ class IconBubble extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: color.withValues(alpha: context.isDark ? 0.24 : 0.14),
-      borderRadius: BorderRadius.circular(size * 0.34),
+      color: context.colors.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(size * 0.25),
     ),
     child: Icon(
       icon,
       size: size * 0.52,
-      color: context.isDark ? Color.lerp(color, Colors.white, 0.35) : color,
+      color: Color.lerp(color, context.colors.onSurface, 0.3),
     ),
   );
 }
@@ -135,7 +140,7 @@ class EmptyState extends StatelessWidget {
 }
 
 class ProgressBar extends StatelessWidget {
-  const ProgressBar(this.value, this.color, {super.key, this.height = 10});
+  const ProgressBar(this.value, this.color, {super.key, this.height = 6});
 
   final double value;
   final Color color;
@@ -173,7 +178,7 @@ class MonthSelector extends StatelessWidget {
       IconButton(
         tooltip: 'Anterior',
         onPressed: onPrevious,
-        icon: const Icon(Icons.chevron_left_rounded),
+        icon: const Icon(AppIcons.chevronLeft),
       ),
       SizedBox(
         width: 170,
@@ -186,7 +191,7 @@ class MonthSelector extends StatelessWidget {
       IconButton(
         tooltip: 'Siguiente',
         onPressed: onNext,
-        icon: const Icon(Icons.chevron_right_rounded),
+        icon: const Icon(AppIcons.chevronRight),
       ),
     ],
   );
@@ -220,13 +225,13 @@ class TxTile extends StatelessWidget {
         icon = iconFor(category?.icon);
         color = Color(category?.color ?? palette.last);
         sign = income ? '+' : '−';
-        amountColor = income ? context.incomeColor : context.expenseColor;
+        amountColor = income ? context.incomeColor : null;
       case TxType.transfer:
         title = tx.toCurrency != tx.currency
             ? 'Cambio de moneda'
             : 'Transferencia';
-        icon = Icons.swap_horiz_rounded;
-        color = const Color(0xFF2E7DD1);
+        icon = AppIcons.arrowLeftRight;
+        color = context.colors.primary;
         subtitle = '${account?.name ?? '?'} → ${target?.name ?? '?'}';
       case TxType.moneyIn || TxType.moneyOut:
         final incoming = tx.type == TxType.moneyIn;
@@ -236,9 +241,9 @@ class TxTile extends StatelessWidget {
           _ => incoming ? 'Préstamo recibido' : 'Préstamo entregado',
         };
         icon = tx.ref == TxRef.adjustment
-            ? Icons.tune_rounded
-            : Icons.handshake_rounded;
-        color = const Color(0xFF5B6B82);
+            ? AppIcons.slidersHorizontal
+            : AppIcons.handshake;
+        color = const Color(0xFF7F8B9B);
         sign = incoming ? '+' : '−';
     }
 
@@ -347,10 +352,7 @@ class SheetTitle extends StatelessWidget {
           IconButton(
             tooltip: 'Eliminar',
             onPressed: onDelete,
-            icon: Icon(
-              Icons.delete_outline_rounded,
-              color: context.expenseColor,
-            ),
+            icon: Icon(AppIcons.trash2, color: context.expenseColor),
           ),
       ],
     ),
@@ -522,7 +524,7 @@ class CurrencyPicker extends StatelessWidget {
     children: [
       for (final c in Currency.all)
         ChoiceChip(
-          label: Text('${c.flag} ${c.code}'),
+          label: Text(c.code),
           selected: value == c.code,
           onSelected: enabled ? (_) => onChanged(c.code) : null,
         ),
@@ -584,7 +586,7 @@ class ColorPicker extends StatelessWidget {
               radius: 18,
               backgroundColor: Color(color),
               child: value == color
-                  ? const Icon(Icons.check_rounded, color: Colors.white)
+                  ? const Icon(AppIcons.check, color: Colors.white)
                   : null,
             ),
           ),
@@ -664,11 +666,44 @@ class DateButton extends StatelessWidget {
             ? IconButton(
                 tooltip: 'Quitar fecha',
                 onPressed: () => onChanged(null),
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(AppIcons.x),
               )
-            : const Icon(Icons.calendar_today_rounded, size: 20),
+            : const Icon(AppIcons.calendar, size: 20),
       ),
       child: Text(value == null ? 'Sin fecha' : fullDate(value!)),
+    ),
+  );
+}
+
+/// Fila de formulario "Etiqueta ...... valor ›".
+class FieldRow extends StatelessWidget {
+  const FieldRow(this.label, {super.key, required this.child, this.onTap});
+
+  final String label;
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 50),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Text(label, style: TextStyle(color: context.muted)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(alignment: Alignment.centerRight, child: child),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 6),
+              Icon(AppIcons.chevronRight, size: 18, color: context.muted),
+            ],
+          ],
+        ),
+      ),
     ),
   );
 }

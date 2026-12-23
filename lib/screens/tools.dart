@@ -9,6 +9,7 @@ import '../util/format.dart';
 import '../widgets/common.dart';
 import 'home.dart';
 import 'rates.dart';
+import '../util/app_icons.dart';
 
 class ConverterScreen extends StatefulWidget {
   const ConverterScreen({super.key});
@@ -56,13 +57,13 @@ class _ConverterScreenState extends State<ConverterScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         children: [
-                          Expanded(child: Text('${c.flag}  ${c.name}')),
+                          Expanded(child: Text(c.name)),
                           Text(
                             switch (store.convert(cents, _from, c.code)) {
                               final v? => money(v, c.code),
                               null => 'sin tasa',
                             },
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
@@ -131,7 +132,7 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
         actions: [
           IconButton(
             tooltip: 'Poner en cero',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(AppIcons.refreshCw),
             onPressed: () => setState(() {
               for (final n in notes) {
                 _controller(n).clear();
@@ -166,13 +167,13 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                           width: 60,
                           child: Text(
                             number(note * 100),
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                         IconButton(
                           tooltip: 'Quitar uno de $note',
                           onPressed: () => _step(note, -1),
-                          icon: const Icon(Icons.remove_circle_outline_rounded),
+                          icon: const Icon(AppIcons.circleMinus),
                         ),
                         SizedBox(
                           width: 72,
@@ -194,7 +195,7 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                         IconButton(
                           tooltip: 'Sumar uno de $note',
                           onPressed: () => _step(note, 1),
-                          icon: const Icon(Icons.add_circle_outline_rounded),
+                          icon: const Icon(AppIcons.circlePlus),
                         ),
                         Expanded(
                           child: Text(
@@ -231,7 +232,7 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                               money(total, _currency),
                               style: const TextStyle(
                                 fontSize: 24,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),

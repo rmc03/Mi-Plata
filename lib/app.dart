@@ -8,6 +8,7 @@ import 'screens/lock.dart';
 import 'screens/onboarding.dart';
 import 'screens/shell.dart';
 import 'theme.dart';
+import 'util/app_icons.dart';
 
 class MiPlataApp extends StatelessWidget {
   const MiPlataApp({super.key, required this.store});
@@ -89,7 +90,7 @@ class StartupError extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 56),
+              const Icon(AppIcons.circleAlert, size: 56),
               const SizedBox(height: 16),
               const Text(
                 'No se pudo abrir Mi Plata. Tus archivos no se han '

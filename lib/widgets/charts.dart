@@ -5,91 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../util/format.dart';
 
-class Slice {
-  const Slice(this.value, this.color);
-  final int value;
-  final Color color;
-}
-
-class DonutChart extends StatelessWidget {
-  const DonutChart({
-    super.key,
-    required this.slices,
-    required this.label,
-    required this.value,
-  });
-
-  final List<Slice> slices;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 200,
-    height: 200,
-    child: CustomPaint(
-      painter: _DonutPainter(slices, context.colors.surfaceContainerHighest),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(34),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
-              FittedBox(
-                child: Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices, this.track);
-  final List<Slice> slices;
-  final Color track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const width = 24.0;
-    final rect = (Offset.zero & size).deflate(width / 2);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width;
-    final total = slices.fold<int>(0, (sum, s) => sum + s.value);
-    if (total <= 0) {
-      canvas.drawOval(rect, paint..color = track);
-      return;
-    }
-    final gap = slices.length > 1 ? 0.025 : 0.0;
-    var start = -pi / 2;
-    for (final s in slices) {
-      final sweep = s.value / total * 2 * pi;
-      canvas.drawArc(
-        rect,
-        start + gap / 2,
-        max(sweep - gap, 0.005),
-        false,
-        paint..color = s.color,
-      );
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DonutPainter old) =>
-      old.slices != slices || old.track != track;
-}
-
 class BarGroup {
   const BarGroup(this.label, this.income, this.expense);
   final String label;
@@ -127,7 +42,7 @@ class _BarsChartState extends State<BarsChart> {
         height: top == 0 ? 2 : max(2.0, 110.0 * value / top),
         decoration: BoxDecoration(
           color: color,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
         ),
       ),
     );
@@ -154,8 +69,8 @@ class _BarsChartState extends State<BarsChart> {
                 fontSize: 12.5,
               ),
             ),
-            legend('Ingresos', g.income, context.incomeColor),
-            legend('Gastos', g.expense, context.expenseColor),
+            legend('Ingresos', g.income, context.colors.primary),
+            legend('Gastos', g.expense, context.colors.outline),
           ],
         ),
         const SizedBox(height: 14),
@@ -188,8 +103,8 @@ class _BarsChartState extends State<BarsChart> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               spacing: 3,
                               children: [
-                                bar(item.income, context.incomeColor),
-                                bar(item.expense, context.expenseColor),
+                                bar(item.income, context.colors.primary),
+                                bar(item.expense, context.colors.outline),
                               ],
                             ),
                             const SizedBox(height: 6),

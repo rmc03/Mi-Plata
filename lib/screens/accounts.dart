@@ -10,6 +10,7 @@ import '../util/icons.dart';
 import '../widgets/common.dart';
 import 'home.dart';
 import 'tx_form.dart';
+import '../util/app_icons.dart';
 
 Future<void> editAccount(BuildContext context, [Account? account]) =>
     showSheet<void>(context, _AccountForm(account));
@@ -24,7 +25,7 @@ class AccountsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Billeteras')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => editAccount(context),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Billetera'),
       ),
       body: ListView(
@@ -32,7 +33,7 @@ class AccountsScreen extends StatelessWidget {
         children: [
           if (store.accounts.isEmpty)
             const EmptyState(
-              icon: Icons.account_balance_wallet_rounded,
+              icon: AppIcons.wallet,
               title: 'Sin billeteras',
               message: 'Crea una para empezar a anotar movimientos.',
             ),
@@ -63,7 +64,7 @@ class AccountsScreen extends StatelessWidget {
                     Text(
                       shown(context, money(store.balanceOf(a.id), a.currency)),
                       style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: store.balanceOf(a.id) < 0
                             ? context.expenseColor
                             : null,
@@ -83,12 +84,7 @@ class AccountsScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              '${Currency.of(e.key).flag}  '
-                              '${Currency.of(e.key).name}',
-                            ),
-                          ),
+                          Expanded(child: Text(Currency.of(e.key).name)),
                           Text(
                             shown(context, money(e.value, e.key)),
                             style: const TextStyle(fontWeight: FontWeight.w700),
@@ -127,14 +123,14 @@ class AccountScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Editar billetera',
-            icon: const Icon(Icons.edit_rounded),
+            icon: const Icon(AppIcons.pencil),
             onPressed: () => editAccount(context, a),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => openTxForm(context, accountId: a.id),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Anotar'),
       ),
       // La cabecera es el primer elemento para que la lista pueda ser larga.
@@ -161,7 +157,7 @@ class AccountScreen extends StatelessWidget {
                       shown(context, money(store.balanceOf(a.id), a.currency)),
                       style: const TextStyle(
                         fontSize: 32,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -181,7 +177,7 @@ class AccountScreen extends StatelessWidget {
                         await store.adjustBalance(a.id, value);
                       }
                     },
-                    icon: const Icon(Icons.tune_rounded),
+                    icon: const Icon(AppIcons.slidersHorizontal),
                     label: const Text('Ajustar saldo'),
                   ),
                 ],

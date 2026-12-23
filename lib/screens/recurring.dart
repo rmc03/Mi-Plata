@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../util/app_icons.dart';
 
 class RecurringScreen extends StatelessWidget {
   const RecurringScreen({super.key});
@@ -21,7 +22,7 @@ class RecurringScreen extends StatelessWidget {
         onPressed: store.accounts.isEmpty
             ? null
             : () => showSheet<void>(context, const _RecurringForm(null)),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Pago fijo'),
       ),
       body: ListView(
@@ -29,7 +30,7 @@ class RecurringScreen extends StatelessWidget {
         children: [
           if (store.data.recurring.isEmpty)
             const EmptyState(
-              icon: Icons.event_repeat_rounded,
+              icon: AppIcons.calendarClock,
               title: 'Sin pagos fijos',
               message:
                   'Agrega la corriente, el teléfono, el alquiler o tu salario '
@@ -47,7 +48,7 @@ class RecurringScreen extends StatelessWidget {
                         IconBubble(
                           iconFor(store.category(r.categoryId)?.icon),
                           Color(
-                            store.category(r.categoryId)?.color ?? 0xFF5B6B82,
+                            store.category(r.categoryId)?.color ?? 0xFF7F8B9B,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -81,7 +82,7 @@ class RecurringScreen extends StatelessWidget {
                             '${money(r.amount, store.account(r.accountId)?.currency ?? '')}',
                           ),
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: r.isIncome
                                 ? context.incomeColor
                                 : context.expenseColor,

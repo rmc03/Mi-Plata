@@ -5,6 +5,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'lock.dart';
+import '../util/app_icons.dart';
 
 /// Pantalla completa para escribir un PIN. Devuelve el PIN o null.
 Future<String?> _askPin(
@@ -63,7 +64,7 @@ class SettingsScreen extends StatelessWidget {
           AppCard(
             padding: EdgeInsets.zero,
             child: ListTile(
-              leading: const Icon(Icons.person_rounded),
+              leading: const Icon(AppIcons.user),
               title: const Text('Mi nombre'),
               subtitle: Text(
                 settings.name.isEmpty ? 'Sin definir' : settings.name,
@@ -97,14 +98,14 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 SwitchListTile(
-                  secondary: const Icon(Icons.visibility_off_rounded),
+                  secondary: const Icon(AppIcons.eyeOff),
                   title: const Text('Ocultar saldos'),
                   value: settings.hideBalances,
                   onChanged: (v) =>
                       store.updateSettings((s) => s.hideBalances = v),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.lock_rounded),
+                  leading: const Icon(AppIcons.lock),
                   title: Text(
                     settings.hasPin ? 'Cambiar PIN' : 'Proteger con PIN',
                   ),
@@ -116,7 +117,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 if (settings.hasPin)
                   ListTile(
-                    leading: const Icon(Icons.lock_open_rounded),
+                    leading: const Icon(AppIcons.lockOpen),
                     title: const Text('Quitar PIN'),
                     onTap: () async {
                       final old = await _askPin(
@@ -134,10 +135,7 @@ class SettingsScreen extends StatelessWidget {
           AppCard(
             padding: EdgeInsets.zero,
             child: ListTile(
-              leading: Icon(
-                Icons.delete_forever_rounded,
-                color: context.expenseColor,
-              ),
+              leading: Icon(AppIcons.trash2, color: context.expenseColor),
               title: const Text('Borrar todos los datos'),
               onTap: () async {
                 if (settings.hasPin) {

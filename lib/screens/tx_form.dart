@@ -11,6 +11,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../widgets/keypad.dart';
+import '../util/app_icons.dart';
 
 Future<void> openTxForm(
   BuildContext context, {
@@ -72,7 +73,7 @@ class _NeutralSheet extends StatelessWidget {
           deleteWithUndo(context, tx);
           Navigator.pop(context);
         },
-        icon: const Icon(Icons.delete_outline_rounded),
+        icon: const Icon(AppIcons.trash2),
         label: const Text('Eliminar movimiento'),
       ),
     ],
@@ -301,34 +302,244 @@ class _TxFormScreenState extends State<TxFormScreen> {
     });
   }
 
+  Future<void> _pickCategory() async {
+    FocusScope.of(context).unfocus();
+    final id = await showSheet<String>(
+      context,
+      Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SheetTitle('Categoría'),
+            LayoutBuilder(
+              builder: (context, box) => Wrap(
+                children: [
+                  for (final c in _categories)
+                    SizedBox(
+                      width: box.maxWidth / 4,
+                      child: _CategoryItem(
+                        category: c,
+                        selected: c.id == _categoryId,
+                        onTap: () => Navigator.pop(context, c.id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (id != null) setState(() => _categoryId = id);
+  }
+
+  Future<void> _pickAccount(
+    String title,
+    List<Account> accounts,
+    String? selected,
+    ValueChanged<String> onPicked,
+  ) async {
+    FocusScope.of(context).unfocus();
+    final id = await showSheet<String>(
+      context,
+      Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTitle(title),
+            for (final a in accounts)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: IconBubble(accountIcon(a.kind), Color(a.color)),
+                title: Text(a.name),
+                subtitle: Text(
+                  shown(context, money(_store.balanceOf(a.id), a.currency)),
+                ),
+                trailing: a.id == selected
+                    ? Icon(AppIcons.check, color: context.colors.primary)
+                    : null,
+                onTap: () => Navigator.pop(context, a.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (id != null) setState(() => onPicked(id));
+  }
+
+  Future<void> _pickDate() async {
+    FocusScope.of(context).unfocus();
+    final today = dayOf(_store.now());
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    final picked = await showSheet<DateTime>(
+      context,
+      Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetTitle('Fecha'),
+            for (final (label, day) in [('Hoy', today), ('Ayer', yesterday)])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(label),
+                subtitle: Text(fullDate(day)),
+                trailing: dayOf(_date) == day
+                    ? Icon(AppIcons.check, color: context.colors.primary)
+                    : null,
+                onTap: () => Navigator.pop(context, day),
+              ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(AppIcons.calendar),
+              title: const Text('Otra fecha'),
+              onTap: () async {
+                final day = await showDatePicker(
+                  context: context,
+                  initialDate: _date,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2100),
+                );
+                if (context.mounted) Navigator.pop(context, day);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) _setDate(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     context.watch<Store>();
     final from = _from;
     final currency = from?.currency ?? 'CUP';
     final amount = evaluate(_expression);
-    final color = switch (_type) {
-      TxType.income => context.incomeColor,
-      TxType.expense => context.expenseColor,
-      _ => context.colors.primary,
-    };
-    final today = dayOf(_store.now());
-    final yesterday = DateTime(today.year, today.month, today.day - 1);
-    final otherDay = dayOf(_date) != today && dayOf(_date) != yesterday;
     final accounts = [
       ..._store.accounts,
       // Una billetera archivada debe seguir visible al editar.
       for (final a in [from, _to])
         if (a != null && a.archived) a,
     ];
+    final today = dayOf(_store.now());
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    final dateText = dayOf(_date) == today
+        ? 'Hoy, ${shortDate(_date)}'
+        : dayOf(_date) == yesterday
+        ? 'Ayer, ${shortDate(_date)}'
+        : fullDate(_date);
+    final category = _store.category(_categoryId);
 
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 6),
-      child: Text(
-        text,
-        style: TextStyle(color: context.muted, fontWeight: FontWeight.w600),
+    Widget value(String? text, [String hint = 'Elegir']) => Text(
+      text ?? hint,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: text == null ? context.colors.primary : null,
       ),
     );
+
+    void pickSource() => _pickAccount(
+      _isTransfer ? 'Sale de' : 'Cuenta',
+      accounts,
+      _accountId,
+      (id) {
+        _accountId = id;
+        _rate.clear();
+        _received.clear();
+        _rateEdited = true;
+      },
+    );
+
+    /// Campo de texto sin caja, alineado con los demás valores.
+    Widget inline({
+      required TextEditingController controller,
+      required FocusNode focus,
+      required String hint,
+      String? suffix,
+      bool numeric = false,
+    }) => TextField(
+      controller: controller,
+      focusNode: focus,
+      textAlign: TextAlign.end,
+      style: const TextStyle(fontWeight: FontWeight.w600),
+      keyboardType: numeric
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : null,
+      textCapitalization: numeric
+          ? TextCapitalization.none
+          : TextCapitalization.sentences,
+      inputFormatters: numeric ? [amountInput] : null,
+      onChanged: (_) => setState(() {
+        if (controller == _rate) _rateEdited = true;
+      }),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(color: context.muted, fontWeight: FontWeight.w500),
+        suffixText: suffix == null ? null : ' $suffix',
+        filled: false,
+        isDense: true,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+      ),
+    );
+
+    final rows = <Widget>[
+      if (_isTransfer) ...[
+        FieldRow('Sale de', onTap: pickSource, child: value(from?.name)),
+        FieldRow(
+          'Llega a',
+          onTap: () => _pickAccount(
+            'Llega a',
+            accounts.where((a) => a.id != _accountId).toList(),
+            _toId,
+            (id) {
+              _toId = id;
+              _received.clear();
+            },
+          ),
+          child: value(_to?.name),
+        ),
+        if (_to != null)
+          FieldRow(
+            'Monto que llega',
+            child: inline(
+              controller: _received,
+              focus: _receivedFocus,
+              hint: _suggested == null ? 'Escribir' : number(_suggested!),
+              suffix: _to!.currency,
+              numeric: true,
+            ),
+          ),
+      ] else ...[
+        FieldRow(
+          'Categoría',
+          onTap: _pickCategory,
+          child: value(category?.name),
+        ),
+        FieldRow('Cuenta', onTap: pickSource, child: value(from?.name)),
+      ],
+      FieldRow('Fecha', onTap: _pickDate, child: value(dateText)),
+      FieldRow(
+        'Nota',
+        child: inline(controller: _note, focus: _noteFocus, hint: 'Opcional'),
+      ),
+      if (currency != 'CUP' && !_rateFromExchange)
+        FieldRow(
+          'Tasa de ese día',
+          child: inline(
+            controller: _rate,
+            focus: _rateFocus,
+            hint: _effectiveRate == null
+                ? 'Sin tasa'
+                : rateText(_effectiveRate!),
+            suffix: 'CUP',
+            numeric: true,
+          ),
+        ),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -337,7 +548,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
           if (widget.tx != null)
             IconButton(
               tooltip: 'Eliminar',
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(AppIcons.trash2),
               onPressed: () {
                 deleteWithUndo(context, widget.tx!);
                 Navigator.pop(context);
@@ -363,7 +574,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
                     return false;
                   },
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     children: [
@@ -389,167 +600,73 @@ class _TxFormScreenState extends State<TxFormScreen> {
                           _categoryId = null;
                         }),
                       ),
-                      InkWell(
-                        onTap: _openKeypad,
-                        borderRadius: BorderRadius.circular(16),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          child: Column(
-                            children: [
-                              FittedBox(
-                                child: Text(
-                                  money(amount, currency),
-                                  key: const Key('amount'),
-                                  style: TextStyle(
-                                    fontSize: 40,
-                                    fontWeight: FontWeight.w800,
-                                    color: color,
-                                  ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 14, 0, 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                onTap: _openKeypad,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _keypad
+                                          ? 'Monto'
+                                          : 'Monto · toca para escribir',
+                                      style: TextStyle(
+                                        color: context.muted,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        money(amount, currency),
+                                        key: const Key('amount'),
+                                        style: const TextStyle(
+                                          fontSize: 40,
+                                          height: 1.2,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    if (hasOperation(_expression))
+                                      Text(
+                                        _expression,
+                                        style: TextStyle(color: context.muted),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              if (!_keypad)
-                                Text(
-                                  'Toca el monto para escribir',
-                                  style: TextStyle(
-                                    color: context.muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              if (hasOperation(_expression))
-                                Text(
-                                  _expression,
-                                  style: TextStyle(color: context.muted),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      label(_isTransfer ? 'Sale de' : 'Billetera'),
-                      AccountPicker(
-                        accounts: accounts,
-                        value: _accountId,
-                        onChanged: (id) => setState(() {
-                          _accountId = id;
-                          _rate.clear();
-                          _received.clear();
-                          _rateEdited = true;
-                        }),
-                      ),
-                      if (_isTransfer) ...[
-                        label('Llega a'),
-                        AccountPicker(
-                          accounts: accounts
-                              .where((a) => a.id != _accountId)
-                              .toList(),
-                          value: _toId,
-                          onChanged: (id) => setState(() {
-                            _toId = id;
-                            _received.clear();
-                          }),
-                        ),
-                        if (_to != null) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _received,
-                            focusNode: _receivedFocus,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
                             ),
-                            inputFormatters: [amountInput],
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(
-                              labelText: 'Monto que llega',
-                              suffixText: _to!.currency,
-                              hintText: _suggested == null
-                                  ? null
-                                  : number(_suggested!),
-                              floatingLabelBehavior:
-                                  FloatingLabelBehavior.always,
-                              helperText: _exchangeHelp(amount),
-                              helperMaxLines: 2,
+                          ],
+                        ),
+                      ),
+                      AppCard(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (final (i, row) in rows.indexed) ...[
+                              if (i > 0)
+                                const Divider(indent: 16, endIndent: 16),
+                              row,
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (_isTransfer && _to != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                          child: Text(
+                            _exchangeHelp(amount) ?? '',
+                            style: TextStyle(
+                              color: context.muted,
+                              fontSize: 12.5,
                             ),
                           ),
-                        ],
-                      ] else ...[
-                        label('Categoría'),
-                        LayoutBuilder(
-                          builder: (context, box) => Wrap(
-                            children: [
-                              for (final c in _categories)
-                                SizedBox(
-                                  width: box.maxWidth / 4,
-                                  child: _CategoryItem(
-                                    category: c,
-                                    selected: c.id == _categoryId,
-                                    onTap: () =>
-                                        setState(() => _categoryId = c.id),
-                                  ),
-                                ),
-                            ],
-                          ),
                         ),
-                      ],
-                      label('Fecha'),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('Hoy'),
-                            selected: dayOf(_date) == today,
-                            onSelected: (_) => _setDate(today),
-                          ),
-                          ChoiceChip(
-                            label: const Text('Ayer'),
-                            selected: dayOf(_date) == yesterday,
-                            onSelected: (_) => _setDate(yesterday),
-                          ),
-                          ChoiceChip(
-                            avatar: const Icon(Icons.event_rounded, size: 18),
-                            showCheckmark: false,
-                            label: Text(otherDay ? fullDate(_date) : 'Otra'),
-                            selected: otherDay,
-                            onSelected: (_) async {
-                              final picked = await showDatePicker(
-                                context: context,
-                                initialDate: _date,
-                                firstDate: DateTime(2000),
-                                lastDate: DateTime(2100),
-                              );
-                              if (picked != null) _setDate(picked);
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      TextField(
-                        controller: _note,
-                        focusNode: _noteFocus,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                          labelText: 'Nota (opcional)',
-                          prefixIcon: Icon(Icons.edit_note_rounded),
-                        ),
-                      ),
-                      if (currency != 'CUP' && !_rateFromExchange) ...[
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: _rate,
-                          focusNode: _rateFocus,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [amountInput],
-                          onChanged: (_) => setState(() => _rateEdited = true),
-                          decoration: InputDecoration(
-                            labelText: 'Tasa de ese día (1 $currency en CUP)',
-                            floatingLabelBehavior: FloatingLabelBehavior.always,
-                            hintText: _effectiveRate == null
-                                ? 'Sin tasa definida'
-                                : rateText(_effectiveRate!),
-                            suffixText: 'CUP',
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -584,7 +701,11 @@ class _TxFormScreenState extends State<TxFormScreen> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _save,
-                    child: const Text('Guardar'),
+                    child: Text(switch (_type) {
+                      TxType.expense => 'Guardar gasto',
+                      TxType.income => 'Guardar ingreso',
+                      _ => 'Guardar transferencia',
+                    }),
                   ),
                 ),
               ),
@@ -632,13 +753,13 @@ class _CategoryItem extends StatelessWidget {
       selected: selected,
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Container(
           margin: const EdgeInsets.all(2),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               width: 2,
               color: selected ? color : Colors.transparent,
@@ -647,7 +768,7 @@ class _CategoryItem extends StatelessWidget {
           ),
           child: Column(
             children: [
-              IconBubble(iconFor(category.icon), color, size: 40),
+              IconBubble(iconFor(category.icon), color),
               const SizedBox(height: 4),
               Text(
                 category.name,

@@ -9,22 +9,21 @@ String newId() {
 }
 
 class Currency {
-  const Currency(this.code, this.name, this.flag);
+  const Currency(this.code, this.name);
 
   final String code;
   final String name;
-  final String flag;
 
-  static const cup = Currency('CUP', 'Peso cubano', '🇨🇺');
+  static const cup = Currency('CUP', 'Peso cubano');
 
   static const all = [
     cup,
-    Currency('USD', 'Dólar estadounidense', '🇺🇸'),
-    Currency('EUR', 'Euro', '🇪🇺'),
-    Currency('MLC', 'Moneda libremente convertible', '💳'),
-    Currency('USDT', 'Tether (cripto)', '🪙'),
-    Currency('CAD', 'Dólar canadiense', '🇨🇦'),
-    Currency('MXN', 'Peso mexicano', '🇲🇽'),
+    Currency('USD', 'Dólar estadounidense'),
+    Currency('EUR', 'Euro'),
+    Currency('MLC', 'Moneda libremente convertible'),
+    Currency('USDT', 'Tether (cripto)'),
+    Currency('CAD', 'Dólar canadiense'),
+    Currency('MXN', 'Peso mexicano'),
   ];
 
   static Currency of(String code) =>
@@ -437,7 +436,7 @@ class Rate {
 class Settings {
   Settings({
     this.name = '',
-    this.theme = 'system',
+    this.theme = 'dark',
     this.pinHash,
     this.pinSalt,
     this.hideBalances = false,
@@ -448,7 +447,7 @@ class Settings {
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
     name: j['name'] as String? ?? '',
-    theme: j['theme'] as String? ?? 'system',
+    theme: j['theme'] as String? ?? 'dark',
     pinHash: j['pinHash'] as String?,
     pinSalt: j['pinSalt'] as String?,
     hideBalances: j['hideBalances'] as bool? ?? false,
