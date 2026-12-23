@@ -1,0 +1,674 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../data/models.dart';
+import '../data/seed.dart';
+import '../data/store.dart';
+import '../theme.dart';
+import '../util/format.dart';
+import '../util/icons.dart';
+
+/// Texto de dinero que se oculta con el modo "ocultar saldos".
+String shown(BuildContext context, String text) =>
+    context.read<Store>().settings.hideBalances ? '••••' : text;
+
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.color,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color ?? context.colors.surfaceContainerLow,
+    borderRadius: BorderRadius.circular(20),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(padding: padding, child: child),
+    ),
+  );
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.title, {super.key, this.action, this.onAction});
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 20, 0, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: context.text.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (action != null)
+          TextButton(onPressed: onAction, child: Text(action!)),
+      ],
+    ),
+  );
+}
+
+class IconBubble extends StatelessWidget {
+  const IconBubble(this.icon, this.color, {super.key, this.size = 44});
+
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: context.isDark ? 0.24 : 0.14),
+      borderRadius: BorderRadius.circular(size * 0.34),
+    ),
+    child: Icon(
+      icon,
+      size: size * 0.52,
+      color: context.isDark ? Color.lerp(color, Colors.white, 0.35) : color,
+    ),
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconBubble(icon, context.colors.primary, size: 72),
+        const SizedBox(height: 16),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: context.text.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.muted),
+        ),
+        if (action != null) ...[
+          const SizedBox(height: 20),
+          FilledButton.tonal(onPressed: onAction, child: Text(action!)),
+        ],
+      ],
+    ),
+  );
+}
+
+class ProgressBar extends StatelessWidget {
+  const ProgressBar(this.value, this.color, {super.key, this.height = 10});
+
+  final double value;
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(height),
+    child: LinearProgressIndicator(
+      value: value.clamp(0, 1),
+      minHeight: height,
+      color: color,
+      backgroundColor: color.withValues(alpha: 0.16),
+    ),
+  );
+}
+
+/// Barra "‹ Diciembre 2026 ›".
+class MonthSelector extends StatelessWidget {
+  const MonthSelector({
+    super.key,
+    required this.label,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final String label;
+  final VoidCallback onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      IconButton(
+        tooltip: 'Anterior',
+        onPressed: onPrevious,
+        icon: const Icon(Icons.chevron_left_rounded),
+      ),
+      SizedBox(
+        width: 170,
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Siguiente',
+        onPressed: onNext,
+        icon: const Icon(Icons.chevron_right_rounded),
+      ),
+    ],
+  );
+}
+
+class TxTile extends StatelessWidget {
+  const TxTile(this.tx, {super.key, this.onTap, this.showDate = false});
+
+  final Tx tx;
+  final VoidCallback? onTap;
+  final bool showDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final account = store.account(tx.accountId);
+    final target = store.account(tx.toAccountId);
+    final category = store.category(tx.categoryId);
+
+    late final String title;
+    late final IconData icon;
+    late final Color color;
+    var subtitle = account?.name ?? '';
+    var sign = '';
+    Color? amountColor;
+
+    switch (tx.type) {
+      case TxType.income || TxType.expense:
+        final income = tx.type == TxType.income;
+        title = category?.name ?? (income ? 'Ingreso' : 'Gasto');
+        icon = iconFor(category?.icon);
+        color = Color(category?.color ?? palette.last);
+        sign = income ? '+' : '−';
+        amountColor = income ? context.incomeColor : context.expenseColor;
+      case TxType.transfer:
+        title = tx.toCurrency != tx.currency
+            ? 'Cambio de moneda'
+            : 'Transferencia';
+        icon = Icons.swap_horiz_rounded;
+        color = const Color(0xFF2E7DD1);
+        subtitle = '${account?.name ?? '?'} → ${target?.name ?? '?'}';
+      case TxType.moneyIn || TxType.moneyOut:
+        final incoming = tx.type == TxType.moneyIn;
+        title = switch (tx.ref) {
+          TxRef.adjustment => 'Ajuste de saldo',
+          TxRef.debtPayment => incoming ? 'Cobro de deuda' : 'Pago de deuda',
+          _ => incoming ? 'Préstamo recibido' : 'Préstamo entregado',
+        };
+        icon = tx.ref == TxRef.adjustment
+            ? Icons.tune_rounded
+            : Icons.handshake_rounded;
+        color = const Color(0xFF5B6B82);
+        sign = incoming ? '+' : '−';
+    }
+
+    final details = [
+      subtitle,
+      if (tx.note.isNotEmpty && tx.ref != TxRef.adjustment) tx.note,
+      if (showDate) shortDate(tx.date),
+    ].where((s) => s.isNotEmpty).join(' · ');
+
+    final cup = tx.currency == 'CUP' ? null : store.cupValue(tx);
+    final second = tx.type == TxType.transfer && tx.toCurrency != tx.currency
+        ? '→ ${money(tx.toAmount ?? 0, tx.toCurrency ?? '')}'
+        : cup != null
+        ? '≈ ${money(cup, 'CUP')}'
+        : null;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            IconBubble(icon, color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    details,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: context.muted, fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  shown(context, '$sign${money(tx.amount, tx.currency)}'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: amountColor,
+                  ),
+                ),
+                if (second != null)
+                  Text(
+                    shown(context, second),
+                    style: TextStyle(color: context.muted, fontSize: 12),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<T?> showSheet<T>(BuildContext context, Widget child) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: child,
+        ),
+      ),
+    );
+
+class SheetTitle extends StatelessWidget {
+  const SheetTitle(this.title, {super.key, this.onDelete});
+
+  final String title;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: context.text.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (onDelete != null)
+          IconButton(
+            tooltip: 'Eliminar',
+            onPressed: onDelete,
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              color: context.expenseColor,
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+Future<bool> confirm(
+  BuildContext context,
+  String title,
+  String message, {
+  String action = 'Eliminar',
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+/// Pide un monto. Devuelve centavos, o null si se cancela.
+Future<int?> askAmount(
+  BuildContext context, {
+  required String title,
+  required String currency,
+  String? message,
+  int? initial,
+  bool allowZero = false,
+}) => showDialog<int>(
+  context: context,
+  builder: (_) => _AmountDialog(title, currency, message, initial, allowZero),
+);
+
+class _AmountDialog extends StatefulWidget {
+  const _AmountDialog(
+    this.title,
+    this.currency,
+    this.message,
+    this.initial,
+    this.allowZero,
+  );
+
+  final String title;
+  final String currency;
+  final String? message;
+  final int? initial;
+  final bool allowZero;
+
+  @override
+  State<_AmountDialog> createState() => _AmountDialogState();
+}
+
+class _AmountDialogState extends State<_AmountDialog> {
+  late final _controller = TextEditingController(
+    text: widget.initial == null
+        ? ''
+        : number(widget.initial!).replaceAll(',', ''),
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = parseCents(_controller.text);
+    if (value == null || (value == 0 && !widget.allowZero)) {
+      setState(() => _error = 'Escribe un monto válido');
+    } else {
+      Navigator.pop(context, value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.message != null) ...[
+          Text(widget.message!),
+          const SizedBox(height: 12),
+        ],
+        MoneyField(
+          controller: _controller,
+          currency: widget.currency,
+          autofocus: true,
+          error: _error,
+          onSubmitted: (_) => _submit(),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Aceptar')),
+    ],
+  );
+}
+
+class MoneyField extends StatelessWidget {
+  const MoneyField({
+    super.key,
+    required this.controller,
+    required this.currency,
+    this.label = 'Monto',
+    this.error,
+    this.autofocus = false,
+    this.onChanged,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String currency;
+  final String label;
+  final String? error;
+  final bool autofocus;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    autofocus: autofocus,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: [amountInput],
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
+    decoration: InputDecoration(
+      labelText: label,
+      suffixText: currency,
+      errorText: error,
+    ),
+  );
+}
+
+class CurrencyPicker extends StatelessWidget {
+  const CurrencyPicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.enabled = true,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final c in Currency.all)
+        ChoiceChip(
+          label: Text('${c.flag} ${c.code}'),
+          selected: value == c.code,
+          onSelected: enabled ? (_) => onChanged(c.code) : null,
+        ),
+    ],
+  );
+}
+
+class AccountPicker extends StatelessWidget {
+  const AccountPicker({
+    super.key,
+    required this.accounts,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final List<Account> accounts;
+  final String? value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      spacing: 8,
+      children: [
+        for (final a in accounts)
+          ChoiceChip(
+            avatar: Icon(accountIcon(a.kind), size: 18, color: Color(a.color)),
+            showCheckmark: false,
+            label: Text(a.name),
+            selected: value == a.id,
+            onSelected: (_) => onChanged(a.id),
+          ),
+      ],
+    ),
+  );
+}
+
+class ColorPicker extends StatelessWidget {
+  const ColorPicker({super.key, required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    children: [
+      for (final (i, color) in palette.indexed)
+        Semantics(
+          button: true,
+          selected: value == color,
+          label: 'Color ${i + 1}',
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => onChanged(color),
+            child: CircleAvatar(
+              radius: 18,
+              backgroundColor: Color(color),
+              child: value == color
+                  ? const Icon(Icons.check_rounded, color: Colors.white)
+                  : null,
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+class IconChooser extends StatelessWidget {
+  const IconChooser({
+    super.key,
+    required this.value,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final String value;
+  final Color color;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final e in categoryIcons.entries)
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onChanged(e.key),
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                width: 2,
+                color: value == e.key ? color : Colors.transparent,
+              ),
+            ),
+            child: IconBubble(e.value, color, size: 40),
+          ),
+        ),
+    ],
+  );
+}
+
+/// Botón que muestra una fecha y abre el calendario.
+class DateButton extends StatelessWidget {
+  const DateButton({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.clearable = false,
+  });
+
+  final String label;
+  final DateTime? value;
+  final ValueChanged<DateTime?> onChanged;
+  final bool clearable;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () async {
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: value ?? DateTime.now(),
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2100),
+      );
+      if (picked != null) onChanged(picked);
+    },
+    child: InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        suffixIcon: clearable && value != null
+            ? IconButton(
+                tooltip: 'Quitar fecha',
+                onPressed: () => onChanged(null),
+                icon: const Icon(Icons.close_rounded),
+              )
+            : const Icon(Icons.calendar_today_rounded, size: 20),
+      ),
+      child: Text(value == null ? 'Sin fecha' : fullDate(value!)),
+    ),
+  );
+}

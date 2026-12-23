@@ -1,0 +1,563 @@
+/// Modelos de datos. Todo el dinero se guarda como enteros en centavos.
+library;
+
+int _idCounter = 0;
+
+String newId() {
+  _idCounter = (_idCounter + 1) % 1000;
+  return '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-$_idCounter';
+}
+
+class Currency {
+  const Currency(this.code, this.name, this.flag);
+
+  final String code;
+  final String name;
+  final String flag;
+
+  static const cup = Currency('CUP', 'Peso cubano', '🇨🇺');
+
+  static const all = [
+    cup,
+    Currency('USD', 'Dólar estadounidense', '🇺🇸'),
+    Currency('EUR', 'Euro', '🇪🇺'),
+    Currency('MLC', 'Moneda libremente convertible', '💳'),
+    Currency('USDT', 'Tether (cripto)', '🪙'),
+    Currency('CAD', 'Dólar canadiense', '🇨🇦'),
+    Currency('MXN', 'Peso mexicano', '🇲🇽'),
+  ];
+
+  static Currency of(String code) =>
+      all.firstWhere((c) => c.code == code, orElse: () => cup);
+}
+
+enum AccountKind {
+  cash('Efectivo'),
+  card('Tarjeta'),
+  bank('Cuenta bancaria'),
+  wallet('Billetera digital');
+
+  const AccountKind(this.label);
+  final String label;
+}
+
+enum TxType {
+  income('Ingreso'),
+  expense('Gasto'),
+  transfer('Transferencia'),
+
+  /// Dinero que entra o sale sin ser ingreso ni gasto (préstamos, ajustes).
+  moneyIn('Entrada'),
+  moneyOut('Salida');
+
+  const TxType(this.label);
+  final String label;
+}
+
+/// Origen de un movimiento generado por otra función de la app.
+enum TxRef { debt, debtPayment, adjustment }
+
+enum Frequency {
+  weekly('Cada semana'),
+  biweekly('Cada 15 días'),
+  monthly('Cada mes'),
+  yearly('Cada año');
+
+  const Frequency(this.label);
+  final String label;
+}
+
+DateTime _date(Object? v) => DateTime.parse(v as String);
+DateTime? _dateOrNull(Object? v) => v == null ? null : _date(v);
+int _int(Object? v) => (v as num).toInt();
+int? _intOrNull(Object? v) => v == null ? null : _int(v);
+T _enum<T extends Enum>(List<T> values, Object? name, T fallback) =>
+    values.firstWhere((e) => e.name == name, orElse: () => fallback);
+
+class Account {
+  Account({
+    required this.id,
+    required this.name,
+    required this.currency,
+    required this.kind,
+    required this.color,
+    this.initial = 0,
+    this.archived = false,
+  });
+
+  factory Account.fromJson(Map<String, dynamic> j) => Account(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    currency: j['currency'] as String,
+    kind: _enum(AccountKind.values, j['kind'], AccountKind.cash),
+    color: _int(j['color']),
+    initial: _int(j['initial'] ?? 0),
+    archived: j['archived'] as bool? ?? false,
+  );
+
+  final String id;
+  String name;
+  String currency;
+  AccountKind kind;
+  int color;
+  int initial;
+  bool archived;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'currency': currency,
+    'kind': kind.name,
+    'color': color,
+    'initial': initial,
+    'archived': archived,
+  };
+}
+
+class Category {
+  Category({
+    required this.id,
+    required this.name,
+    required this.isIncome,
+    required this.icon,
+    required this.color,
+  });
+
+  factory Category.fromJson(Map<String, dynamic> j) => Category(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    isIncome: j['isIncome'] as bool,
+    icon: j['icon'] as String,
+    color: _int(j['color']),
+  );
+
+  final String id;
+  String name;
+  bool isIncome;
+  String icon;
+  int color;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'isIncome': isIncome,
+    'icon': icon,
+    'color': color,
+  };
+}
+
+class Tx {
+  Tx({
+    required this.id,
+    required this.type,
+    required this.amount,
+    required this.accountId,
+    required this.currency,
+    required this.date,
+    this.categoryId,
+    this.toAccountId,
+    this.toAmount,
+    this.toCurrency,
+    this.rate,
+    this.note = '',
+    this.ref,
+    this.refId,
+  });
+
+  factory Tx.fromJson(Map<String, dynamic> j) => Tx(
+    id: j['id'] as String,
+    type: TxType.values.byName(j['type'] as String),
+    amount: _int(j['amount']),
+    accountId: j['accountId'] as String,
+    currency: j['currency'] as String,
+    date: _date(j['date']),
+    categoryId: j['categoryId'] as String?,
+    toAccountId: j['toAccountId'] as String?,
+    toAmount: _intOrNull(j['toAmount']),
+    toCurrency: j['toCurrency'] as String?,
+    rate: (j['rate'] as num?)?.toDouble(),
+    note: j['note'] as String? ?? '',
+    ref: j['ref'] == null
+        ? null
+        : _enum(TxRef.values, j['ref'], TxRef.adjustment),
+    refId: j['refId'] as String?,
+  );
+
+  final String id;
+  TxType type;
+  int amount;
+  String accountId;
+  String currency;
+  DateTime date;
+  String? categoryId;
+  String? toAccountId;
+  int? toAmount;
+  String? toCurrency;
+
+  /// CUP por 1 unidad de [currency] el día del movimiento.
+  double? rate;
+  String note;
+  TxRef? ref;
+  String? refId;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'type': type.name,
+    'amount': amount,
+    'accountId': accountId,
+    'currency': currency,
+    'date': date.toIso8601String(),
+    'categoryId': ?categoryId,
+    'toAccountId': ?toAccountId,
+    'toAmount': ?toAmount,
+    'toCurrency': ?toCurrency,
+    'rate': ?rate,
+    if (note.isNotEmpty) 'note': note,
+    'ref': ?ref?.name,
+    'refId': ?refId,
+  };
+}
+
+/// Aporte (positivo) o retiro (negativo) de una meta, o pago de una deuda.
+class Entry {
+  Entry({
+    required this.id,
+    required this.amount,
+    required this.date,
+    this.txId,
+  });
+
+  factory Entry.fromJson(Map<String, dynamic> j) => Entry(
+    id: j['id'] as String,
+    amount: _int(j['amount']),
+    date: _date(j['date']),
+    txId: j['txId'] as String?,
+  );
+
+  final String id;
+  final int amount;
+  final DateTime date;
+  String? txId;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'amount': amount,
+    'date': date.toIso8601String(),
+    'txId': ?txId,
+  };
+}
+
+List<Entry> _entries(Object? v) => [
+  for (final e in (v as List? ?? const []))
+    Entry.fromJson(e as Map<String, dynamic>),
+];
+
+class Goal {
+  Goal({
+    required this.id,
+    required this.name,
+    required this.currency,
+    required this.target,
+    required this.icon,
+    required this.color,
+    this.deadline,
+    List<Entry>? entries,
+  }) : entries = entries ?? [];
+
+  factory Goal.fromJson(Map<String, dynamic> j) => Goal(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    currency: j['currency'] as String,
+    target: _int(j['target']),
+    icon: j['icon'] as String,
+    color: _int(j['color']),
+    deadline: _dateOrNull(j['deadline']),
+    entries: _entries(j['entries']),
+  );
+
+  final String id;
+  String name;
+  String currency;
+  int target;
+  String icon;
+  int color;
+  DateTime? deadline;
+  final List<Entry> entries;
+
+  int get saved => entries.fold(0, (sum, e) => sum + e.amount);
+  double get progress => target <= 0 ? 0 : (saved / target).clamp(0, 1);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'currency': currency,
+    'target': target,
+    'icon': icon,
+    'color': color,
+    'deadline': ?deadline?.toIso8601String(),
+    'entries': [for (final e in entries) e.toJson()],
+  };
+}
+
+class Debt {
+  Debt({
+    required this.id,
+    required this.iOwe,
+    required this.person,
+    required this.currency,
+    required this.amount,
+    required this.date,
+    this.due,
+    this.note = '',
+    List<Entry>? payments,
+  }) : payments = payments ?? [];
+
+  factory Debt.fromJson(Map<String, dynamic> j) => Debt(
+    id: j['id'] as String,
+    iOwe: j['iOwe'] as bool,
+    person: j['person'] as String,
+    currency: j['currency'] as String,
+    amount: _int(j['amount']),
+    date: _date(j['date']),
+    due: _dateOrNull(j['due']),
+    note: j['note'] as String? ?? '',
+    payments: _entries(j['payments']),
+  );
+
+  final String id;
+
+  /// true: yo debo. false: me deben.
+  bool iOwe;
+  String person;
+  String currency;
+  int amount;
+  DateTime date;
+  DateTime? due;
+  String note;
+  final List<Entry> payments;
+
+  int get paid => payments.fold(0, (sum, e) => sum + e.amount);
+  int get pending => (amount - paid).clamp(0, amount);
+  bool get settled => pending == 0;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'iOwe': iOwe,
+    'person': person,
+    'currency': currency,
+    'amount': amount,
+    'date': date.toIso8601String(),
+    'due': ?due?.toIso8601String(),
+    'note': note,
+    'payments': [for (final e in payments) e.toJson()],
+  };
+}
+
+class Recurring {
+  Recurring({
+    required this.id,
+    required this.name,
+    required this.isIncome,
+    required this.amount,
+    required this.accountId,
+    required this.categoryId,
+    required this.frequency,
+    required this.nextDate,
+    int? anchorDay,
+  }) : anchorDay = anchorDay ?? nextDate.day;
+
+  factory Recurring.fromJson(Map<String, dynamic> j) => Recurring(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    isIncome: j['isIncome'] as bool,
+    amount: _int(j['amount']),
+    accountId: j['accountId'] as String,
+    categoryId: j['categoryId'] as String,
+    frequency: _enum(Frequency.values, j['frequency'], Frequency.monthly),
+    nextDate: _date(j['nextDate']),
+    anchorDay: _intOrNull(j['anchorDay']),
+  );
+
+  final String id;
+  String name;
+  bool isIncome;
+  int amount;
+  String accountId;
+  String categoryId;
+  Frequency frequency;
+  DateTime nextDate;
+
+  /// Día del mes original, para que un pago del 31 no se quede en el 28.
+  int anchorDay;
+
+  DateTime following() {
+    final d = nextDate;
+    DateTime sameDayIn(int year, int month) {
+      final last = DateTime(year, month + 1, 0).day;
+      return DateTime(year, month, anchorDay > last ? last : anchorDay);
+    }
+
+    return switch (frequency) {
+      Frequency.weekly => DateTime(d.year, d.month, d.day + 7),
+      Frequency.biweekly => DateTime(d.year, d.month, d.day + 15),
+      Frequency.monthly => sameDayIn(d.year, d.month + 1),
+      Frequency.yearly => sameDayIn(d.year + 1, d.month),
+    };
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'isIncome': isIncome,
+    'amount': amount,
+    'accountId': accountId,
+    'categoryId': categoryId,
+    'frequency': frequency.name,
+    'nextDate': nextDate.toIso8601String(),
+    'anchorDay': anchorDay,
+  };
+}
+
+class Rate {
+  Rate(this.value, this.updated);
+
+  factory Rate.fromJson(Map<String, dynamic> j) =>
+      Rate((j['value'] as num).toDouble(), _date(j['updated']));
+
+  /// CUP por 1 unidad.
+  final double value;
+  final DateTime updated;
+
+  Map<String, dynamic> toJson() => {
+    'value': value,
+    'updated': updated.toIso8601String(),
+  };
+}
+
+class Settings {
+  Settings({
+    this.name = '',
+    this.theme = 'system',
+    this.pinHash,
+    this.pinSalt,
+    this.hideBalances = false,
+    this.onboarded = false,
+    this.displayCurrency = 'CUP',
+    this.lastBackup,
+  });
+
+  factory Settings.fromJson(Map<String, dynamic> j) => Settings(
+    name: j['name'] as String? ?? '',
+    theme: j['theme'] as String? ?? 'system',
+    pinHash: j['pinHash'] as String?,
+    pinSalt: j['pinSalt'] as String?,
+    hideBalances: j['hideBalances'] as bool? ?? false,
+    onboarded: j['onboarded'] as bool? ?? false,
+    displayCurrency: j['displayCurrency'] as String? ?? 'CUP',
+    lastBackup: _dateOrNull(j['lastBackup']),
+  );
+
+  String name;
+  String theme;
+  String? pinHash;
+  String? pinSalt;
+  bool hideBalances;
+  bool onboarded;
+  String displayCurrency;
+  DateTime? lastBackup;
+
+  bool get hasPin => pinHash != null;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'theme': theme,
+    'pinHash': ?pinHash,
+    'pinSalt': ?pinSalt,
+    'hideBalances': hideBalances,
+    'onboarded': onboarded,
+    'displayCurrency': displayCurrency,
+    'lastBackup': ?lastBackup?.toIso8601String(),
+  };
+}
+
+List<T> _list<T>(Object? v, T Function(Map<String, dynamic>) from) => [
+  for (final e in (v as List? ?? const [])) from(e as Map<String, dynamic>),
+];
+
+class AppData {
+  AppData({
+    Settings? settings,
+    List<Account>? accounts,
+    List<Category>? categories,
+    List<Tx>? txs,
+    Map<String, int>? budgets,
+    List<Goal>? goals,
+    List<Debt>? debts,
+    List<Recurring>? recurring,
+    Map<String, Rate>? rates,
+  }) : settings = settings ?? Settings(),
+       accounts = accounts ?? [],
+       categories = categories ?? [],
+       txs = txs ?? [],
+       budgets = budgets ?? {},
+       goals = goals ?? [],
+       debts = debts ?? [],
+       recurring = recurring ?? [],
+       rates = rates ?? {};
+
+  static const schema = 1;
+
+  factory AppData.fromJson(Map<String, dynamic> j) {
+    if (j['app'] != 'mi_plata') {
+      throw const FormatException('No es un archivo de Mi Plata');
+    }
+    if (_int(j['schema']) > schema) {
+      throw const FormatException(
+        'El archivo es de una versión más nueva de Mi Plata',
+      );
+    }
+    return AppData(
+      settings: Settings.fromJson(j['settings'] as Map<String, dynamic>),
+      accounts: _list(j['accounts'], Account.fromJson),
+      categories: _list(j['categories'], Category.fromJson),
+      txs: _list(j['txs'], Tx.fromJson),
+      budgets: {
+        for (final e in (j['budgets'] as Map<String, dynamic>? ?? {}).entries)
+          e.key: _int(e.value),
+      },
+      goals: _list(j['goals'], Goal.fromJson),
+      debts: _list(j['debts'], Debt.fromJson),
+      recurring: _list(j['recurring'], Recurring.fromJson),
+      rates: {
+        for (final e in (j['rates'] as Map<String, dynamic>? ?? {}).entries)
+          e.key: Rate.fromJson(e.value as Map<String, dynamic>),
+      },
+    );
+  }
+
+  Settings settings;
+  final List<Account> accounts;
+  final List<Category> categories;
+  final List<Tx> txs;
+
+  /// Límite mensual en centavos de CUP por categoría.
+  final Map<String, int> budgets;
+  final List<Goal> goals;
+  final List<Debt> debts;
+  final List<Recurring> recurring;
+  final Map<String, Rate> rates;
+
+  Map<String, dynamic> toJson() => {
+    'app': 'mi_plata',
+    'schema': schema,
+    'settings': settings.toJson(),
+    'accounts': [for (final e in accounts) e.toJson()],
+    'categories': [for (final e in categories) e.toJson()],
+    'txs': [for (final e in txs) e.toJson()],
+    'budgets': budgets,
+    'goals': [for (final e in goals) e.toJson()],
+    'debts': [for (final e in debts) e.toJson()],
+    'recurring': [for (final e in recurring) e.toJson()],
+    'rates': {for (final e in rates.entries) e.key: e.value.toJson()},
+  };
+}
