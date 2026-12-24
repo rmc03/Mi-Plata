@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/seed.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
@@ -66,9 +65,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
       else
         for (var i = 5; i >= 0; i--) DateTime(from.year, from.month - i),
     ];
-
-    Color colorOf(String id) =>
-        Color(store.category(id)?.color ?? palette.last);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -202,7 +198,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       children: [
                         IconBubble(
                           iconFor(store.category(e.key)?.icon),
-                          colorOf(e.key),
                           size: 36,
                         ),
                         const SizedBox(width: 10),
@@ -243,7 +238,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               ProgressBar(
                                 // Relativa a la mayor, para comparar mejor.
                                 e.value / entries.first.value,
-                                context.colors.primary,
+                                context.muted,
                                 height: 5,
                               ),
                             ],

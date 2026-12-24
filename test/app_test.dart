@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/app.dart';
 import 'package:mi_plata/data/device.dart';
@@ -314,6 +316,47 @@ void main() {
     expect(find.text('Escribe tu PIN'), findsNothing);
   });
 
+  testWidgets('buscar actualizaciones avisa según la última de GitHub', (
+    tester,
+  ) async {
+    usePhone(tester);
+    var latest = 'v$appVersion';
+    final launcher = _Launcher();
+    final real = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = launcher;
+    addTearDown(() => UrlLauncherPlatform.instance = real);
+
+    await http.runWithClient(
+      () async {
+        await tester.pumpWidget(MiPlataApp(store: await demoStore()));
+        await tap(tester, nav('Más'));
+        await tap(tester, find.text('Acerca de'));
+
+        await tap(tester, find.text('Buscar actualizaciones'));
+        expect(find.text('Ya tienes la última versión'), findsOneWidget);
+
+        latest = 'v99.0.0';
+        await tap(tester, find.text('Buscar actualizaciones'));
+        expect(find.text('Hay una versión nueva'), findsOneWidget);
+        await tap(tester, find.text('Descargar'));
+        expect(launcher.opened.single, endsWith('/v99.0.0/MiPlata.apk'));
+
+        latest = '';
+        await tap(tester, find.text('Buscar actualizaciones'));
+        expect(find.textContaining('No se pudo comprobar'), findsOneWidget);
+      },
+      () => MockClient(
+        (request) async => latest.isEmpty
+            ? http.Response('', 500)
+            : http.Response(
+                '',
+                302,
+                headers: {'location': '$repoUrl/releases/tag/$latest'},
+              ),
+      ),
+    );
+  });
+
   testWidgets('Acerca de muestra el autor', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(MiPlataApp(store: await demoStore()));
@@ -321,7 +364,8 @@ void main() {
     await tap(tester, find.text('Acerca de'));
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
-    expect(find.text('Versión 1.0.5'), findsOneWidget);
+    expect(find.text('Versión 1.0.6'), findsOneWidget);
+    expect(find.text('Buscar actualizaciones'), findsOneWidget);
 
     // La otra app del autor, con sus tres contactos.
     final launcher = _Launcher();
@@ -464,7 +508,7 @@ void main() {
     expect(store.settings.theme, 'light');
 
     expect(store.settings.palette, 'billete');
-    await tap(tester, find.byTooltip('Azul'));
+    await tap(tester, find.byTooltip('Tinta'));
     expect(store.settings.palette, 'azul');
   });
 

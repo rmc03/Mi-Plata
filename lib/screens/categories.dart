@@ -54,7 +54,7 @@ class CategoriesScreen extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            IconBubble(iconFor(c.icon), Color(c.color)),
+                            IconBubble(iconFor(c.icon)),
                             const SizedBox(width: 12),
                             Expanded(child: Text(c.name)),
                             const Icon(AppIcons.pencil, size: 18),
@@ -83,7 +83,7 @@ class _CategoryForm extends StatefulWidget {
 class _CategoryFormState extends State<_CategoryForm> {
   late final _name = TextEditingController(text: widget.category?.name);
   late var _icon = widget.category?.icon ?? 'other';
-  late var _color = widget.category?.color ?? palette.first;
+  late final _color = widget.category?.color ?? palette.first;
   String? _error;
 
   @override
@@ -123,15 +123,7 @@ class _CategoryFormState extends State<_CategoryForm> {
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: 'Nombre', errorText: _error),
         ),
-        ColorPicker(
-          value: _color,
-          onChanged: (c) => setState(() => _color = c),
-        ),
-        IconChooser(
-          value: _icon,
-          color: Color(_color),
-          onChanged: (i) => setState(() => _icon = i),
-        ),
+        IconChooser(value: _icon, onChanged: (i) => setState(() => _icon = i)),
         FilledButton(
           onPressed: () async {
             if (_name.text.trim().isEmpty) {

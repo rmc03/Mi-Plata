@@ -6,7 +6,7 @@
   <title>Mi Plata — tus finanzas en Cuba, sin internet</title>
   <meta name="description" content="App para llevar tus ingresos y gastos en CUP, USD, Clásica y más. Para Android, Windows y web. Funciona sin conexión.">
   <meta name="author" content="rmc03">
-  <meta name="theme-color" content="#0D130F">
+  <meta name="theme-color" content="#111210">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Mi Plata — tus finanzas en Cuba, sin internet">
   <meta property="og:description" content="Ingresos y gastos en CUP, USD, Clásica y más. Para Android, Windows y web.">
@@ -18,8 +18,8 @@
     @font-face { font-family: Figtree; src: url(fonts/Figtree-Bold.ttf); font-weight: 600; font-display: swap; }
     @font-face { font-family: Figtree; src: url(fonts/Figtree-ExtraBold.ttf); font-weight: 700; font-display: swap; }
     :root {
-      --bg: #0d130f; --band: #101813; --card: #141d17; --ink: #e8efe7; --muted: #9baca0;
-      --line: #26342b; --accent: #8fcb9b; --on-accent: #07210f;
+      --bg: #111210; --band: #161714; --card: #191a17; --ink: #e9e7df; --muted: #b5b6ad;
+      --line: #2c2d29; --outline: #55574f; --accent: #86b59a; --fill: #2f6a4c; --on-fill: #f4f1e7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -36,18 +36,18 @@
     .lead { color: var(--muted); font-size: 18px; max-width: 32em; }
     .ico { width: 24px; height: 24px; flex: none; }
 
-    nav { position: sticky; top: 0; z-index: 2; background: rgba(13,19,15,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav { position: sticky; top: 0; z-index: 2; background: rgba(17,18,16,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
     nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; margin-right: auto; }
     .brand img { width: 32px; height: 32px; }
     nav .link { color: var(--muted); text-decoration: none; font-size: 15px; }
     nav .link:hover { color: var(--ink); }
 
-    .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); background: var(--card); font-weight: 700; text-decoration: none; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 22px; border-radius: 6px; border: 1px solid var(--outline); outline: 1px solid var(--outline); outline-offset: -4px; color: var(--ink); background: var(--card); font-weight: 700; text-decoration: none; }
     .button:hover { border-color: var(--accent); }
-    .button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .button.main { background: var(--fill); border-color: var(--fill); outline-color: var(--on-fill); color: var(--on-fill); }
     .button.main:hover { filter: brightness(1.08); }
-    .button.small { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 9px; }
+    .button.small { min-height: 38px; padding: 0 14px; font-size: 14px; }
 
     /* Fondo compartido por toda la página: la trama de un billete y dos
        rosetas que se quedan quietas mientras el contenido pasa por encima. */
@@ -55,17 +55,16 @@
     .fondo::before, .fondo::after { content: ""; position: absolute; aspect-ratio: 1; background: url(img/fondo.svg) center / contain no-repeat; }
     .fondo::before { width: min(1000px, 190vw); top: -18%; right: -34%; opacity: .15; }
     .fondo::after { width: min(720px, 140vw); bottom: -22%; left: -26%; opacity: .12; }
-    .fondo i { position: absolute; inset: 0; background: url(img/ondas.svg) repeat; opacity: .075; }
-    .fondo b { position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 0, rgba(143,203,155,.09), transparent 70%); }
+    .fondo i { position: absolute; inset: 0; background: url(img/ondas.svg) repeat; opacity: .085; }
     .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
     .hero .lead { margin: 20px 0 30px; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .meta { color: var(--muted); font-size: 14px; margin-top: 16px; }
 
-    .phone { justify-self: center; width: min(100%, 300px); padding: 8px; border: 1px solid #35473b; border-radius: 40px; background: #060a07; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
+    .phone { justify-self: center; width: min(100%, 300px); padding: 8px; border: 1px solid #3a3b36; border-radius: 40px; background: #0a0a09; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
     .phone img { display: block; width: 100%; height: auto; border-radius: 32px; }
 
-    .facts { border-block: 1px solid var(--line); background: rgba(16,24,19,.72); }
+    .facts { border-block: 1px solid var(--line); background: rgba(22,23,20,.72); }
     .facts ul { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; text-align: center; }
     .facts li { padding: 22px 8px; font-weight: 700; }
     .facts span { display: block; font-weight: 400; font-size: 13.5px; color: var(--muted); }
@@ -75,13 +74,13 @@
     .row p { color: var(--muted); margin-top: 14px; max-width: 30em; }
     .row ul { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
     .row li { display: flex; gap: 10px; align-items: flex-start; }
-    .row li .ico { width: 20px; height: 20px; color: var(--accent); margin-top: 3px; }
+    .row li .ico { width: 20px; height: 20px; color: var(--muted); margin-top: 3px; }
 
     .block { padding-top: 96px; }
     .block > .wrap > h2 { margin-bottom: 24px; }
     .grid { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); list-style: none; }
-    .card { background: rgba(20,29,23,.86); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
-    .card > .ico { color: var(--accent); width: 28px; height: 28px; margin-bottom: 14px; }
+    .card { background: rgba(25,26,23,.86); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .card > .ico { color: var(--muted); width: 28px; height: 28px; margin-bottom: 14px; }
     .card p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
 
     .download .card { display: flex; flex-direction: column; align-items: flex-start; }
@@ -90,7 +89,7 @@
     .download .extra { font-size: 13.5px; margin: 12px 0 0; min-height: 2.6em; }
 
     .steps { grid-template-columns: repeat(4, 1fr); counter-reset: paso; }
-    .steps .card::before { counter-increment: paso; content: counter(paso); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; margin-bottom: 14px; }
+    .steps .card::before { counter-increment: paso; content: counter(paso); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fill); color: var(--on-fill); font-weight: 700; margin-bottom: 14px; }
 
     details { border-bottom: 1px solid var(--line); }
     summary { cursor: pointer; padding: 18px 0; font-weight: 700; }
@@ -113,7 +112,7 @@
   </style>
 </head>
 <body>
-<div class="fondo" aria-hidden="true"><i></i><b></b></div>
+<div class="fondo" aria-hidden="true"><i></i></div>
 <nav aria-label="Principal">
   <div class="wrap">
     <a class="brand" href="#inicio"><img src="img/icono.png" alt="" width="32" height="32">Mi Plata</a>

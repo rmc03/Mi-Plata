@@ -101,7 +101,7 @@ class BackupScreen extends StatelessWidget {
       String subtitle,
       VoidCallback onTap,
     ) => ListTile(
-      leading: Icon(icon, color: context.colors.primary),
+      leading: Icon(icon, color: context.muted),
       title: Text(title),
       subtitle: Text(subtitle),
       onTap: onTap,

@@ -314,7 +314,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
             for (final a in accounts)
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                leading: IconBubble(accountIcon(a.kind), Color(a.color)),
+                leading: IconBubble(accountIcon(a.kind)),
                 title: Text(a.name),
                 subtitle: Text(
                   shown(context, money(_store.balanceOf(a.id), a.currency)),
@@ -715,7 +715,6 @@ class _CategoryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Color(category.color);
     return Semantics(
       selected: selected,
       button: true,
@@ -734,7 +733,7 @@ class _CategoryItem extends StatelessWidget {
           ),
           child: Column(
             children: [
-              IconBubble(iconFor(category.icon), color),
+              IconBubble(iconFor(category.icon)),
               const SizedBox(height: 4),
               Text(
                 category.name,

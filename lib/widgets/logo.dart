@@ -39,7 +39,7 @@ class _Logo extends CustomPainter {
 
   final Color background, accent;
 
-  static const _paper = Color(0xFFF5F8EE);
+  static const _paper = Color(0xFFF5F3EC);
 
   @override
   void paint(Canvas canvas, Size size) {

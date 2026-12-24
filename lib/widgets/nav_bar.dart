@@ -124,15 +124,24 @@ class _Coin extends StatelessWidget {
     style: IconButton.styleFrom(
       fixedSize: const Size(56, 56),
       shape: const CircleBorder(),
+      backgroundColor: context.colors.primaryContainer,
+      foregroundColor: context.colors.onPrimaryContainer,
     ),
     icon: Container(
       width: 46,
       height: 46,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: context.colors.onPrimary, width: 1.5),
+        border: Border.all(
+          color: context.colors.onPrimaryContainer,
+          width: 1.5,
+        ),
       ),
-      child: Icon(AppIcons.plus, size: 26, color: context.colors.onPrimary),
+      child: Icon(
+        AppIcons.plus,
+        size: 26,
+        color: context.colors.onPrimaryContainer,
+      ),
     ),
   );
 }

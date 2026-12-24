@@ -47,12 +47,7 @@ class RecurringScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        IconBubble(
-                          iconFor(store.category(r.categoryId)?.icon),
-                          Color(
-                            store.category(r.categoryId)?.color ?? 0xFF7F8B9B,
-                          ),
-                        ),
+                        IconBubble(iconFor(store.category(r.categoryId)?.icon)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

@@ -29,7 +29,7 @@ class InstallGuideScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconBubble(icon, context.colors.primary),
+          IconBubble(icon),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

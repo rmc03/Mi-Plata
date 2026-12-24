@@ -54,7 +54,7 @@ class GoalsScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        IconBubble(iconFor(g.icon), Color(g.color)),
+                        IconBubble(iconFor(g.icon)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -64,15 +64,12 @@ class GoalsScreen extends StatelessWidget {
                         ),
                         Text(
                           '${(g.progress * 100).floor()} %',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Color(g.color),
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    ProgressBar(g.progress, Color(g.color)),
+                    ProgressBar(g.progress, context.muted),
                     const SizedBox(height: 8),
                     Text(
                       shown(
@@ -148,7 +145,7 @@ class _GoalDetail extends StatelessWidget {
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        ProgressBar(g.progress, Color(g.color), height: 14),
+        ProgressBar(g.progress, context.muted, height: 14),
         const SizedBox(height: 6),
         Text(
           'Es un apartado: el dinero sigue en tus billeteras.',
@@ -216,7 +213,7 @@ class _GoalFormState extends State<_GoalForm> {
   );
   late var _currency = widget.goal?.currency ?? 'CUP';
   late var _icon = widget.goal?.icon ?? 'savings';
-  late var _color = widget.goal?.color ?? palette.first;
+  late final _color = widget.goal?.color ?? palette.first;
   late DateTime? _deadline = widget.goal?.deadline;
   String? _nameError, _targetError;
 
@@ -258,12 +255,7 @@ class _GoalFormState extends State<_GoalForm> {
         clearable: true,
         onChanged: (d) => setState(() => _deadline = d),
       ),
-      ColorPicker(value: _color, onChanged: (c) => setState(() => _color = c)),
-      IconChooser(
-        value: _icon,
-        color: Color(_color),
-        onChanged: (i) => setState(() => _icon = i),
-      ),
+      IconChooser(value: _icon, onChanged: (i) => setState(() => _icon = i)),
       FilledButton(
         onPressed: () async {
           final target = parseCents(_target.text) ?? 0;

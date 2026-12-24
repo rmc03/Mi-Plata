@@ -13,8 +13,9 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Informes:** por mes o año, por categoría y evolución de ingresos y gastos.
 - **Planificación:** presupuestos, metas de ahorro, deudas y pagos fijos.
 - **Herramientas:** convertidor y contador de billetes.
-- **Temas:** Billete (verde), Azul, Morado, Grafito o Tradición (los colores de
+- **Temas:** Billete (verde), Tinta, Tabaco, Carbón o Tradición (los colores de
   MiPyUtil), en claro, oscuro o automático, desde la bienvenida o en Ajustes.
+- **Actualizaciones:** en «Acerca de» puedes buscar si hay una versión nueva.
 - **Resumen a tu gusto:** eliges qué cifras del mes se ven; cada una se explica al
   dejar el dedo encima.
 - **Avisos:** pagos fijos, deudas, metas, respaldo del mes y, si quieres, un

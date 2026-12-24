@@ -13,7 +13,7 @@
         android:translateX="1.0"
         android:translateY="-0.7">
         <path android:pathData="M22 76V34L38 55L54 34"
-            android:strokeColor="#F5F8EE"
+            android:strokeColor="#F5F3EC"
             android:strokeWidth="9"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />

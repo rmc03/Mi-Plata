@@ -9,6 +9,7 @@ import 'package:mi_plata/data/reminders.dart';
 import 'package:mi_plata/data/storage.dart';
 import 'package:mi_plata/data/storage_io.dart';
 import 'package:mi_plata/data/store.dart';
+import 'package:mi_plata/data/updates.dart';
 import 'package:mi_plata/util/format.dart';
 
 import 'package:mi_plata/util/author.dart';
@@ -469,6 +470,14 @@ void main() {
       final now = AppData.fromJson(saved(AppData.schema));
       expect(now.accounts.map((a) => a.currency), ['USD', 'USD']);
     });
+  });
+
+  test('solo avisa de versiones posteriores', () {
+    expect(isNewer('v1.0.10', '1.0.9'), true);
+    expect(isNewer('v1.1.0', '1.0.9'), true);
+    expect(isNewer('v1.0.6', '1.0.6'), false);
+    expect(isNewer('v1.0.0+1', '1.0.0'), false);
+    expect(isNewer('v1.0.5', '1.0.6'), false);
   });
 
   // En Android 8+ el icono de @mipmap es un XML adaptable y <bitmap> no puede

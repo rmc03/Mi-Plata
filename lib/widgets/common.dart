@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models.dart';
-import '../data/seed.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
@@ -37,7 +36,7 @@ class AppCard extends StatelessWidget {
       color: color,
       border: Border(
         top: BorderSide(color: context.colors.outline),
-        left: BorderSide(color: context.colors.primary, width: 2),
+        left: BorderSide(color: context.colors.outline, width: 2),
       ),
     ),
     child: Material(
@@ -120,21 +119,16 @@ class Section extends StatelessWidget {
 
 /// El icono suelto, con un toque del color de su elemento.
 class IconBubble extends StatelessWidget {
-  const IconBubble(this.icon, this.color, {super.key, this.size = 40});
+  const IconBubble(this.icon, {super.key, this.size = 40});
 
   final IconData icon;
-  final Color color;
   final double size;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: size,
     height: size,
-    child: Icon(
-      icon,
-      size: size * 0.56,
-      color: Color.lerp(color, context.colors.onSurface, 0.3),
-    ),
+    child: Icon(icon, size: size * 0.56, color: context.muted),
   );
 }
 
@@ -160,7 +154,7 @@ class EmptyState extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconBubble(icon, context.colors.primary, size: 72),
+        IconBubble(icon, size: 72),
         const SizedBox(height: 16),
         Text(
           title,
@@ -297,7 +291,6 @@ class TxTile extends StatelessWidget {
 
     late final String title;
     late final IconData icon;
-    late final Color color;
     var subtitle = account?.name ?? '';
     var sign = '';
     Color? amountColor;
@@ -307,7 +300,6 @@ class TxTile extends StatelessWidget {
         final income = tx.type == TxType.income;
         title = category?.name ?? (income ? 'Ingreso' : 'Gasto');
         icon = iconFor(category?.icon);
-        color = Color(category?.color ?? palette.last);
         sign = income ? '+' : '−';
         amountColor = income ? context.incomeColor : null;
       case TxType.transfer:
@@ -315,7 +307,6 @@ class TxTile extends StatelessWidget {
             ? 'Cambio de moneda'
             : 'Transferencia';
         icon = AppIcons.arrowLeftRight;
-        color = context.colors.primary;
         subtitle = '${account?.name ?? '?'} → ${target?.name ?? '?'}';
       case TxType.moneyIn || TxType.moneyOut:
         final incoming = tx.type == TxType.moneyIn;
@@ -327,7 +318,6 @@ class TxTile extends StatelessWidget {
         icon = tx.ref == TxRef.adjustment
             ? AppIcons.slidersHorizontal
             : AppIcons.handshake;
-        color = const Color(0xFF7F8B9B);
         sign = incoming ? '+' : '−';
     }
 
@@ -350,7 +340,7 @@ class TxTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            IconBubble(icon, color),
+            IconBubble(icon),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -643,7 +633,7 @@ class AccountPicker extends StatelessWidget {
       children: [
         for (final a in accounts)
           ChoiceChip(
-            avatar: Icon(accountIcon(a.kind), size: 18, color: Color(a.color)),
+            avatar: Icon(accountIcon(a.kind), size: 18, color: context.muted),
             showCheckmark: false,
             label: Text(a.name),
             selected: value == a.id,
@@ -654,48 +644,10 @@ class AccountPicker extends StatelessWidget {
   );
 }
 
-class ColorPicker extends StatelessWidget {
-  const ColorPicker({super.key, required this.value, required this.onChanged});
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 10,
-    runSpacing: 10,
-    children: [
-      for (final (i, color) in palette.indexed)
-        Semantics(
-          button: true,
-          selected: value == color,
-          label: 'Color ${i + 1}',
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => onChanged(color),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: Color(color),
-              child: value == color
-                  ? const Icon(AppIcons.check, color: Colors.white)
-                  : null,
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
 class IconChooser extends StatelessWidget {
-  const IconChooser({
-    super.key,
-    required this.value,
-    required this.color,
-    required this.onChanged,
-  });
+  const IconChooser({super.key, required this.value, required this.onChanged});
 
   final String value;
-  final Color color;
   final ValueChanged<String> onChanged;
 
   @override
@@ -712,11 +664,13 @@ class IconChooser extends StatelessWidget {
               border: Border(
                 bottom: BorderSide(
                   width: 3,
-                  color: value == e.key ? color : Colors.transparent,
+                  color: value == e.key
+                      ? context.colors.primary
+                      : Colors.transparent,
                 ),
               ),
             ),
-            child: IconBubble(e.value, color, size: 40),
+            child: IconBubble(e.value, size: 40),
           ),
         ),
     ],
@@ -813,7 +767,7 @@ class TransferHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
       child: Row(
         children: [
-          IconBubble(AppIcons.arrowLeftRight, context.colors.primary),
+          IconBubble(AppIcons.arrowLeftRight),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

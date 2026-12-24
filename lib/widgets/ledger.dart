@@ -1,5 +1,6 @@
 // El estilo "libro de cuentas": rayas en vez de cajas, subrayados en vez de
 // botones rellenos, y arriba las líneas finas del papel de un cheque.
+import 'dart:math' show cos, pi, sin;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,9 @@ class Paper extends StatelessWidget {
     color: context.colors.surface,
     child: CustomPaint(
       painter: _Lines(
-        context.colors.primary.withValues(alpha: context.isDark ? 0.17 : 0.13),
+        context.colors.onSurface.withValues(
+          alpha: context.isDark ? 0.17 : 0.15,
+        ),
       ),
       child: child,
     ),
@@ -64,6 +67,88 @@ class _Lines extends CustomPainter {
 
   @override
   bool shouldRepaint(_Lines old) => color != old.color;
+}
+
+/// Las rosetas entrelazadas de un billete, como en la web: una grande con el
+/// centro a la altura [top] y otra que asoma por la esquina de abajo. Se quedan
+/// quietas mientras el contenido pasa por encima.
+class Guilloche extends StatelessWidget {
+  const Guilloche({super.key, required this.top, required this.child});
+
+  final double top;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.colors.surface,
+    child: CustomPaint(
+      painter: _Rosettes(
+        context.colors.onSurface.withValues(
+          alpha: context.isDark ? 0.19 : 0.17,
+        ),
+        top,
+      ),
+      // Aparte, para que al desplazar no se vuelvan a dibujar las rosetas.
+      child: RepaintBoundary(child: child),
+    ),
+  );
+}
+
+class _Rosettes extends CustomPainter {
+  const _Rosettes(this.color, this.top);
+
+  final Color color;
+  final double top;
+
+  /// Radio, ondulación, picos y cuántas veces se repite cada anillo.
+  static const _rings = [
+    (210.0, 22.0, 12, 9),
+    (150.0, 27.0, 9, 8),
+    (96.0, 19.0, 7, 7),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _rosette(canvas, Offset(size.width / 2, top), 1, color);
+    _rosette(
+      canvas,
+      Offset(size.width, size.height),
+      0.85,
+      color.withValues(alpha: color.a * 0.7),
+    );
+  }
+
+  void _rosette(Canvas canvas, Offset center, double scale, Color color) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      // Se apaga hacia fuera.
+      ..shader = ui.Gradient.radial(
+        center,
+        250 * scale,
+        [color, color, color.withValues(alpha: 0)],
+        [0, 0.4, 1],
+      );
+    for (final (radius, depth, waves, copies) in _rings) {
+      for (var i = 0; i < copies; i++) {
+        final path = Path();
+        for (var step = 0; step <= 180; step++) {
+          final angle = 2 * pi * step / 180;
+          final r =
+              (radius + depth * sin(waves * angle + 2 * pi * i / copies)) *
+              scale;
+          final point = center + Offset(cos(angle), sin(angle)) * r;
+          step == 0
+              ? path.moveTo(point.dx, point.dy)
+              : path.lineTo(point.dx, point.dy);
+        }
+        canvas.drawPath(path, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rosettes old) => color != old.color || top != old.top;
 }
 
 /// El borde de un billete: un marco y, un poco más adentro, un filete.
@@ -170,7 +255,7 @@ class DoubleRule extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: ShapeDecoration(
       shape: Underline(
-        side: BorderSide(color: color ?? context.colors.primary, width: 3),
+        side: BorderSide(color: color ?? context.colors.onSurface, width: 3),
       ),
     ),
     child: Padding(padding: const EdgeInsets.only(bottom: 4), child: child),

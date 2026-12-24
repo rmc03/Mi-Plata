@@ -133,10 +133,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         (AppIcons.arrowLeftRight, 'CUP, USD, Clásica, EUR y más'),
         (AppIcons.lock, 'Tus datos se quedan en tu dispositivo'),
       ])
-        ListTile(
-          leading: IconBubble(icon, context.colors.primary),
-          title: Text(text),
-        ),
+        ListTile(leading: IconBubble(icon), title: Text(text)),
       const SizedBox(height: 20),
       const ThemePicker(compact: true),
       const SizedBox(height: 12),
@@ -177,7 +174,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
                   title: Text(w.name),
-                  secondary: Icon(accountIcon(w.kind), color: Color(w.color)),
+                  secondary: Icon(accountIcon(w.kind), color: context.muted),
                 ),
                 Reveal(
                   visible: w.on,

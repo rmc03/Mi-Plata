@@ -13,6 +13,9 @@ abstract final class Device {
   static bool get windows => false;
   static bool get vibrates => false;
 
+  /// La web se actualiza sola al recargar.
+  static String? get updateAsset => null;
+
   /// En iPhone solo existen las notificaciones con la app instalada.
   static bool get supported =>
       globalContext.has('Notification') &&

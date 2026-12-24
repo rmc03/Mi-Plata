@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -20,6 +21,13 @@ abstract final class Device {
   /// Si puede mostrar notificaciones.
   static bool get supported => android || windows;
   static bool get vibrates => android;
+
+  /// El instalador que le toca a este equipo en cada publicación.
+  static String? get updateAsset => android
+      ? (Abi.current() == Abi.androidArm ? 'MiPlata-32bits.apk' : 'MiPlata.apk')
+      : windows
+      ? 'MiPlata-Setup.exe'
+      : null;
 
   /// Solo tiene sentido en la web.
   static bool get isIosBrowser => false;

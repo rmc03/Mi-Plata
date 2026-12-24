@@ -60,7 +60,7 @@ class BudgetsScreen extends StatelessWidget {
                   const SheetTitle('¿Para qué categoría?'),
                   for (final c in store.categoriesOf(income: false))
                     ListTile(
-                      leading: IconBubble(iconFor(c.icon), Color(c.color)),
+                      leading: IconBubble(iconFor(c.icon)),
                       title: Text(c.name),
                       onTap: () => Navigator.pop(context, c),
                     ),
@@ -127,11 +127,7 @@ class BudgetsScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          IconBubble(
-                            iconFor(category.icon),
-                            Color(category.color),
-                            size: 38,
-                          ),
+                          IconBubble(iconFor(category.icon), size: 38),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(

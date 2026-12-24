@@ -45,7 +45,7 @@ class RatesScreen extends StatelessWidget {
                 onTap: () => _edit(context, c.code),
                 child: Row(
                   children: [
-                    IconBubble(AppIcons.banknote, context.colors.primary),
+                    IconBubble(AppIcons.banknote),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

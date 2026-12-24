@@ -31,7 +31,7 @@ class MoreScreen extends StatelessWidget {
       String subtitle,
       Widget Function() screen,
     ) => ListTile(
-      leading: Icon(icon, color: context.colors.primary),
+      leading: Icon(icon, color: context.muted),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle, style: TextStyle(color: context.muted)),
       trailing: Icon(AppIcons.chevronRight, size: 18, color: context.muted),

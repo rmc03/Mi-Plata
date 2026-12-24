@@ -182,7 +182,8 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'Sin internet, sin anuncios. Tus datos no salen de tu dispositivo.',
+            'Funciona sin internet y sin anuncios. Tus datos no salen de tu '
+            'dispositivo.',
             textAlign: TextAlign.center,
             style: TextStyle(color: context.muted, fontSize: 12.5),
           ),

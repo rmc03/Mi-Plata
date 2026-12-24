@@ -109,7 +109,7 @@ class _AccountLine extends StatelessWidget {
     final balance = store.balanceOf(account.id);
     return Row(
       children: [
-        IconBubble(accountIcon(account.kind), Color(account.color)),
+        IconBubble(accountIcon(account.kind)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -245,7 +245,7 @@ class _AccountFormState extends State<_AccountForm> {
   );
   late var _kind = widget.account?.kind ?? AccountKind.cash;
   late var _currency = widget.account?.currency ?? 'CUP';
-  late var _color = widget.account?.color ?? palette.first;
+  late final _color = widget.account?.color ?? palette.first;
   String? _error;
 
   @override
@@ -367,10 +367,6 @@ class _AccountFormState extends State<_AccountForm> {
           controller: _initial,
           currency: _currency,
           label: 'Dinero inicial',
-        ),
-        ColorPicker(
-          value: _color,
-          onChanged: (c) => setState(() => _color = c),
         ),
         FilledButton(onPressed: _save, child: const Text('Guardar')),
       ],

@@ -249,10 +249,10 @@ class _Balance extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     final sum = parts.fold<int>(0, (s, e) => s + e.value);
     final shades = [
-      context.colors.primary,
-      Color.lerp(context.colors.primary, context.colors.surface, 0.45)!,
-      Color.lerp(context.colors.primary, context.colors.onSurface, 0.65)!,
+      context.colors.onSurface,
+      context.muted,
       context.colors.outline,
+      context.line,
     ];
     Color shade(int i) => shades[i < shades.length ? i : shades.length - 1];
 
@@ -431,7 +431,7 @@ class _MonthFlow extends StatelessWidget {
           // Sin céntimos: es una orientación, no dinero exacto.
           daily.perDay ~/ 100 * 100,
           '',
-          context.colors.primary,
+          context.colors.onSurface,
           'Lo que puedes gastar cada día: tus pesos entre $left '
               '${daily.payday ? 'para el cobro' : 'del mes'}.',
         ),
@@ -533,11 +533,7 @@ class _AccountRow extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(nested ? 30 : 14, 10, 14, 10),
         child: Row(
           children: [
-            IconBubble(
-              accountIcon(account.kind),
-              Color(account.color),
-              size: nested ? 32 : 40,
-            ),
+            IconBubble(accountIcon(account.kind), size: nested ? 32 : 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -627,7 +623,7 @@ class _Action extends StatelessWidget {
   );
 
   Banknote _frame(BuildContext context) => Banknote(
-    inner: context.colors.primary,
-    side: BorderSide(color: context.colors.primary),
+    inner: context.colors.outline,
+    side: BorderSide(color: context.colors.outline),
   );
 }
