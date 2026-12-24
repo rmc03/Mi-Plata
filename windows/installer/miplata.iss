@@ -14,6 +14,8 @@
 AppId={{37F50D9A-D936-4601-949E-C10D511A0A00}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+AppPublisher=rmc03
+AppPublisherURL=https://github.com/rmc03
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
