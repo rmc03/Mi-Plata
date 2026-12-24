@@ -5,11 +5,15 @@ import 'package:mi_plata/app.dart';
 import 'package:mi_plata/data/device.dart';
 import 'package:mi_plata/screens/install_guide.dart';
 import 'package:mi_plata/theme.dart';
+import 'package:mi_plata/util/author.dart';
 import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
 import 'package:mi_plata/util/haptics.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'support.dart';
 
@@ -322,6 +326,22 @@ void main() {
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
     expect(find.text('Versión 1.0.2'), findsOneWidget);
+
+    // La otra app del autor, con sus tres contactos.
+    final launcher = _Launcher();
+    final real = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = launcher;
+    addTearDown(() => UrlLauncherPlatform.instance = real);
+    await reveal(tester, find.text('WhatsApp'));
+    expect(find.text('MiPyUtil'), findsOneWidget);
+    for (final label in ['Página web', 'Canal de Telegram', 'WhatsApp']) {
+      await tap(tester, find.text(label));
+    }
+    expect(launcher.opened, [
+      mipyutilUrl,
+      mipyutilTelegramUrl,
+      mipyutilWhatsappUrl,
+    ]);
   });
 
   testWidgets('los avisos se ajustan y la vibración se puede quitar', (
@@ -483,4 +503,17 @@ void main() {
     expect(find.text('Por día'), findsNothing);
     expect(Settings.fromJson(store.settings.toJson()).showDaily, isFalse);
   });
+}
+
+class _Launcher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
+  final opened = <String>[];
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened.add(url);
+    return true;
+  }
 }

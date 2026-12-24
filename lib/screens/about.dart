@@ -88,6 +88,8 @@ class AboutScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SectionTitle('Más aplicaciones'),
+          const _MiPyUtil(),
           const SizedBox(height: 12),
           AppCard(
             padding: EdgeInsets.zero,
@@ -102,6 +104,96 @@ class AboutScreen extends StatelessWidget {
                 applicationLegalese: '© 2026 $author',
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiPyUtil extends StatelessWidget {
+  const _MiPyUtil();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget contact(IconData icon, String label, Color color, String url) =>
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => _open(context, url),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: color,
+                    child: Icon(icon, size: 24, color: Colors.white),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Image.asset('assets/mipyutil.webp', width: 56, height: 56),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'MiPyUtil',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Para tu negocio: inventario, ventas, turnos y cuadre '
+                      'de caja, también sin internet.',
+                      style: TextStyle(color: context.muted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              contact(
+                AppIcons.globe,
+                'Página web',
+                const Color(0xFF2F6FB0),
+                mipyutilUrl,
+              ),
+              contact(
+                AppIcons.telegram,
+                'Canal de Telegram',
+                const Color(0xFF229ED9),
+                mipyutilTelegramUrl,
+              ),
+              contact(
+                AppIcons.whatsapp,
+                'WhatsApp',
+                const Color(0xFF1FA855),
+                mipyutilWhatsappUrl,
+              ),
+            ],
           ),
         ],
       ),
