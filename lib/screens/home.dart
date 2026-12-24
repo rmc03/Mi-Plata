@@ -444,11 +444,12 @@ class _MonthFlow extends StatelessWidget {
         child: AppCard(
           padding: EdgeInsets.zero,
           // Cada cifra mide lo mismo que un botón de abajo, así que las tres
-          // quedan en columna con ellos y, si falta una, se centran.
+          // quedan en columna con ellos y, si falta alguna, se centran.
           child: LayoutBuilder(
             builder: (context, box) => Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              spacing: _gap,
+              // Dos solas se separan un poco más.
+              spacing: cells.length == 2 ? 48 : _gap,
               children: [
                 for (final cell in cells)
                   SizedBox(width: (box.maxWidth - 2 * _gap) / 3, child: cell),

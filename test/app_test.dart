@@ -321,7 +321,7 @@ void main() {
     await tap(tester, find.text('Acerca de'));
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
-    expect(find.text('Versión 1.0.2'), findsOneWidget);
+    expect(find.text('Versión 1.0.3'), findsOneWidget);
 
     // La otra app del autor, con sus tres contactos.
     final launcher = _Launcher();
@@ -481,10 +481,12 @@ void main() {
     expect(x('Gastos'), closeTo(x('Convertir'), 1.5));
     expect(x('Por día'), closeTo(x('Contar'), 1.5));
 
-    // Con dos, quedan centradas entre los botones.
+    // Con dos, quedan centradas y algo más separadas.
+    final apart = x('Gastos') - x('Ingresos');
     await store.updateSettings((s) => s.showDaily = false);
     await tester.pumpAndSettle();
     expect((x('Ingresos') + x('Gastos')) / 2, closeTo(x('Convertir'), 1.5));
+    expect(x('Gastos') - x('Ingresos'), greaterThan(apart + 30));
   });
 
   testWidgets('las cifras cuentan hasta su valor nuevo', (tester) async {
