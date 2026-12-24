@@ -1,7 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mi_plata/data/models.dart';
+import 'package:mi_plata/data/reminder.dart';
+import 'package:mi_plata/data/reminders.dart';
 import 'package:mi_plata/data/storage.dart';
 import 'package:mi_plata/data/storage_io.dart';
 import 'package:mi_plata/data/store.dart';
@@ -349,6 +352,80 @@ void main() {
       expect(s.saveError, null);
       final again = await Store.open(FileStorage(dir));
       expect(again.balanceOf('a'), 3000);
+    });
+  });
+
+  group('avisos', () {
+    setUpAll(() => initializeDateFormatting('es'));
+    final now = DateTime(2026, 12, 23, 10);
+
+    Future<Store> store({
+      DateTime? next,
+      void Function(Settings s)? settings,
+    }) async {
+      final s = Store(
+        KeyValueStorage((_) => null, (_, _) async {}),
+        AppData(),
+        clock: () => now,
+      );
+      await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+      await s.saveRecurring(
+        Recurring(
+          id: 'r',
+          name: 'Corriente',
+          isIncome: false,
+          amount: 50000,
+          accountId: 'a',
+          categoryId: 'electricity',
+          frequency: Frequency.monthly,
+          nextDate: next ?? DateTime(2026, 12, 31),
+        ),
+      );
+      if (settings != null) await s.updateSettings(settings);
+      return s;
+    }
+
+    test('avisa la víspera y el día, y sigue con los meses', () async {
+      final plan = plannedReminders(await store());
+      expect(plan.take(4).map((r) => r.when), [
+        DateTime(2026, 12, 30, 9),
+        DateTime(2026, 12, 31, 9),
+        DateTime(2027, 1, 30, 9),
+        DateTime(2027, 1, 31, 9),
+      ]);
+      expect(plan[0].title, 'Mañana: Corriente');
+      expect(plan[1].title, 'Hoy toca: Corriente');
+      expect(plan[1].body, '500 CUP');
+      expect(plan.map((r) => r.id).toSet(), hasLength(plan.length));
+    });
+
+    test('un pago vencido se avisa a la próxima hora', () async {
+      final plan = plannedReminders(await store(next: DateTime(2026, 12, 20)));
+      expect(plan.first.title, 'Pago pendiente: Corriente');
+      expect(plan.first.when, DateTime(2026, 12, 24, 9));
+    });
+
+    test('con PIN o saldos ocultos no salen cantidades', () async {
+      final plan = plannedReminders(
+        await store(settings: (s) => s.hideBalances = true),
+      );
+      expect(plan.first.body, isNot(contains('CUP')));
+    });
+
+    test('se apagan, y el diario se repite', () async {
+      final plan = plannedReminders(
+        await store(
+          settings: (s) {
+            s.reminders = false;
+            s.dailyReminder = true;
+          },
+        ),
+      );
+      expect(plan.single.when, DateTime(2026, 12, 23, 20));
+      expect(plan.single.everyDays, 1);
+      final expanded = expandRepeats(plan, days: 3);
+      expect(expanded.map((r) => r.when.day), [23, 24, 25]);
+      expect(expanded.map((r) => r.id).toSet(), hasLength(3));
     });
   });
 }

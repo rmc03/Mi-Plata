@@ -7,6 +7,7 @@ import '../data/store.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 class CategoriesScreen extends StatelessWidget {
   const CategoriesScreen({super.key});
@@ -134,6 +135,7 @@ class _CategoryFormState extends State<_CategoryForm> {
         FilledButton(
           onPressed: () async {
             if (_name.text.trim().isEmpty) {
+              Haptics.play(Haptic.error);
               setState(() => _error = 'Ponle un nombre');
               return;
             }

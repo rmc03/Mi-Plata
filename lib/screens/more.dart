@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/device.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'about.dart';
@@ -10,8 +12,10 @@ import 'categories.dart';
 import 'debts.dart';
 import 'goals.dart';
 import 'home.dart';
+import 'install_guide.dart';
 import 'rates.dart';
 import 'recurring.dart';
+import 'reminders.dart';
 import 'settings.dart';
 import 'tools.dart';
 import '../util/app_icons.dart';
@@ -113,6 +117,19 @@ class MoreScreen extends StatelessWidget {
           ),
         ]),
         group('Datos y ajustes', [
+          item(
+            AppIcons.bell,
+            Device.vibrates ? 'Avisos y vibración' : 'Avisos',
+            'Recordatorios de pago',
+            () => const RemindersScreen(),
+          ),
+          if (kIsWeb)
+            item(
+              AppIcons.smartphone,
+              'Instalar en iPhone',
+              'Para usarla sin internet',
+              () => const InstallGuideScreen(),
+            ),
           item(
             AppIcons.databaseBackup,
             'Respaldo y exportar',

@@ -9,6 +9,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 /// Cuánto hay que apartar al mes para llegar a tiempo.
 int? _monthlyNeed(Goal g, DateTime now) {
@@ -116,7 +117,11 @@ class _GoalDetail extends StatelessWidget {
       );
       if (value == null) return;
       if (!add && value > g.saved) value = g.saved;
-      if (value > 0) await store.addToGoal(g, add ? value : -value);
+      if (value <= 0) return;
+      if (add && g.saved < g.target && g.saved + value >= g.target) {
+        Haptics.play(Haptic.success);
+      }
+      await store.addToGoal(g, add ? value : -value);
     }
 
     return Column(
@@ -266,7 +271,10 @@ class _GoalFormState extends State<_GoalForm> {
             _nameError = _name.text.trim().isEmpty ? 'Ponle un nombre' : null;
             _targetError = target <= 0 ? 'Escribe un monto' : null;
           });
-          if (_nameError != null || _targetError != null) return;
+          if (_nameError != null || _targetError != null) {
+            Haptics.play(Haptic.error);
+            return;
+          }
           final store = context.read<Store>();
           Navigator.pop(context);
           await store.saveGoal(

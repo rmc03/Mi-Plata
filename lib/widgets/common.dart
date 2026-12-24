@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 /// Texto de dinero que se oculta con el modo "ocultar saldos".
 String shown(BuildContext context, String text) =>
@@ -376,7 +377,13 @@ Future<bool> confirm(
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () {
+              // Solo vibra si lo que se confirma borra algo.
+              if (action == 'Eliminar' || action.startsWith('Borrar')) {
+                Haptics.play(Haptic.delete);
+              }
+              Navigator.pop(context, true);
+            },
             child: Text(action),
           ),
         ],
@@ -433,6 +440,7 @@ class _AmountDialogState extends State<_AmountDialog> {
   void _submit() {
     final value = parseCents(_controller.text);
     if (value == null || (value == 0 && !widget.allowZero)) {
+      Haptics.play(Haptic.error);
       setState(() => _error = 'Escribe un monto válido');
     } else {
       Navigator.pop(context, value);

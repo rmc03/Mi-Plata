@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 /// Barra inferior: cuatro secciones y el botón de anotar en el centro.
 class AppNavBar extends StatelessWidget {
@@ -35,7 +36,10 @@ class AppNavBar extends StatelessWidget {
           selected: active,
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => onSelected(i),
+            onTap: () {
+              Haptics.play(Haptic.select);
+              onSelected(i);
+            },
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -81,7 +85,10 @@ class AppNavBar extends StatelessWidget {
                   child: Center(
                     child: IconButton.filled(
                       tooltip: 'Anotar movimiento',
-                      onPressed: onAdd,
+                      onPressed: () {
+                        Haptics.play(Haptic.select);
+                        onAdd();
+                      },
                       style: IconButton.styleFrom(
                         fixedSize: const Size(52, 52),
                         shape: RoundedRectangleBorder(

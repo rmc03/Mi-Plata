@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 class DebtsScreen extends StatelessWidget {
   const DebtsScreen({super.key});
@@ -300,9 +301,11 @@ class _PaymentFormState extends State<_PaymentForm> {
           onPressed: () async {
             final value = parseCents(_amount.text) ?? 0;
             if (value <= 0 || value > debt.pending) {
+              Haptics.play(Haptic.error);
               setState(() => _error = 'Entre 0 y ${number(debt.pending)}');
               return;
             }
+            if (value >= debt.pending) Haptics.play(Haptic.success);
             Navigator.pop(context);
             await store.payDebt(debt, value, accountId: _accountId);
           },
@@ -414,7 +417,10 @@ class _DebtFormState extends State<_DebtForm> {
                   : null;
               _amountError = amount <= 0 ? 'Escribe un monto' : null;
             });
-            if (_personError != null || _amountError != null) return;
+            if (_personError != null || _amountError != null) {
+              Haptics.play(Haptic.error);
+              return;
+            }
             Navigator.pop(context);
             await store.addDebt(
               Debt(

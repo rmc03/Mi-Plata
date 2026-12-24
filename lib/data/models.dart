@@ -389,8 +389,9 @@ class Recurring {
   /// Día del mes original, para que un pago del 31 no se quede en el 28.
   int anchorDay;
 
-  DateTime following() {
-    final d = nextDate;
+  /// La fecha que sigue a [from]; sin él, a la próxima.
+  DateTime following([DateTime? from]) {
+    final d = from ?? nextDate;
     DateTime sameDayIn(int year, int month) {
       final last = DateTime(year, month + 1, 0).day;
       return DateTime(year, month, anchorDay > last ? last : anchorDay);
@@ -443,6 +444,12 @@ class Settings {
     this.onboarded = false,
     this.displayCurrency = 'CUP',
     this.lastBackup,
+    this.reminders = true,
+    this.reminderHour = 9,
+    this.dailyReminder = false,
+    this.dailyHour = 20,
+    this.vibration = true,
+    this.installGuideSeen = false,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -454,6 +461,12 @@ class Settings {
     onboarded: j['onboarded'] as bool? ?? false,
     displayCurrency: j['displayCurrency'] as String? ?? 'CUP',
     lastBackup: _dateOrNull(j['lastBackup']),
+    reminders: j['reminders'] as bool? ?? true,
+    reminderHour: _intOrNull(j['reminderHour']) ?? 9,
+    dailyReminder: j['dailyReminder'] as bool? ?? false,
+    dailyHour: _intOrNull(j['dailyHour']) ?? 20,
+    vibration: j['vibration'] as bool? ?? true,
+    installGuideSeen: j['installGuideSeen'] as bool? ?? false,
   );
 
   String name;
@@ -464,6 +477,19 @@ class Settings {
   bool onboarded;
   String displayCurrency;
   DateTime? lastBackup;
+
+  /// Avisos de pagos fijos, deudas, metas y respaldo.
+  bool reminders;
+  int reminderHour;
+
+  /// Aviso diario para anotar los gastos.
+  bool dailyReminder;
+  int dailyHour;
+
+  bool vibration;
+
+  /// Ya se mostró cómo instalar la web en un iPhone.
+  bool installGuideSeen;
 
   bool get hasPin => pinHash != null;
 
@@ -476,6 +502,12 @@ class Settings {
     'onboarded': onboarded,
     'displayCurrency': displayCurrency,
     'lastBackup': ?lastBackup?.toIso8601String(),
+    'reminders': reminders,
+    'reminderHour': reminderHour,
+    'dailyReminder': dailyReminder,
+    'dailyHour': dailyHour,
+    'vibration': vibration,
+    'installGuideSeen': installGuideSeen,
   };
 }
 
