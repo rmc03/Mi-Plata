@@ -72,7 +72,7 @@ class MoreScreen extends StatelessWidget {
           item(
             AppIcons.handshake,
             'Deudas',
-            'Lo que debes y lo que te deben',
+            'Pagos y cobros pendientes',
             () => const DebtsScreen(),
           ),
           item(
@@ -82,7 +82,7 @@ class MoreScreen extends StatelessWidget {
             () => const RecurringScreen(),
           ),
         ]),
-        group('Mi dinero', [
+        group('Dinero', [
           item(
             AppIcons.wallet,
             'Billeteras',

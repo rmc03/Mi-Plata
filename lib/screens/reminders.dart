@@ -138,7 +138,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text('Recordarme anotar mis gastos'),
+                  title: const Text('Recordatorio para anotar gastos'),
                   subtitle: const Text('Una vez al día'),
                   value: settings.dailyReminder,
                   onChanged: (v) {

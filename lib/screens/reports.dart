@@ -124,7 +124,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           child: Column(
             children: [
               _line(
-                stats.balance >= 0 ? 'Me sobró' : 'Gasté de más',
+                stats.balance >= 0 ? 'Sobrante' : 'Déficit',
                 Amount(
                   stats.balance.abs(),
                   currency: code,
@@ -138,7 +138,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               if (stats.income > 0 && stats.balance > 0)
                 _line(
-                  'Ahorré de mis ingresos',
+                  'Ahorro de ingresos',
                   Text(
                     shown(
                       context,
@@ -148,7 +148,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                 ),
               _line(
-                'Gasto promedio por día',
+                'Gasto promedio diario',
                 Amount(
                   (stats.expense / days).round(),
                   currency: code,

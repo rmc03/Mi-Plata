@@ -364,7 +364,7 @@ void main() {
     await tap(tester, find.text('Avisos y vibración'));
     expect(find.text('Las notificaciones están desactivadas.'), findsOneWidget);
 
-    await tap(tester, find.text('Recordarme anotar mis gastos'));
+    await tap(tester, find.text('Recordatorio para anotar gastos'));
     expect(store.settings.dailyReminder, isTrue);
 
     // Con la vibración puesta, cada acción manda la suya; sin ella, ninguna.

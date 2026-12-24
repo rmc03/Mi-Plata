@@ -49,11 +49,14 @@
     .button.main:hover { filter: brightness(1.08); }
     .button.small { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 9px; }
 
-    /* Fondo: el guilloche de los billetes, apenas visible. */
-    .hero, #descargar { position: relative; isolation: isolate; overflow: hidden; }
-    .hero::before, #descargar::before { content: ""; position: absolute; z-index: -1; pointer-events: none; aspect-ratio: 1; background: url(img/fondo.svg) center / contain no-repeat; }
-    .hero::before { width: 1000px; top: 50%; right: max(-340px, calc(50% - 860px)); transform: translateY(-50%); opacity: .16; }
-    #descargar::before { width: 440px; top: 8px; left: -240px; opacity: .14; }
+    /* Fondo compartido por toda la página: la trama de un billete y dos
+       rosetas que se quedan quietas mientras el contenido pasa por encima. */
+    .fondo { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+    .fondo::before, .fondo::after { content: ""; position: absolute; aspect-ratio: 1; background: url(img/fondo.svg) center / contain no-repeat; }
+    .fondo::before { width: min(1000px, 190vw); top: -18%; right: -34%; opacity: .15; }
+    .fondo::after { width: min(720px, 140vw); bottom: -22%; left: -26%; opacity: .12; }
+    .fondo i { position: absolute; inset: 0; background: url(img/ondas.svg) repeat; opacity: .075; }
+    .fondo b { position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 0, rgba(143,203,155,.09), transparent 70%); }
     .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
     .hero .lead { margin: 20px 0 30px; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -62,7 +65,7 @@
     .phone { justify-self: center; width: min(100%, 300px); padding: 8px; border: 1px solid #35473b; border-radius: 40px; background: #060a07; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
     .phone img { display: block; width: 100%; height: auto; border-radius: 32px; }
 
-    .facts { border-block: 1px solid var(--line); background: var(--band); }
+    .facts { border-block: 1px solid var(--line); background: rgba(16,24,19,.72); }
     .facts ul { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; text-align: center; }
     .facts li { padding: 22px 8px; font-weight: 700; }
     .facts span { display: block; font-weight: 400; font-size: 13.5px; color: var(--muted); }
@@ -77,7 +80,7 @@
     .block { padding-top: 96px; }
     .block > .wrap > h2 { margin-bottom: 24px; }
     .grid { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); list-style: none; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .card { background: rgba(20,29,23,.86); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
     .card > .ico { color: var(--accent); width: 28px; height: 28px; margin-bottom: 14px; }
     .card p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
 
@@ -100,7 +103,6 @@
       .hero .wrap, .row .wrap { grid-template-columns: 1fr; }
       .hero .wrap { padding-top: 44px; padding-bottom: 56px; }
       .row.flip .text { order: 0; }
-      .hero::before { width: 760px; top: auto; bottom: -120px; right: calc(50% - 380px); transform: none; opacity: .13; }
       .grid, .steps { grid-template-columns: 1fr 1fr; }
       .facts ul { grid-template-columns: 1fr 1fr; }
     }
@@ -111,6 +113,7 @@
   </style>
 </head>
 <body>
+<div class="fondo" aria-hidden="true"><i></i><b></b></div>
 <nav aria-label="Principal">
   <div class="wrap">
     <a class="brand" href="#inicio"><img src="img/icono.png" alt="" width="32" height="32">Mi Plata</a>

@@ -65,7 +65,7 @@ class SettingsScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             child: ListTile(
               leading: const Icon(AppIcons.user),
-              title: const Text('Mi nombre'),
+              title: const Text('Nombre'),
               subtitle: Text(
                 settings.name.isEmpty ? 'Sin definir' : settings.name,
               ),
@@ -215,7 +215,7 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Mi nombre'),
+    title: const Text('Nombre'),
     content: TextField(controller: _controller, autofocus: true),
     actions: [
       TextButton(

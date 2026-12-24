@@ -22,8 +22,8 @@ class DebtsScreen extends StatelessWidget {
           title: const Text('Deudas'),
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'Yo debo'),
-              Tab(text: 'Me deben'),
+              Tab(text: 'Por pagar'),
+              Tab(text: 'Por cobrar'),
             ],
           ),
         ),
@@ -85,7 +85,7 @@ class _DebtList extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    iOwe ? 'Debo en total' : 'Me deben en total',
+                    iOwe ? 'Total por pagar' : 'Total por cobrar',
                     style: TextStyle(color: context.muted),
                   ),
                   for (final e in totals.entries)
@@ -212,7 +212,7 @@ class _DebtDetail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetTitle(
-          d.iOwe ? 'Le debo a ${d.person}' : '${d.person} me debe',
+          d.iOwe ? 'Por pagar a ${d.person}' : 'Por cobrar a ${d.person}',
           onDelete: () async {
             final ok = await confirm(
               context,
@@ -356,8 +356,8 @@ class _DebtFormState extends State<_DebtForm> {
         SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: const [
-            ButtonSegment(value: true, label: Text('Yo debo')),
-            ButtonSegment(value: false, label: Text('Me deben')),
+            ButtonSegment(value: true, label: Text('Por pagar')),
+            ButtonSegment(value: false, label: Text('Por cobrar')),
           ],
           selected: {_iOwe},
           onSelectionChanged: (s) => setState(() => _iOwe = s.first),

@@ -142,7 +142,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       const SizedBox(height: 12),
       TextButton(
         onPressed: () => importBackup(context),
-        child: const Text('Ya tengo un respaldo'),
+        child: const Text('Restaurar un respaldo'),
       ),
     ],
   );
