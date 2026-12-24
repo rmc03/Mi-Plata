@@ -37,3 +37,10 @@ self.addEventListener('fetch', (e) => {
   }));
   e.waitUntil(red.catch(() => {}));
 });
+
+// Al tocar un aviso se abre la app, o se trae al frente si ya estaba.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((abiertas) =>
+    abiertas.length ? abiertas[0].focus() : self.clients.openWindow('./')));
+});

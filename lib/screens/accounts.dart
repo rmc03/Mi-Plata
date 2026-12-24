@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import 'home.dart';
 import 'tx_form.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 Future<void> editAccount(BuildContext context, [Account? account]) =>
     showSheet<void>(context, _AccountForm(account));
@@ -219,6 +220,7 @@ class _AccountFormState extends State<_AccountForm> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
+      Haptics.play(Haptic.error);
       setState(() => _error = 'Ponle un nombre');
       return;
     }
@@ -226,6 +228,7 @@ class _AccountFormState extends State<_AccountForm> {
         ? 0
         : parseCents(_initial.text);
     if (initial == null) {
+      Haptics.play(Haptic.error);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El saldo inicial no es válido')),
       );

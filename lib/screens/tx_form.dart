@@ -12,6 +12,7 @@ import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../widgets/keypad.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 Future<void> openTxForm(
   BuildContext context, {
@@ -38,6 +39,7 @@ void deleteWithUndo(BuildContext context, Tx tx) {
   final store = context.read<Store>();
   final messenger = ScaffoldMessenger.of(context);
   store.deleteTx(tx);
+  Haptics.play(Haptic.delete);
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -212,6 +214,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
 
   Future<void> _save() async {
     if (_problem != null) {
+      Haptics.play(Haptic.error);
       setState(() => _triedToSave = true);
       return;
     }
@@ -232,7 +235,16 @@ class _TxFormScreenState extends State<TxFormScreen> {
       note: _note.text.trim(),
     );
     Navigator.pop(context);
-    await _store.saveTx(tx);
+    // El movimiento ya cuenta en los totales antes de terminar de guardarse.
+    final saving = _store.saveTx(tx);
+    Haptics.play(_overBudget(tx) ? Haptic.warning : Haptic.success);
+    await saving;
+  }
+
+  bool _overBudget(Tx tx) {
+    if (tx.type != TxType.expense) return false;
+    final limit = _store.data.budgets[tx.categoryId];
+    return limit != null && _store.spentOn(tx.categoryId!, tx.date) > limit;
   }
 
   void _setDate(DateTime day) => setState(() {
@@ -595,10 +607,13 @@ class _TxFormScreenState extends State<TxFormScreen> {
                           ),
                         ],
                         selected: {_type},
-                        onSelectionChanged: (s) => setState(() {
-                          _type = s.first;
-                          _categoryId = null;
-                        }),
+                        onSelectionChanged: (s) {
+                          Haptics.play(Haptic.select);
+                          setState(() {
+                            _type = s.first;
+                            _categoryId = null;
+                          });
+                        },
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(4, 14, 0, 12),

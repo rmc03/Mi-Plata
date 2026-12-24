@@ -13,6 +13,10 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Informes:** por mes o año, por categoría y evolución de ingresos y gastos.
 - **Planificación:** presupuestos, metas de ahorro, deudas y pagos fijos.
 - **Herramientas:** convertidor y contador de billetes.
+- **Avisos:** pagos fijos, deudas, metas, respaldo del mes y, si quieres, un
+  recordatorio diario. En Android y Windows llegan con la app cerrada; en la web,
+  solo mientras está abierta. Sin servidores: los programa el propio equipo.
+- **Vibración (Android):** un nivel distinto por acción.
 - **Seguridad:** PIN, ocultar saldos, respaldo completo y exportación a CSV.
 
 ## Descargar
@@ -37,6 +41,9 @@ Vercel compila la web con cada push (`vercel.json` y `tool/vercel-build.sh`):
 la página de presentación (`site/`) queda en `/` y la app en `/app/`. Después
 de la primera visita la app abre sin conexión (`web/sw.js`). El dibujo del icono
 está en `design/icono.svg`.
+
+En iPhone la web se instala desde Safari (Compartir, «Añadir a pantalla de
+inicio») y la app lo explica la primera vez.
 
 En la web los datos se guardan en el navegador: si borras los datos del sitio
 se pierden, así que haz respaldos.

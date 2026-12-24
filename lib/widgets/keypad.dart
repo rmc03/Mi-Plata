@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 /// Teclado numérico con sumas, restas y multiplicación.
 class Keypad extends StatelessWidget {
@@ -37,8 +38,16 @@ class Keypad extends StatelessWidget {
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: () => onKey(key),
-                      onLongPress: key == '⌫' ? onClear : null,
+                      onTap: () {
+                        Haptics.play(Haptic.tap);
+                        onKey(key);
+                      },
+                      onLongPress: key == '⌫'
+                          ? () {
+                              Haptics.play(Haptic.tap);
+                              onClear();
+                            }
+                          : null,
                       child: SizedBox(
                         height: 44,
                         child: Center(

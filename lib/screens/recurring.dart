@@ -8,6 +8,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 class RecurringScreen extends StatelessWidget {
   const RecurringScreen({super.key});
@@ -102,6 +103,7 @@ class RecurringScreen extends StatelessWidget {
                         FilledButton.tonal(
                           onPressed: () async {
                             final messenger = ScaffoldMessenger.of(context);
+                            Haptics.play(Haptic.success);
                             await store.registerRecurring(r);
                             messenger.showSnackBar(
                               SnackBar(content: Text('${r.name} anotado')),
@@ -248,6 +250,7 @@ class _RecurringFormState extends State<_RecurringForm> {
             if (_nameError != null ||
                 _amountError != null ||
                 _categoryError != null) {
+              Haptics.play(Haptic.error);
               return;
             }
             Navigator.pop(context);

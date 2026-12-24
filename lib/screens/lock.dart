@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
+import '../util/haptics.dart';
 
 /// Pide el PIN al abrir la app y al volver tras un minuto fuera.
 class LockGate extends StatefulWidget {
@@ -92,9 +93,11 @@ class _PinPadState extends State<PinPad> {
 
   void _press(String key) {
     if (_blockedUntil != null && DateTime.now().isBefore(_blockedUntil!)) {
+      Haptics.play(Haptic.error);
       setState(() => _error = 'Demasiados intentos. Espera 30 segundos.');
       return;
     }
+    Haptics.play(Haptic.tap);
     if (key == '⌫') {
       if (_pin.isNotEmpty) {
         setState(() => _pin = _pin.substring(0, _pin.length - 1));
@@ -113,6 +116,7 @@ class _PinPadState extends State<PinPad> {
       setState(() => _pin = '');
       widget.onDone(pin);
     } else {
+      Haptics.play(Haptic.error);
       _fails++;
       if (_fails % 5 == 0) {
         _blockedUntil = DateTime.now().add(const Duration(seconds: 30));

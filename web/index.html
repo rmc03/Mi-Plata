@@ -35,9 +35,10 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Mi Plata">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" href="icons/Icon-maskable-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
@@ -54,6 +55,8 @@
     // y también lo que llegue después (como las imágenes).
     window.addEventListener('flutter-first-frame', async () => {
       if (!('serviceWorker' in navigator)) return;
+      // Que el navegador no borre los datos si necesita espacio.
+      navigator.storage?.persist?.();
       await navigator.serviceWorker.register('sw.js');
       const registro = await navigator.serviceWorker.ready;
       const guardar = (urls) => registro.active.postMessage(

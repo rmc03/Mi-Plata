@@ -2,6 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/app.dart';
+import 'package:mi_plata/data/device.dart';
+import 'package:mi_plata/screens/install_guide.dart';
+import 'package:mi_plata/theme.dart';
+import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
@@ -317,5 +321,60 @@ void main() {
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
     expect(find.text('Versión 1.0.1'), findsOneWidget);
+  });
+
+  testWidgets('los avisos se ajustan y la vibración se puede quitar', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      Device.channel,
+      (call) async {
+        calls.add('${call.method} ${call.arguments}');
+        return call.method == 'allowed' ? false : null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        Device.channel,
+        null,
+      ),
+    );
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Avisos y vibración'));
+    expect(find.text('Las notificaciones están desactivadas.'), findsOneWidget);
+
+    await tap(tester, find.text('Recordarme anotar mis gastos'));
+    expect(store.settings.dailyReminder, isTrue);
+
+    await tester.scrollUntilVisible(find.text('Borrar'), 200);
+    await tap(tester, find.text('Borrar'));
+    expect(calls, contains('vibrate delete'));
+
+    await tap(tester, find.text('Vibrar'));
+    calls.clear();
+    expect(store.settings.vibration, isFalse);
+    expect(calls.where((c) => c.startsWith('vibrate')), isEmpty);
+  });
+
+  testWidgets('la guía de iPhone explica los pasos', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: store,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: const InstallGuideScreen(firstRun: true),
+        ),
+      ),
+    );
+    expect(find.text('3. Añadir a pantalla de inicio'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Seguir en el navegador'), 200);
+    await tap(tester, find.text('Seguir en el navegador'));
+    expect(store.settings.installGuideSeen, isTrue);
   });
 }
