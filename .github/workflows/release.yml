@@ -234,6 +234,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//')
+          version=${version%%+*}
           tag="v$version"
           assets="salida/MiPlata.apk salida/MiPlata-32bits.apk salida/MiPlata-Setup.exe salida/MiPlata-web.zip"
           ls -l $assets

@@ -232,9 +232,9 @@ Future<void> setUpFonts() async {
     manrope.addFont(read('assets/fonts/Manrope-$w.ttf'));
   }
   await manrope.load();
-  final lucide = FontLoader('Lucide')
-    ..addFont(read('assets/fonts/Lucide-Light.ttf'));
-  await lucide.load();
+  final appIcons = FontLoader('Iconos')
+    ..addFont(read('assets/fonts/Iconos.ttf'));
+  await appIcons.load();
 
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root != null) {
