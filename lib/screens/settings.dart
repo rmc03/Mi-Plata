@@ -82,6 +82,40 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SectionTitle('Apariencia'),
           const ThemePicker(),
+          const SectionTitle('Mostrar en el Resumen'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('Ingresos del mes'),
+                  value: settings.showIncome,
+                  onChanged: (v) =>
+                      store.updateSettings((s) => s.showIncome = v),
+                ),
+                SwitchListTile(
+                  title: const Text('Gastos del mes'),
+                  value: settings.showExpense,
+                  onChanged: (v) =>
+                      store.updateSettings((s) => s.showExpense = v),
+                ),
+                SwitchListTile(
+                  title: const Text('Por día'),
+                  subtitle: const Text('Cuánto puedes gastar cada día'),
+                  value: settings.showDaily,
+                  onChanged: (v) =>
+                      store.updateSettings((s) => s.showDaily = v),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              'Deja el dedo sobre una cifra del Resumen para ver qué es.',
+              style: TextStyle(color: context.muted, fontSize: 12.5),
+            ),
+          ),
           const SectionTitle('Privacidad'),
           AppCard(
             padding: EdgeInsets.zero,

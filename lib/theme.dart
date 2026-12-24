@@ -87,6 +87,16 @@ ThemeData buildTheme(Brightness brightness) {
     scaffoldBackgroundColor: background,
     fontFamily: 'Figtree',
     dividerTheme: DividerThemeData(color: line, space: 1, thickness: 1),
+    tooltipTheme: TooltipThemeData(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(color: ink, borderRadius: radius),
+      textStyle: TextStyle(
+        fontFamily: 'Figtree',
+        fontSize: 13,
+        color: background,
+      ),
+    ),
     iconTheme: IconThemeData(color: ink, size: 22),
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const Icon(AppIcons.chevronLeft),
