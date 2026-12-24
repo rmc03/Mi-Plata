@@ -6,7 +6,7 @@
   <title>Mi Plata — tus finanzas en Cuba, sin internet</title>
   <meta name="description" content="App para llevar tus ingresos y gastos en CUP, USD, Clásica y más. Para Android, Windows y web. Funciona sin conexión.">
   <meta name="author" content="rmc03">
-  <meta name="theme-color" content="#101317">
+  <meta name="theme-color" content="#0D130F">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Mi Plata — tus finanzas en Cuba, sin internet">
   <meta property="og:description" content="Ingresos y gastos en CUP, USD, Clásica y más. Para Android, Windows y web.">
@@ -18,8 +18,8 @@
     @font-face { font-family: Figtree; src: url(fonts/Figtree-Bold.ttf); font-weight: 600; font-display: swap; }
     @font-face { font-family: Figtree; src: url(fonts/Figtree-ExtraBold.ttf); font-weight: 700; font-display: swap; }
     :root {
-      --bg: #101317; --band: #13171c; --card: #171b20; --ink: #e8ebef; --muted: #9aa4b2;
-      --line: #2a3038; --accent: #7fb0ea; --on-accent: #0b1622;
+      --bg: #0d130f; --band: #101813; --card: #141d17; --ink: #e8efe7; --muted: #9baca0;
+      --line: #26342b; --accent: #8fcb9b; --on-accent: #07210f;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -36,7 +36,7 @@
     .lead { color: var(--muted); font-size: 18px; max-width: 32em; }
     .ico { width: 24px; height: 24px; flex: none; }
 
-    nav { position: sticky; top: 0; z-index: 2; background: rgba(16,19,23,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav { position: sticky; top: 0; z-index: 2; background: rgba(13,19,15,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
     nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; margin-right: auto; }
     .brand img { width: 32px; height: 32px; }
@@ -59,7 +59,7 @@
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .meta { color: var(--muted); font-size: 14px; margin-top: 16px; }
 
-    .phone { justify-self: center; width: min(100%, 300px); padding: 8px; border: 1px solid #39414c; border-radius: 40px; background: #07090b; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
+    .phone { justify-self: center; width: min(100%, 300px); padding: 8px; border: 1px solid #35473b; border-radius: 40px; background: #060a07; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
     .phone img { display: block; width: 100%; height: auto; border-radius: 32px; }
 
     .facts { border-block: 1px solid var(--line); background: var(--band); }
@@ -150,14 +150,14 @@
     <div class="wrap">
       <div class="text">
         <h2>Anota un gasto en segundos</h2>
-        <p>El teclado ya está en pantalla: escribes el monto, eliges la categoría y listo.</p>
+        <p>Escribes el monto con el teclado de tu teléfono, eliges la categoría y listo.</p>
         <ul>
-          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Suma y multiplica ahí mismo</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Tus movimientos, ordenados por día y fáciles de buscar</span></li>
           <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Gasto, ingreso o transferencia entre billeteras</span></li>
           <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Categorías de aquí: agro, mipyme, Nauta, transporte</span></li>
         </ul>
       </div>
-      <div class="phone"><img src="img/anotar.webp" alt="Pantalla para anotar un gasto con teclado numérico" width="393" height="874" loading="lazy"></div>
+      <div class="phone"><img src="img/movimientos.webp" alt="Movimientos del mes ordenados por día" width="393" height="874" loading="lazy"></div>
     </div>
   </section>
 
@@ -169,7 +169,7 @@
         <ul>
           <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Varias tarjetas CUP que suman tu transferencia</span></li>
           <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Totales por moneda y el valor en pesos</span></li>
-          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Modo claro u oscuro</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Cuatro colores, en claro u oscuro</span></li>
         </ul>
       </div>
       <div class="phone"><img src="img/billeteras.webp" alt="Billeteras, con dos tarjetas que suman la transferencia CUP" width="393" height="874" loading="lazy"></div>

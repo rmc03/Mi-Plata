@@ -7,6 +7,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 
 /// Qué avisa la app, a qué hora y cómo vibra.
 class RemindersScreen extends StatefulWidget {
@@ -128,12 +129,14 @@ class _RemindersScreenState extends State<RemindersScreen>
                   onChanged: (v) =>
                       store.updateSettings((s) => s.reminders = v),
                 ),
-                if (settings.reminders)
-                  hourTile(
+                Reveal(
+                  visible: settings.reminders,
+                  child: hourTile(
                     'Hora del aviso',
                     settings.reminderHour,
                     (h) => store.updateSettings((s) => s.reminderHour = h),
                   ),
+                ),
                 SwitchListTile(
                   title: const Text('Recordarme anotar mis gastos'),
                   subtitle: const Text('Una vez al día'),
@@ -143,12 +146,14 @@ class _RemindersScreenState extends State<RemindersScreen>
                     if (v && _allowed == false) _allow();
                   },
                 ),
-                if (settings.dailyReminder)
-                  hourTile(
+                Reveal(
+                  visible: settings.dailyReminder,
+                  child: hourTile(
                     'Hora del recordatorio',
                     settings.dailyHour,
                     (h) => store.updateSettings((s) => s.dailyHour = h),
                   ),
+                ),
                 ListTile(
                   leading: const Icon(AppIcons.bell),
                   title: const Text('Probar una notificación'),
@@ -184,7 +189,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                   SwitchListTile(
                     title: const Text('Vibrar'),
                     subtitle: const Text(
-                      'Más suave al teclear, más fuerte al borrar o fallar',
+                      'Más suave al tocar, más fuerte al borrar o fallar',
                     ),
                     value: settings.vibration,
                     onChanged: (v) =>

@@ -8,7 +8,6 @@ import 'package:mi_plata/data/reminders.dart';
 import 'package:mi_plata/data/storage.dart';
 import 'package:mi_plata/data/storage_io.dart';
 import 'package:mi_plata/data/store.dart';
-import 'package:mi_plata/util/calculator.dart';
 import 'package:mi_plata/util/format.dart';
 
 import 'package:mi_plata/util/author.dart';
@@ -44,20 +43,6 @@ void main() {
       expect(parseCents(''), null);
       expect(parseCents('abc'), null);
       expect(parseCents('9999999999999999999'), null);
-    });
-
-    test('calculadora', () {
-      String type(List<String> keys) => keys.fold('', pressKey);
-      expect(evaluate(type(['1', '000'])), 100000);
-      expect(evaluate(type(['3', '×', '2', '5', '0', '+', '5', '0'])), 80000);
-      expect(evaluate(type(['1', '0', '0', '−', '3', '0'])), 7000);
-      expect(evaluate(type(['1', '2', '+'])), 1200);
-      expect(type(['+']), '');
-      expect(type(['0', '0', '5']), '5');
-      expect(type(['.', '5', '5', '5']), '0.55');
-      expect(type(['1', '.', '000']), '1.00');
-      expect(type(['5', '+', '×']), '5×');
-      expect(type(['5', '⌫', '⌫']), '');
     });
   });
 

@@ -10,6 +10,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -123,23 +124,36 @@ class _ReportsScreenState extends State<ReportsScreen> {
           child: Column(
             children: [
               _line(
-                context,
                 stats.balance >= 0 ? 'Me sobró' : 'Gasté de más',
-                money(stats.balance.abs(), code),
-                stats.balance >= 0 ? context.incomeColor : context.expenseColor,
+                Amount(
+                  stats.balance.abs(),
+                  currency: code,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: stats.balance >= 0
+                        ? context.incomeColor
+                        : context.expenseColor,
+                  ),
+                ),
               ),
               if (stats.income > 0 && stats.balance > 0)
                 _line(
-                  context,
                   'Ahorré de mis ingresos',
-                  '${(stats.balance * 100 / stats.income).round()} %',
-                  null,
+                  Text(
+                    shown(
+                      context,
+                      '${(stats.balance * 100 / stats.income).round()} %',
+                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               _line(
-                context,
                 'Gasto promedio por día',
-                money((stats.expense / days).round(), code),
-                null,
+                Amount(
+                  (stats.expense / days).round(),
+                  currency: code,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
@@ -154,90 +168,93 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
         const SectionTitle('Por categoría'),
         AppCard(
-          child: Column(
-            children: [
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Gastos')),
-                  ButtonSegment(value: true, label: Text('Ingresos')),
-                ],
-                selected: {_showIncome},
-                onSelectionChanged: (s) =>
-                    setState(() => _showIncome = s.first),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                shown(context, money(total, code)),
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
+          child: Resize(
+            child: Column(
+              children: [
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Gastos')),
+                    ButtonSegment(value: true, label: Text('Ingresos')),
+                  ],
+                  selected: {_showIncome},
+                  onSelectionChanged: (s) =>
+                      setState(() => _showIncome = s.first),
                 ),
-              ),
-              const SizedBox(height: 8),
-              if (entries.isEmpty)
-                Text(
-                  'Sin datos en este período',
-                  style: TextStyle(color: context.muted),
-                ),
-              for (final e in entries)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: Row(
-                    children: [
-                      IconBubble(
-                        iconFor(store.category(e.key)?.icon),
-                        colorOf(e.key),
-                        size: 36,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    store.category(e.key)?.name ?? 'Otros',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  shown(context, number(e.value)),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: 46,
-                                  child: Text(
-                                    '${(e.value * 100 / total).round()} %',
-                                    textAlign: TextAlign.end,
-                                    style: TextStyle(
-                                      color: context.muted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 5),
-                            ProgressBar(
-                              // Relativa a la mayor, para comparar mejor.
-                              e.value / entries.first.value,
-                              context.colors.primary,
-                              height: 5,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 14),
+                Amount(
+                  total,
+                  currency: code,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-            ],
+                const SizedBox(height: 8),
+                if (entries.isEmpty)
+                  Text(
+                    'Sin datos en este período',
+                    style: TextStyle(color: context.muted),
+                  ),
+                for (final e in entries)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      children: [
+                        IconBubble(
+                          iconFor(store.category(e.key)?.icon),
+                          colorOf(e.key),
+                          size: 36,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      store.category(e.key)?.name ?? 'Otros',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Amount(
+                                    e.value,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 46,
+                                    child: Text(
+                                      '${(e.value * 100 / total).round()} %',
+                                      textAlign: TextAlign.end,
+                                      style: TextStyle(
+                                        color: context.muted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
+                              ProgressBar(
+                                // Relativa a la mayor, para comparar mejor.
+                                e.value / entries.first.value,
+                                context.colors.primary,
+                                height: 5,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         SectionTitle(_yearly ? 'Mes a mes' : 'Últimos 6 meses'),
@@ -262,20 +279,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _line(
-    BuildContext context,
-    String label,
-    String value,
-    Color? color,
-  ) => Padding(
+  Widget _line(String label, Widget value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(
       children: [
         Expanded(child: Text(label)),
-        Text(
-          shown(context, value),
-          style: TextStyle(fontWeight: FontWeight.w700, color: color),
-        ),
+        value,
       ],
     ),
   );
@@ -298,8 +307,9 @@ class _Summary extends StatelessWidget {
           Text(label, style: TextStyle(color: context.muted)),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              shown(context, money(value, currency)),
+            child: Amount(
+              value,
+              currency: currency,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,

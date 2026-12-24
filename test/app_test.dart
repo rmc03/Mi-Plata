@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,10 +75,10 @@ void main() {
     expect(find.text('5,000 CUP'), findsWidgets);
 
     await tap(tester, add);
-    for (final key in ['3', '×', '2', '5', '0']) {
-      await tap(tester, find.widgetWithText(InkWell, key));
-    }
-    expect(find.text('750 CUP'), findsOneWidget);
+    // El monto se escribe con el teclado del propio teléfono.
+    expect(tester.testTextInput.isVisible, true);
+    await tester.enterText(find.byKey(const Key('amount')), '750');
+    await tester.pumpAndSettle();
     await tap(tester, find.textContaining('Guardar'));
     expect(find.text('Elige una categoría'), findsOneWidget);
     await tap(tester, find.text('Categoría'));
@@ -98,8 +99,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tap(tester, find.text('Cambiar'));
-    await tap(tester, find.widgetWithText(InkWell, '1'));
-    await tap(tester, find.widgetWithText(InkWell, '0'));
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.pumpAndSettle();
     await tap(tester, find.text('Sale de'));
     await tap(tester, find.widgetWithText(ListTile, 'Efectivo USD'));
     await tap(tester, find.text('Llega a'));
@@ -267,8 +268,8 @@ void main() {
 
     await tap(tester, nav('Movimientos'));
     await tap(tester, find.text('Transferencia'));
-    await tap(tester, find.byKey(const Key('amount')));
-    await tap(tester, find.widgetWithText(InkWell, '0'));
+    await tester.enterText(find.byKey(const Key('amount')), '10,000');
+    await tester.pumpAndSettle();
     await tap(tester, find.textContaining('Guardar'));
 
     final edited = store.data.txs.firstWhere((t) => t.note == 'sacar efectivo');
@@ -276,7 +277,8 @@ void main() {
     expect(edited.toAmount, 1000000);
   });
 
-  testWidgets('en una ventana ancha se escribe con el teclado', (tester) async {
+  testWidgets('en una ventana ancha, Enter guarda', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     usePhone(tester, size: const Size(1280, 800));
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
@@ -284,20 +286,14 @@ void main() {
     expect(tester.getSize(find.byType(AppNavBar)).width, 560);
 
     await tap(tester, add);
-    for (final (key, char) in [
-      (LogicalKeyboardKey.digit4, '4'),
-      (LogicalKeyboardKey.digit5, '5'),
-      (LogicalKeyboardKey.digit0, '0'),
-    ]) {
-      await tester.sendKeyEvent(key, character: char);
-    }
-    await tester.pumpAndSettle();
-    expect(find.text('450 CUP'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '450');
     await tap(tester, find.text('Categoría'));
     await tap(tester, find.text('Agro'));
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.showKeyboard(find.byKey(const Key('amount')));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(store.data.txs.any((t) => t.amount == 45000), true);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('el PIN bloquea la app', (tester) async {
@@ -463,9 +459,51 @@ void main() {
     usePhone(tester);
     final store = emptyStore();
     await tester.pumpWidget(MiPlataApp(store: store));
-    await reveal(tester, find.text('Claro'));
-    await tap(tester, find.text('Claro'));
+    await reveal(tester, find.byTooltip('Claro'));
+    await tap(tester, find.byTooltip('Claro'));
     expect(store.settings.theme, 'light');
+
+    expect(store.settings.palette, 'billete');
+    await tap(tester, find.byTooltip('Azul'));
+    expect(store.settings.palette, 'azul');
+  });
+
+  testWidgets('las cifras del mes van en columna con los botones', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    double x(String text) => tester.getCenter(find.text(text)).dx;
+
+    expect(x('Ingresos'), closeTo(x('Cambiar'), 1.5));
+    expect(x('Gastos'), closeTo(x('Convertir'), 1.5));
+    expect(x('Por día'), closeTo(x('Contar'), 1.5));
+
+    // Con dos, quedan centradas entre los botones.
+    await store.updateSettings((s) => s.showDaily = false);
+    await tester.pumpAndSettle();
+    expect((x('Ingresos') + x('Gastos')) / 2, closeTo(x('Convertir'), 1.5));
+  });
+
+  testWidgets('las cifras cuentan hasta su valor nuevo', (tester) async {
+    usePhone(tester);
+    final store = emptyStore();
+    await store.saveAccount(account('a', 'Efectivo', 'CUP', initial: 100000));
+    await store.updateSettings((s) => s.onboarded = true);
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.text('1,000 CUP'), findsWidgets);
+
+    await store.saveTx(tx(TxType.income, 900000, 'a', category: 'salary'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // A medio camino no muestra ni la cifra vieja ni la nueva.
+    expect(find.text('1,000 CUP'), findsNothing);
+    expect(find.text('10,000 CUP'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('10,000 CUP'), findsWidgets);
   });
 
   testWidgets('las cifras del mes se explican y se pueden ocultar', (

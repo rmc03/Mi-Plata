@@ -2,9 +2,166 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'util/app_icons.dart';
+import 'widgets/motion.dart';
 
-/// Azul de acento del tema "Grafito".
-const brandColor = Color(0xFF7FB0EA);
+/// Los tonos de un tema en claro o en oscuro.
+class Tones {
+  const Tones({
+    required this.background,
+    required this.card,
+    required this.line,
+    required this.ink,
+    required this.muted,
+    required this.accent,
+    required this.onAccent,
+    required this.tint,
+    required this.outline,
+    required this.well,
+  });
+
+  final Color background, card, line, ink, muted, accent, onAccent;
+
+  /// Fondo de lo seleccionado, contorno fuerte y hueco.
+  final Color tint, outline, well;
+}
+
+/// Un color para toda la app, con su versión clara y oscura.
+class AppPalette {
+  const AppPalette(
+    this.id,
+    this.name, {
+    required this.dark,
+    required this.light,
+  });
+
+  final String id;
+  final String name;
+  final Tones dark;
+  final Tones light;
+
+  Tones of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+}
+
+/// Los temas que se pueden elegir. El primero es el de partida.
+const palettes = [
+  // Verde de billete, sobre papel moneda.
+  AppPalette(
+    'billete',
+    'Billete',
+    dark: Tones(
+      background: Color(0xFF0D130F),
+      card: Color(0xFF141D17),
+      line: Color(0xFF26342B),
+      ink: Color(0xFFE8EFE7),
+      muted: Color(0xFF9BACA0),
+      accent: Color(0xFF8FCB9B),
+      onAccent: Color(0xFF07210F),
+      tint: Color(0xFF213729),
+      outline: Color(0xFF4C6153),
+      well: Color(0xFF1E2A22),
+    ),
+    light: Tones(
+      background: Color(0xFFEFF3EA),
+      card: Color(0xFFFCFDF9),
+      line: Color(0xFFD6DECF),
+      ink: Color(0xFF14211A),
+      muted: Color(0xFF4F6055),
+      accent: Color(0xFF1D6B43),
+      onAccent: Color(0xFFFFFFFF),
+      tint: Color(0xFFDAEBDC),
+      outline: Color(0xFF93A598),
+      well: Color(0xFFE4EBDE),
+    ),
+  ),
+  AppPalette(
+    'azul',
+    'Azul',
+    dark: Tones(
+      background: Color(0xFF101317),
+      card: Color(0xFF171B20),
+      line: Color(0xFF2A3038),
+      ink: Color(0xFFE8EBEF),
+      muted: Color(0xFF9AA4B2),
+      accent: Color(0xFF7FB0EA),
+      onAccent: Color(0xFF0B1622),
+      tint: Color(0xFF25303D),
+      outline: Color(0xFF4A535F),
+      well: Color(0xFF222830),
+    ),
+    light: Tones(
+      background: Color(0xFFF4F6F8),
+      card: Color(0xFFFFFFFF),
+      line: Color(0xFFDDE2E9),
+      ink: Color(0xFF121820),
+      muted: Color(0xFF556070),
+      accent: Color(0xFF1D5A96),
+      onAccent: Color(0xFFFFFFFF),
+      tint: Color(0xFFE1EBF6),
+      outline: Color(0xFF9AA4B2),
+      well: Color(0xFFE9EDF2),
+    ),
+  ),
+  AppPalette(
+    'morado',
+    'Morado',
+    dark: Tones(
+      background: Color(0xFF121016),
+      card: Color(0xFF1A1721),
+      line: Color(0xFF302B3B),
+      ink: Color(0xFFEDEAF2),
+      muted: Color(0xFFA69FB4),
+      accent: Color(0xFFBBA5EC),
+      onAccent: Color(0xFF1B1030),
+      tint: Color(0xFF302843),
+      outline: Color(0xFF584F6B),
+      well: Color(0xFF26222F),
+    ),
+    light: Tones(
+      background: Color(0xFFF5F3F9),
+      card: Color(0xFFFFFFFF),
+      line: Color(0xFFE1DCEB),
+      ink: Color(0xFF1A1523),
+      muted: Color(0xFF5D556C),
+      accent: Color(0xFF5B3F9E),
+      onAccent: Color(0xFFFFFFFF),
+      tint: Color(0xFFEAE3F8),
+      outline: Color(0xFFA29AB3),
+      well: Color(0xFFEDE9F4),
+    ),
+  ),
+  AppPalette(
+    'grafito',
+    'Grafito',
+    dark: Tones(
+      background: Color(0xFF111213),
+      card: Color(0xFF191B1D),
+      line: Color(0xFF2D3033),
+      ink: Color(0xFFECEDEE),
+      muted: Color(0xFFA2A6AB),
+      accent: Color(0xFFD3D7DC),
+      onAccent: Color(0xFF15181B),
+      tint: Color(0xFF2C3035),
+      outline: Color(0xFF53585E),
+      well: Color(0xFF24272A),
+    ),
+    light: Tones(
+      background: Color(0xFFF4F4F3),
+      card: Color(0xFFFFFFFF),
+      line: Color(0xFFDFDFDD),
+      ink: Color(0xFF151617),
+      muted: Color(0xFF5A5D60),
+      accent: Color(0xFF2E3338),
+      onAccent: Color(0xFFFFFFFF),
+      tint: Color(0xFFE6E7E8),
+      outline: Color(0xFF9DA0A3),
+      well: Color(0xFFEAEAE8),
+    ),
+  ),
+];
+
+AppPalette paletteOf(String id) =>
+    palettes.firstWhere((p) => p.id == id, orElse: () => palettes.first);
 
 extension AppColors on BuildContext {
   ColorScheme get colors => Theme.of(this).colorScheme;
@@ -35,35 +192,32 @@ SystemUiOverlayStyle systemBars(ThemeData theme) {
   );
 }
 
-ThemeData buildTheme(Brightness brightness) {
-  final dark = brightness == Brightness.dark;
-  Color pick(int darkValue, int lightValue) =>
-      Color(dark ? darkValue : lightValue);
-
-  final background = pick(0xFF101317, 0xFFF4F6F8);
-  final card = pick(0xFF171B20, 0xFFFFFFFF);
-  final line = pick(0xFF2A3038, 0xFFDDE2E9);
-  final ink = pick(0xFFE8EBEF, 0xFF121820);
-  final muted = pick(0xFF9AA4B2, 0xFF556070);
-  final accent = pick(0xFF7FB0EA, 0xFF1D5A96);
-  final onAccent = pick(0xFF0B1622, 0xFFFFFFFF);
+ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
+  final tones = (palette ?? palettes.first).of(brightness);
+  final background = tones.background;
+  final card = tones.card;
+  final line = tones.line;
+  final ink = tones.ink;
+  final muted = tones.muted;
+  final accent = tones.accent;
+  final onAccent = tones.onAccent;
 
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
       .copyWith(
         primary: accent,
         onPrimary: onAccent,
-        secondaryContainer: pick(0xFF25303D, 0xFFE1EBF6),
+        secondaryContainer: tones.tint,
         onSecondaryContainer: ink,
         surface: background,
         onSurface: ink,
         onSurfaceVariant: muted,
-        outline: pick(0xFF4A535F, 0xFF9AA4B2),
+        outline: tones.outline,
         outlineVariant: line,
         surfaceContainerLowest: card,
         surfaceContainerLow: card,
         surfaceContainer: card,
         surfaceContainerHigh: card,
-        surfaceContainerHighest: pick(0xFF222830, 0xFFE9EDF2),
+        surfaceContainerHighest: tones.well,
         surfaceTint: Colors.transparent,
       );
 
@@ -86,6 +240,12 @@ ThemeData buildTheme(Brightness brightness) {
     colorScheme: scheme,
     scaffoldBackgroundColor: background,
     fontFamily: 'Figtree',
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: const SlideFadeTransitions(),
+      },
+    ),
     dividerTheme: DividerThemeData(color: line, space: 1, thickness: 1),
     tooltipTheme: TooltipThemeData(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

@@ -155,7 +155,7 @@ object Reminders {
         }
         builder
             .setSmallIcon(R.drawable.ic_aviso)
-            .setColor(0xFF4C86C6.toInt())
+            .setColor(0xFF2E7D4F.toInt())
             .setContentTitle(item.getString("title"))
             .setContentText(item.getString("body"))
             .setStyle(Notification.BigTextStyle().bigText(item.getString("body")))

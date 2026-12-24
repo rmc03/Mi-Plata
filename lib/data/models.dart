@@ -442,6 +442,7 @@ class Settings {
   Settings({
     this.name = '',
     this.theme = 'dark',
+    this.palette = 'billete',
     this.pinHash,
     this.pinSalt,
     this.hideBalances = false,
@@ -462,6 +463,7 @@ class Settings {
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
     name: j['name'] as String? ?? '',
     theme: j['theme'] as String? ?? 'dark',
+    palette: j['palette'] as String? ?? 'billete',
     pinHash: j['pinHash'] as String?,
     pinSalt: j['pinSalt'] as String?,
     hideBalances: j['hideBalances'] as bool? ?? false,
@@ -481,6 +483,9 @@ class Settings {
 
   String name;
   String theme;
+
+  /// El color de la app.
+  String palette;
   String? pinHash;
   String? pinSalt;
   bool hideBalances;
@@ -511,6 +516,7 @@ class Settings {
   Map<String, dynamic> toJson() => {
     'name': name,
     'theme': theme,
+    'palette': palette,
     'pinHash': ?pinHash,
     'pinSalt': ?pinSalt,
     'hideBalances': hideBalances,

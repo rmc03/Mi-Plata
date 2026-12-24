@@ -1,16 +1,15 @@
-import 'package:flutter/rendering.dart' show ScrollDirection;
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
 import '../theme.dart';
-import '../util/calculator.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
-import '../widgets/keypad.dart';
+import '../widgets/motion.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
 
@@ -101,9 +100,11 @@ class TxFormScreen extends StatefulWidget {
 class _TxFormScreenState extends State<TxFormScreen> {
   late final Store _store = context.read<Store>();
   late TxType _type = widget.tx?.type ?? widget.initialType;
-  late var _expression = widget.tx == null
-      ? ''
-      : number(widget.tx!.amount).replaceAll(',', '');
+  late final _amount = TextEditingController(
+    text: widget.tx == null
+        ? ''
+        : number(widget.tx!.amount).replaceAll(',', ''),
+  );
   late String? _accountId = widget.tx?.accountId ?? _defaultAccount();
   late String? _toId = widget.tx?.toAccountId;
   late String? _categoryId = widget.tx?.categoryId;
@@ -123,10 +124,6 @@ class _TxFormScreenState extends State<TxFormScreen> {
         ? ''
         : rateText(widget.tx!.rate!).replaceAll(',', ''),
   );
-  final _noteFocus = FocusNode();
-  final _receivedFocus = FocusNode();
-  final _rateFocus = FocusNode();
-  late var _keypad = widget.tx == null;
   var _rateEdited = false;
   var _triedToSave = false;
 
@@ -141,27 +138,18 @@ class _TxFormScreenState extends State<TxFormScreen> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    for (final f in [_noteFocus, _receivedFocus, _rateFocus]) {
-      f.addListener(() {
-        if (f.hasFocus) setState(() => _keypad = false);
-      });
-    }
-  }
-
-  @override
   void dispose() {
     _note.dispose();
     _received.dispose();
     _rate.dispose();
-    _noteFocus.dispose();
-    _receivedFocus.dispose();
-    _rateFocus.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
   bool get _isTransfer => _type == TxType.transfer;
+
+  /// El monto escrito, en centavos.
+  int get _cents => parseCents(_amount.text) ?? 0;
 
   Account? get _from => _store.account(_accountId);
   Account? get _to => _store.account(_toId);
@@ -173,7 +161,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
   int? get _suggested {
     final from = _from, to = _to;
     if (from == null || to == null) return null;
-    final amount = evaluate(_expression);
+    final amount = _cents;
     return _store.convert(amount, from.currency, to.currency);
   }
 
@@ -184,8 +172,10 @@ class _TxFormScreenState extends State<TxFormScreen> {
   bool get _rateFromExchange => _isExchange && _to!.currency == 'CUP';
 
   String? get _problem {
-    if (evaluate(_expression) <= 0) return 'Escribe el monto';
-    if (evaluate(_expression) > maxCents) return 'El monto es demasiado grande';
+    if ((parseNumber(_amount.text) ?? 0) * 100 > maxCents) {
+      return 'El monto es demasiado grande';
+    }
+    if (_cents <= 0) return 'Escribe el monto';
     if (_from == null) return 'Elige una billetera';
     if (_isTransfer) {
       if (_to == null) return 'Elige la billetera de destino';
@@ -219,11 +209,11 @@ class _TxFormScreenState extends State<TxFormScreen> {
       return;
     }
     var rate = _effectiveRate;
-    if (_rateFromExchange) rate = _toAmount! / evaluate(_expression);
+    if (_rateFromExchange) rate = _toAmount! / _cents;
     final tx = Tx(
       id: widget.tx?.id ?? newId(),
       type: _type,
-      amount: evaluate(_expression),
+      amount: _cents,
       accountId: _from!.id,
       currency: _from!.currency,
       date: _date,
@@ -258,45 +248,6 @@ class _TxFormScreenState extends State<TxFormScreen> {
       time.second,
     );
   });
-
-  void _openKeypad() {
-    FocusScope.of(context).unfocus();
-    setState(() => _keypad = true);
-  }
-
-  /// Permite escribir el monto con un teclado físico (Windows y web).
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is KeyUpEvent ||
-        _noteFocus.hasFocus ||
-        _receivedFocus.hasFocus ||
-        _rateFocus.hasFocus) {
-      return KeyEventResult.ignored;
-    }
-    final key = event.logicalKey;
-    final char = event.character;
-    final String pressed;
-    if (char != null && RegExp(r'^[\d.]$').hasMatch(char)) {
-      pressed = char;
-    } else if (char == ',') {
-      pressed = '.';
-    } else if (char == '+') {
-      pressed = '+';
-    } else if (char == '-') {
-      pressed = '−';
-    } else if (char == '*') {
-      pressed = '×';
-    } else if (key == LogicalKeyboardKey.backspace) {
-      pressed = '⌫';
-    } else if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter) {
-      _save();
-      return KeyEventResult.handled;
-    } else {
-      return KeyEventResult.ignored;
-    }
-    setState(() => _expression = pressKey(_expression, pressed));
-    return KeyEventResult.handled;
-  }
 
   /// Categorías ordenadas por las que más se usan.
   List<Category> get _categories {
@@ -426,7 +377,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
     context.watch<Store>();
     final from = _from;
     final currency = from?.currency ?? 'CUP';
-    final amount = evaluate(_expression);
+    final amount = _cents;
     final accounts = [
       ..._store.accounts,
       // Una billetera archivada debe seguir visible al editar.
@@ -467,13 +418,11 @@ class _TxFormScreenState extends State<TxFormScreen> {
     /// Campo de texto sin caja, alineado con los demás valores.
     Widget inline({
       required TextEditingController controller,
-      required FocusNode focus,
       required String hint,
       String? suffix,
       bool numeric = false,
     }) => TextField(
       controller: controller,
-      focusNode: focus,
       textAlign: TextAlign.end,
       style: const TextStyle(fontWeight: FontWeight.w600),
       keyboardType: numeric
@@ -519,7 +468,6 @@ class _TxFormScreenState extends State<TxFormScreen> {
             'Monto que llega',
             child: inline(
               controller: _received,
-              focus: _receivedFocus,
               hint: _suggested == null ? 'Escribir' : number(_suggested!),
               suffix: _to!.currency,
               numeric: true,
@@ -536,14 +484,13 @@ class _TxFormScreenState extends State<TxFormScreen> {
       FieldRow('Fecha', onTap: _pickDate, child: value(dateText)),
       FieldRow(
         'Nota',
-        child: inline(controller: _note, focus: _noteFocus, hint: 'Opcional'),
+        child: inline(controller: _note, hint: 'Opcional'),
       ),
       if (currency != 'CUP' && !_rateFromExchange)
         FieldRow(
           'Tasa de ese día',
           child: inline(
             controller: _rate,
-            focus: _rateFocus,
             hint: _effectiveRate == null
                 ? 'Sin tasa'
                 : rateText(_effectiveRate!),
@@ -552,6 +499,13 @@ class _TxFormScreenState extends State<TxFormScreen> {
           ),
         ),
     ];
+
+    // En una computadora, Enter guarda; en el teléfono solo cierra el teclado.
+    final desktop = const {
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+    }.contains(defaultTargetPlatform);
 
     return Scaffold(
       appBar: AppBar(
@@ -568,164 +522,171 @@ class _TxFormScreenState extends State<TxFormScreen> {
             ),
         ],
       ),
-      body: Focus(
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: NotificationListener<UserScrollNotification>(
-                  // Al desplazar el formulario se esconde el teclado numérico.
-                  onNotification: (n) {
-                    if (_keypad &&
-                        n.metrics.axis == Axis.vertical &&
-                        n.direction == ScrollDirection.reverse) {
-                      setState(() => _keypad = false);
-                    }
-                    return false;
-                  },
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    children: [
-                      SegmentedButton<TxType>(
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(
-                            value: TxType.expense,
-                            label: Text('Gasto'),
-                          ),
-                          ButtonSegment(
-                            value: TxType.income,
-                            label: Text('Ingreso'),
-                          ),
-                          ButtonSegment(
-                            value: TxType.transfer,
-                            label: Text('Transferir'),
-                          ),
-                        ],
-                        selected: {_type},
-                        onSelectionChanged: (s) {
-                          Haptics.play(Haptic.select);
-                          setState(() {
-                            _type = s.first;
-                            _categoryId = null;
-                          });
-                        },
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  SegmentedButton<TxType>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: TxType.expense,
+                        label: Text('Gasto'),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 14, 0, 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: InkWell(
-                                onTap: _openKeypad,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _keypad
-                                          ? 'Monto'
-                                          : 'Monto · toca para escribir',
-                                      style: TextStyle(
-                                        color: context.muted,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        money(amount, currency),
-                                        key: const Key('amount'),
-                                        style: const TextStyle(
-                                          fontSize: 40,
-                                          height: 1.2,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                    if (hasOperation(_expression))
-                                      Text(
-                                        _expression,
-                                        style: TextStyle(color: context.muted),
-                                      ),
-                                  ],
-                                ),
+                      ButtonSegment(
+                        value: TxType.income,
+                        label: Text('Ingreso'),
+                      ),
+                      ButtonSegment(
+                        value: TxType.transfer,
+                        label: Text('Transferir'),
+                      ),
+                    ],
+                    selected: {_type},
+                    onSelectionChanged: (s) {
+                      Haptics.play(Haptic.select);
+                      setState(() {
+                        _type = s.first;
+                        _categoryId = null;
+                      });
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 14, 4, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Monto',
+                          style: TextStyle(color: context.muted, fontSize: 13),
+                        ),
+                        TextField(
+                          key: const Key('amount'),
+                          controller: _amount,
+                          autofocus: widget.tx == null,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textInputAction: TextInputAction.done,
+                          inputFormatters: [amountInput],
+                          onChanged: (_) => setState(() {}),
+                          onSubmitted: (_) {
+                            if (desktop && _problem == null) _save();
+                          },
+                          style: const TextStyle(
+                            fontSize: 40,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '0',
+                            hintStyle: TextStyle(color: context.muted),
+                            suffixText: currency,
+                            suffixStyle: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: context.muted,
+                            ),
+                            filled: false,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.only(bottom: 4),
+                            border: UnderlineInputBorder(
+                              borderSide: BorderSide(color: context.line),
+                            ),
+                            enabledBorder: UnderlineInputBorder(
+                              borderSide: BorderSide(color: context.line),
+                            ),
+                            focusedBorder: UnderlineInputBorder(
+                              borderSide: BorderSide(
+                                color: context.colors.primary,
+                                width: 2,
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      AppCard(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            for (final (i, row) in rows.indexed) ...[
-                              if (i > 0)
-                                const Divider(indent: 16, endIndent: 16),
-                              row,
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (_isTransfer && _to != null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                          child: Text(
-                            _exchangeHelp(amount) ?? '',
-                            style: TextStyle(
-                              color: context.muted,
-                              fontSize: 12.5,
+                        // Con muchas cifras, se ve separado en miles.
+                        Reveal(
+                          visible: amount >= 100000,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              money(amount, currency),
+                              style: TextStyle(
+                                color: context.muted,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              if (_keypad && MediaQuery.viewInsetsOf(context).bottom == 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
-                  child: Keypad(
-                    onKey: (k) =>
-                        setState(() => _expression = pressKey(_expression, k)),
-                    onClear: () => setState(() => _expression = ''),
-                  ),
-                ),
-              // El aviso va encima del botón para no taparlo.
-              if (_triedToSave && _problem != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _problem!,
-                      style: TextStyle(
-                        color: context.expenseColor,
-                        fontWeight: FontWeight.w700,
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Resize(
+                      child: Column(
+                        children: [
+                          for (final (i, row) in rows.indexed) ...[
+                            if (i > 0) const Divider(indent: 16, endIndent: 16),
+                            row,
+                          ],
+                        ],
                       ),
                     ),
                   ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _save,
-                    child: Text(switch (_type) {
-                      TxType.expense => 'Guardar gasto',
-                      TxType.income => 'Guardar ingreso',
-                      _ => 'Guardar transferencia',
-                    }),
+                  Reveal(
+                    visible: _isTransfer && _to != null,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                      child: Text(
+                        _isTransfer && _to != null
+                            ? _exchangeHelp(amount) ?? ''
+                            : '',
+                        style: TextStyle(color: context.muted, fontSize: 12.5),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // El aviso va encima del botón para no taparlo.
+            Reveal(
+              visible: _triedToSave && _problem != null,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _triedToSave ? _problem ?? '' : '',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: context.expenseColor,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _save,
+                  child: Text(switch (_type) {
+                    TxType.expense => 'Guardar gasto',
+                    TxType.income => 'Guardar ingreso',
+                    _ => 'Guardar transferencia',
+                  }),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

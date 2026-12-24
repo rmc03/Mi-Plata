@@ -8,6 +8,7 @@ import '../util/app_icons.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import 'accounts.dart';
 import 'backup.dart';
 import 'budgets.dart';
@@ -18,6 +19,9 @@ import 'tx_form.dart';
 
 void push(BuildContext context, Widget screen) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+
+/// Separación entre los botones y entre las cifras que van sobre ellos.
+const _gap = 8.0;
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSeeAll});
@@ -66,10 +70,15 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 8),
         const _Balance(),
         const _MonthFlow(),
-        ..._alerts(context, store),
+        Resize(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _alerts(context, store),
+          ),
+        ),
         const SizedBox(height: 10),
         Row(
-          spacing: 8,
+          spacing: _gap,
           children: [
             _Action(
               AppIcons.arrowLeftRight,
@@ -258,8 +267,9 @@ class _Balance extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              shown(context, money(total, currency)),
+            child: Amount(
+              total,
+              currency: currency,
               style: const TextStyle(
                 fontSize: 38,
                 height: 1.25,
@@ -285,45 +295,54 @@ class _Balance extends StatelessWidget {
                 ],
               ),
             ),
-          if (parts.length > 1 && !store.settings.hideBalances) ...[
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox(
-                height: 8,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 2,
+          Reveal(
+            visible: parts.length > 1 && !store.settings.hideBalances,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 8,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 2,
+                      children: [
+                        for (final (i, e) in parts.indexed)
+                          Expanded(
+                            flex: (e.value * 1000 / sum).round().clamp(1, 1000),
+                            child: ColoredBox(color: shade(i)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 4,
                   children: [
                     for (final (i, e) in parts.indexed)
-                      Expanded(
-                        flex: (e.value * 1000 / sum).round().clamp(1, 1000),
-                        child: ColoredBox(color: shade(i)),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(width: 10, height: 10, color: shade(i)),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${e.key} ${(e.value * 100 / sum).round()} %',
+                            style: TextStyle(
+                              color: context.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                for (final (i, e) in parts.indexed)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(width: 10, height: 10, color: shade(i)),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${e.key} ${(e.value * 100 / sum).round()} %',
-                        style: TextStyle(color: context.muted, fontSize: 12),
-                      ),
-                    ],
-                  ),
               ],
             ),
-          ],
+          ),
           if (missing.isNotEmpty)
             TextButton.icon(
               style: TextButton.styleFrom(
@@ -355,52 +374,54 @@ class _MonthFlow extends StatelessWidget {
         ? 'el día que falta'
         : 'los ${daily.days} días que faltan';
 
-    Widget cell(String label, String value, Color color, String help) =>
-        Expanded(
-          child: Tooltip(
-            message: help,
-            triggerMode: TooltipTriggerMode.longPress,
-            showDuration: const Duration(seconds: 4),
-            enableFeedback: settings.vibration,
-            preferBelow: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(color: context.muted, fontSize: 12),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      shown(context, value),
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+    Widget cell(
+      String label,
+      int value,
+      String sign,
+      Color color,
+      String help,
+    ) => Tooltip(
+      message: help,
+      triggerMode: TooltipTriggerMode.longPress,
+      showDuration: const Duration(seconds: 4),
+      enableFeedback: settings.vibration,
+      preferBelow: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        child: Column(
+          children: [
+            Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Amount(
+                value,
+                sign: sign,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-        );
+          ],
+        ),
+      ),
+    );
 
     final cells = [
       if (settings.showIncome)
         cell(
           'Ingresos',
-          '+${number(month.income)}',
+          month.income,
+          '+',
           context.incomeColor,
           'Lo que te ha entrado este mes, en CUP.',
         ),
       if (settings.showExpense)
         cell(
           'Gastos',
-          '−${number(month.expense)}',
+          month.expense,
+          '−',
           context.expenseColor,
           'Lo que has gastado este mes, en CUP.',
         ),
@@ -408,19 +429,33 @@ class _MonthFlow extends StatelessWidget {
         cell(
           'Por día',
           // Sin céntimos: es una orientación, no dinero exacto.
-          number(daily.perDay ~/ 100 * 100),
+          daily.perDay ~/ 100 * 100,
+          '',
           context.colors.primary,
           'Lo que puedes gastar cada día: tus pesos entre $left '
               '${daily.payday ? 'para el cobro' : 'del mes'}.',
         ),
     ];
-    if (cells.isEmpty) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(spacing: 8, children: cells),
+    return Reveal(
+      visible: cells.isNotEmpty,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          // Cada cifra mide lo mismo que un botón de abajo, así que las tres
+          // quedan en columna con ellos y, si falta una, se centran.
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: _gap,
+              children: [
+                for (final cell in cells)
+                  SizedBox(width: (box.maxWidth - 2 * _gap) / 3, child: cell),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -535,13 +570,9 @@ class _AccountRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              shown(
-                context,
-                cup == null
-                    ? money(balance, account.currency)
-                    : money(cup, 'CUP'),
-              ),
+            Amount(
+              cup ?? balance,
+              currency: cup == null ? account.currency : 'CUP',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: balance < 0 ? context.expenseColor : null,

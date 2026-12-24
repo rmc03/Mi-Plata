@@ -9,11 +9,12 @@ Funciona sin internet y los datos se quedan en el teléfono.
   pongas. Cada movimiento guarda la tasa de su día.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
-  comisiones. Teclado con suma, resta y multiplicación.
+  comisiones.
 - **Informes:** por mes o año, por categoría y evolución de ingresos y gastos.
 - **Planificación:** presupuestos, metas de ahorro, deudas y pagos fijos.
 - **Herramientas:** convertidor y contador de billetes.
-- **Tema:** claro, oscuro o automático, desde la bienvenida o en Ajustes.
+- **Temas:** Billete (verde), Azul, Morado o Grafito, en claro, oscuro o
+  automático, desde la bienvenida o en Ajustes.
 - **Resumen a tu gusto:** eliges qué cifras del mes se ven; cada una se explica al
   dejar el dedo encima.
 - **Avisos:** pagos fijos, deudas, metas, respaldo del mes y, si quieres, un
@@ -83,7 +84,7 @@ flutter run
 | `lib/data` | Modelos, almacenamiento y lógica de cálculo |
 | `lib/screens` | Pantallas |
 | `lib/widgets` | Componentes y gráficos |
-| `lib/util` | Formato de números y fechas, calculadora |
+| `lib/util` | Formato de números y fechas |
 | `test` | Pruebas de la lógica y de la interfaz |
 
 La tipografía es Figtree (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de

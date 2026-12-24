@@ -25,11 +25,12 @@ class MiPlataApp extends StatelessWidget {
     child: Consumer<Store>(
       builder: (context, store, _) {
         Haptics.enabled = store.settings.vibration;
+        final palette = paletteOf(store.settings.palette);
         return MaterialApp(
           title: 'Mi Plata',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
+          theme: buildTheme(Brightness.light, palette),
+          darkTheme: buildTheme(Brightness.dark, palette),
           themeMode: switch (store.settings.theme) {
             'light' => ThemeMode.light,
             'dark' => ThemeMode.dark,
@@ -46,11 +47,16 @@ class MiPlataApp extends StatelessWidget {
             value: systemBars(Theme.of(context)),
             child: _Frame(child: LockGate(child: child!)),
           ),
-          home: Device.isIosBrowser && !store.settings.installGuideSeen
-              ? const InstallGuideScreen(firstRun: true)
-              : store.settings.onboarded
-              ? const Shell()
-              : const OnboardingScreen(),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: Device.isIosBrowser && !store.settings.installGuideSeen
+                ? const InstallGuideScreen(firstRun: true)
+                : store.settings.onboarded
+                ? const Shell()
+                : const OnboardingScreen(),
+          ),
         );
       },
     ),

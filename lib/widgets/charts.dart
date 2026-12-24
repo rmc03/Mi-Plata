@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../util/format.dart';
+import 'motion.dart';
 
 class BarGroup {
   const BarGroup(this.label, this.income, this.expense);
@@ -37,12 +38,22 @@ class _BarsChartState extends State<BarsChart> {
     final g = groups[selected];
 
     Widget bar(int value, Color color) => Flexible(
-      child: Container(
-        width: 12,
-        height: top == 0 ? 2 : max(2.0, 110.0 * value / top),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+      // Las barras crecen desde la base.
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey(ScreenEntry.of(context)),
+        tween: Tween(
+          begin: 2,
+          end: top == 0 ? 2 : max(2.0, 110.0 * value / top),
+        ),
+        duration: motionOf(context, motionSlow),
+        curve: Curves.easeOutCubic,
+        builder: (context, height, _) => Container(
+          width: 12,
+          height: height,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+          ),
         ),
       ),
     );

@@ -89,8 +89,9 @@ class _DebtList extends StatelessWidget {
                     style: TextStyle(color: context.muted),
                   ),
                   for (final e in totals.entries)
-                    Text(
-                      shown(context, money(e.value, e.key)),
+                    Amount(
+                      e.value,
+                      currency: e.key,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
@@ -146,8 +147,9 @@ class _DebtList extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Text(
-                        shown(context, money(d.pending, d.currency)),
+                      Amount(
+                        d.pending,
+                        currency: d.currency,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ],

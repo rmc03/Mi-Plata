@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/store.dart';
+import '../widgets/motion.dart';
 import 'home.dart';
 import 'more.dart';
 import 'movements.dart';
@@ -29,7 +30,7 @@ class _ShellState extends State<Shell> {
     child: Scaffold(
       body: SafeArea(
         bottom: false,
-        child: IndexedStack(
+        child: TabStack(
           index: _tab,
           children: [
             HomeScreen(onSeeAll: () => setState(() => _tab = 1)),

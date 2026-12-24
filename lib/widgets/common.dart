@@ -6,6 +6,7 @@ import '../data/seed.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
+import 'motion.dart';
 import '../util/icons.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
@@ -150,13 +151,53 @@ class ProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(height),
-    child: LinearProgressIndicator(
-      value: value.clamp(0, 1),
-      minHeight: height,
-      color: color,
-      backgroundColor: color.withValues(alpha: 0.16),
+    child: TweenAnimationBuilder<double>(
+      key: ValueKey(ScreenEntry.of(context)),
+      tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+      duration: motionOf(context, motionSlow),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) => LinearProgressIndicator(
+        value: value,
+        minHeight: height,
+        color: color,
+        backgroundColor: color.withValues(alpha: 0.16),
+      ),
     ),
   );
+}
+
+/// Un importe que cuenta hasta su valor, o puntos si está oculto.
+class Amount extends StatelessWidget {
+  const Amount(
+    this.cents, {
+    super.key,
+    this.currency,
+    this.sign = '',
+    this.style,
+    this.textAlign,
+  });
+
+  final int cents;
+
+  /// Sin moneda se escribe solo el número.
+  final String? currency;
+  final String sign;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    String text(int v) =>
+        '$sign${currency == null ? number(v) : money(v, currency!)}';
+    if (context.read<Store>().settings.hideBalances) {
+      return Text(shown(context, ''), style: style, textAlign: textAlign);
+    }
+    return CountUp(
+      cents,
+      builder: (context, v) =>
+          Text(text(v), style: style, textAlign: textAlign),
+    );
+  }
 }
 
 /// Barra "‹ Diciembre 2026 ›".
@@ -751,8 +792,9 @@ class TransferHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            shown(context, money(total, currency)),
+          Amount(
+            total,
+            currency: currency,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: total < 0 ? context.expenseColor : null,
@@ -766,20 +808,138 @@ class TransferHeader extends StatelessWidget {
 
 /// Automático, claro u oscuro.
 class ThemePicker extends StatelessWidget {
-  const ThemePicker({super.key});
+  const ThemePicker({super.key, this.compact = false});
+
+  /// En una sola fila, para la bienvenida.
+  final bool compact;
+
+  static const _modes = [
+    ('system', 'Automático', AppIcons.sunMoon),
+    ('light', 'Claro', AppIcons.sun),
+    ('dark', 'Oscuro', AppIcons.moon),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    return SegmentedButton<String>(
-      showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: 'system', label: Text('Automático')),
-        ButtonSegment(value: 'light', label: Text('Claro')),
-        ButtonSegment(value: 'dark', label: Text('Oscuro')),
-      ],
-      selected: {store.settings.theme},
-      onSelectionChanged: (s) => store.updateSettings((v) => v.theme = s.first),
+    final brightness = Theme.of(context).brightness;
+    final chosen = paletteOf(store.settings.palette);
+    void mode(String id) => store.updateSettings((s) => s.theme = id);
+
+    Widget dot(AppPalette palette) {
+      final selected = palette.id == chosen.id;
+      final color = palette.of(brightness).accent;
+      return Tooltip(
+        message: palette.name,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: InkResponse(
+            radius: 24,
+            onTap: () {
+              Haptics.play(Haptic.select);
+              store.updateSettings((s) => s.palette = palette.id);
+            },
+            child: AnimatedContainer(
+              duration: motionOf(context),
+              width: compact ? 34 : 42,
+              height: compact ? 34 : 42,
+              padding: EdgeInsets.all(selected ? 4 : 7),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  width: 2,
+                  color: selected ? color : Colors.transparent,
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (compact) {
+      // Una sola fila: colores a un lado, claro u oscuro al otro.
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            for (final p in palettes) dot(p),
+            Container(
+              width: 1,
+              height: 22,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              color: context.line,
+            ),
+            for (final (id, label, icon) in _modes)
+              IconButton(
+                tooltip: label,
+                visualDensity: VisualDensity.compact,
+                isSelected: store.settings.theme == id,
+                style: IconButton.styleFrom(
+                  backgroundColor: store.settings.theme == id
+                      ? context.colors.secondaryContainer
+                      : null,
+                ),
+                onPressed: () => mode(id),
+                icon: Icon(
+                  icon,
+                  size: 19,
+                  color: store.settings.theme == id
+                      ? context.colors.primary
+                      : context.muted,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          Row(
+            children: [
+              for (final p in palettes)
+                Expanded(
+                  child: Column(
+                    spacing: 2,
+                    children: [
+                      dot(p),
+                      Text(
+                        p.name,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: p.id == chosen.id
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: p.id == chosen.id ? null : context.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              for (final (id, label, _) in _modes)
+                ButtonSegment(value: id, label: Text(label)),
+            ],
+            selected: {store.settings.theme},
+            onSelectionChanged: (s) => mode(s.first),
+          ),
+        ],
+      ),
     );
   }
 }

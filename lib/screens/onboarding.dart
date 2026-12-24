@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import 'backup.dart';
 import '../util/app_icons.dart';
 
@@ -43,6 +44,8 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   var _step = 0;
+  var _back = false;
+  final _removed = <_Entry>[];
   final _name = TextEditingController();
   final _rates = <String, TextEditingController>{};
   final _wallets = [
@@ -62,10 +65,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     for (final c in _rates.values) {
       c.dispose();
     }
-    for (final w in _wallets) {
-      for (final e in w.entries) {
-        e.dispose();
-      }
+    for (final e in [..._removed, for (final w in _wallets) ...w.entries]) {
+      e.dispose();
     }
     super.dispose();
   }
@@ -136,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           title: Text(text),
         ),
       const SizedBox(height: 20),
-      const ThemePicker(),
+      const ThemePicker(compact: true),
       const SizedBox(height: 12),
       TextButton(
         onPressed: () => importBackup(context),
@@ -177,11 +178,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   title: Text(w.name),
                   secondary: Icon(accountIcon(w.kind), color: Color(w.color)),
                 ),
-                if (w.on)
-                  Padding(
+                Reveal(
+                  visible: w.on,
+                  child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: _fields(w),
+                    child: Resize(child: _fields(w)),
                   ),
+                ),
               ],
             ),
           ),
@@ -210,13 +213,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       : IconButton(
                           tooltip: 'Quitar tarjeta',
                           icon: const Icon(AppIcons.x, size: 18),
-                          onPressed: () {
-                            setState(() => w.entries.remove(e));
-                            // Cuando el campo ya no está en pantalla.
-                            WidgetsBinding.instance.addPostFrameCallback(
-                              (_) => e.dispose(),
-                            );
-                          },
+                          onPressed: () => setState(() {
+                            w.entries.remove(e);
+                            _removed.add(e);
+                          }),
                         ),
                 ),
               ),
@@ -281,21 +281,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ],
   );
 
+  void _go(int step) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _back = step < _step;
+      _step = step;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: _step == 0,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) setState(() => _step--);
+      if (!didPop) _go(_step - 1);
     },
     child: Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                key: ValueKey(_step),
-                padding: const EdgeInsets.all(20),
-                child: [_welcome, _walletStep, _rateStep][_step](),
+              child: AnimatedSwitcher(
+                duration: motionOf(context, const Duration(milliseconds: 280)),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  final entering = child.key == ValueKey(_step);
+                  final side = entering == _back ? -0.2 : 0.2;
+                  return SlideTransition(
+                    position: animation.drive(
+                      Tween(begin: Offset(side, 0), end: Offset.zero),
+                    ),
+                    child: FadeTransition(opacity: animation, child: child),
+                  );
+                },
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previous, ?current],
+                ),
+                child: SingleChildScrollView(
+                  key: ValueKey(_step),
+                  padding: const EdgeInsets.all(20),
+                  child: [_welcome, _walletStep, _rateStep][_step](),
+                ),
               ),
             ),
             Padding(
@@ -304,14 +331,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   if (_step > 0)
                     TextButton(
-                      onPressed: () => setState(() => _step--),
+                      onPressed: () => _go(_step - 1),
                       child: const Text('Atrás'),
                     ),
                   const Spacer(),
                   FilledButton(
                     onPressed: _step == 1 && _chosen.isEmpty
                         ? null
-                        : () => _step < 2 ? setState(() => _step++) : _finish(),
+                        : () => _step < 2 ? _go(_step + 1) : _finish(),
                     child: Text(['Comenzar', 'Continuar', 'Listo'][_step]),
                   ),
                 ],

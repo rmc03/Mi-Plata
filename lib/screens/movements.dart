@@ -253,21 +253,23 @@ class _Totals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget cell(String label, String value, [Color? color]) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              shown(context, value),
-              style: TextStyle(fontWeight: FontWeight.w700, color: color),
-            ),
+    Widget cell(String label, int value, {String sign = '', Color? color}) =>
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Amount(
+                  value,
+                  sign: sign,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
 
     final net = stats.balance;
     return Padding(
@@ -275,12 +277,13 @@ class _Totals extends StatelessWidget {
       child: Row(
         spacing: 8,
         children: [
-          cell('Ingresos', '+${number(stats.income)}', context.incomeColor),
-          cell('Gastos', '−${number(stats.expense)}'),
+          cell('Ingresos', stats.income, sign: '+', color: context.incomeColor),
+          cell('Gastos', stats.expense, sign: '−'),
           cell(
             'Neto',
-            '${net < 0 ? '−' : '+'}${number(net.abs())}',
-            net < 0 ? context.expenseColor : context.incomeColor,
+            net.abs(),
+            sign: net < 0 ? '−' : '+',
+            color: net < 0 ? context.expenseColor : context.incomeColor,
           ),
         ],
       ),

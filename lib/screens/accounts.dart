@@ -80,8 +80,9 @@ class AccountsScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(child: Text(Currency.of(e.key).name)),
-                          Text(
-                            shown(context, money(e.value, e.key)),
+                          Amount(
+                            e.value,
+                            currency: e.key,
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -124,8 +125,9 @@ class _AccountLine extends StatelessWidget {
             ],
           ),
         ),
-        Text(
-          shown(context, money(balance, account.currency)),
+        Amount(
+          balance,
+          currency: account.currency,
           style: TextStyle(
             fontWeight: FontWeight.w700,
             color: balance < 0 ? context.expenseColor : null,
@@ -187,8 +189,9 @@ class AccountScreen extends StatelessWidget {
                 children: [
                   Text('Dinero', style: TextStyle(color: context.muted)),
                   FittedBox(
-                    child: Text(
-                      shown(context, money(store.balanceOf(a.id), a.currency)),
+                    child: Amount(
+                      store.balanceOf(a.id),
+                      currency: a.currency,
                       style: const TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.w700,
