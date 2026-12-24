@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'util/app_icons.dart';
@@ -19,6 +20,19 @@ extension AppColors on BuildContext {
 
   /// Color de los bordes y separadores.
   Color get line => colors.outlineVariant;
+}
+
+/// Colores de las barras del teléfono que se leen sobre el fondo del tema.
+SystemUiOverlayStyle systemBars(ThemeData theme) {
+  final dark = theme.brightness == Brightness.dark;
+  final icons = dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: theme.brightness,
+    statusBarIconBrightness: icons,
+    systemNavigationBarColor: theme.colorScheme.surface,
+    systemNavigationBarIconBrightness: icons,
+  );
 }
 
 ThemeData buildTheme(Brightness brightness) {
@@ -61,7 +75,7 @@ ThemeData buildTheme(Brightness brightness) {
         borderSide: BorderSide(color: color, width: width),
       );
   const button = TextStyle(
-    fontFamily: 'Manrope',
+    fontFamily: 'Figtree',
     fontSize: 15,
     fontWeight: FontWeight.w700,
   );
@@ -71,7 +85,7 @@ ThemeData buildTheme(Brightness brightness) {
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: background,
-    fontFamily: 'Manrope',
+    fontFamily: 'Figtree',
     dividerTheme: DividerThemeData(color: line, space: 1, thickness: 1),
     iconTheme: IconThemeData(color: ink, size: 22),
     actionIconTheme: ActionIconThemeData(
@@ -84,7 +98,7 @@ ThemeData buildTheme(Brightness brightness) {
       centerTitle: false,
       shape: Border(bottom: BorderSide(color: line)),
       titleTextStyle: TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: 'Figtree',
         fontSize: 17,
         fontWeight: FontWeight.w700,
         color: ink,
@@ -115,6 +129,10 @@ ThemeData buildTheme(Brightness brightness) {
         shape: WidgetStatePropertyAll(shape),
         side: WidgetStatePropertyAll(BorderSide(color: line)),
       ),
+    ),
+    // La marca al tocar una fila sigue las esquinas de las tarjetas.
+    listTileTheme: ListTileThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: card,

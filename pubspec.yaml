@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ^3.14.4
@@ -68,14 +68,16 @@ flutter:
     - assets/fonts/LICENSE-Hugeicons.txt
 
   fonts:
-    - family: Manrope
+    # Un punto más gruesa que de costumbre: cada archivo lleva marcado el
+    # grosor que la app pide, no el de su trazo (el normal es Medium).
+    - family: Figtree
       fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
-        - asset: assets/fonts/Manrope-Medium.ttf
+        - asset: assets/fonts/Figtree-Medium.ttf
+        - asset: assets/fonts/Figtree-SemiBold.ttf
           weight: 500
-        - asset: assets/fonts/Manrope-SemiBold.ttf
+        - asset: assets/fonts/Figtree-Bold.ttf
           weight: 600
-        - asset: assets/fonts/Manrope-Bold.ttf
+        - asset: assets/fonts/Figtree-ExtraBold.ttf
           weight: 700
     - family: Iconos
       fonts:

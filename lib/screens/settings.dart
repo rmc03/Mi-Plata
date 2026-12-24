@@ -81,17 +81,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SectionTitle('Apariencia'),
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 'system', label: Text('Automático')),
-              ButtonSegment(value: 'light', label: Text('Claro')),
-              ButtonSegment(value: 'dark', label: Text('Oscuro')),
-            ],
-            selected: {settings.theme},
-            onSelectionChanged: (s) =>
-                store.updateSettings((v) => v.theme = s.first),
-          ),
+          const ThemePicker(),
           const SectionTitle('Privacidad'),
           AppCard(
             padding: EdgeInsets.zero,
@@ -99,7 +89,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 SwitchListTile(
                   secondary: const Icon(AppIcons.eyeOff),
-                  title: const Text('Ocultar saldos'),
+                  title: const Text('Ocultar cantidades'),
                   value: settings.hideBalances,
                   onChanged: (v) =>
                       store.updateSettings((s) => s.hideBalances = v),

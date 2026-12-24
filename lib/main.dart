@@ -13,7 +13,7 @@ Future<void> main() async {
   await initializeDateFormatting('es');
   LicenseRegistry.addLicense(() async* {
     for (final (name, file) in [
-      ('Manrope', 'OFL.txt'),
+      ('Figtree', 'OFL.txt'),
       ('Hugeicons', 'LICENSE-Hugeicons.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
