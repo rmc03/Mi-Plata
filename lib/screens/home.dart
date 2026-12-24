@@ -65,7 +65,6 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const _Balance(),
-        const SizedBox(height: 14),
         const _MonthFlow(),
         ..._alerts(context, store),
         const SizedBox(height: 10),
@@ -342,61 +341,86 @@ class _Balance extends StatelessWidget {
 }
 
 /// Ingresos y gastos del mes y lo que se puede gastar por día.
+/// Las cifras del mes. Cada una se explica al dejar el dedo encima.
 class _MonthFlow extends StatelessWidget {
   const _MonthFlow();
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
+    final settings = store.settings;
     final month = store.monthStats(store.now());
     final daily = store.dailyAllowance;
+    final left = daily.days == 1
+        ? 'el día que falta'
+        : 'los ${daily.days} días que faltan';
 
-    Widget cell(String label, String value, Color color) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              shown(context, value),
-              style: TextStyle(
-                color: color,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+    Widget cell(String label, String value, Color color, String help) =>
+        Expanded(
+          child: Tooltip(
+            message: help,
+            triggerMode: TooltipTriggerMode.longPress,
+            showDuration: const Duration(seconds: 4),
+            enableFeedback: settings.vibration,
+            preferBelow: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(color: context.muted, fontSize: 12),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      shown(context, value),
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
-    );
+        );
 
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            spacing: 8,
-            children: [
-              cell('Ingresos', '+${number(month.income)}', context.incomeColor),
-              cell('Gastos', '−${number(month.expense)}', context.expenseColor),
-              // Sin céntimos: es una orientación, no dinero exacto.
-              cell(
-                'Por día',
-                number(daily.perDay ~/ 100 * 100),
-                context.colors.primary,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'En CUP. «Por día» reparte tus pesos entre '
-            '${daily.days == 1 ? 'el día que falta' : 'los ${daily.days} días que faltan'} '
-            '${daily.payday ? 'para el cobro' : 'del mes'}.',
-            style: TextStyle(color: context.muted, fontSize: 11.5),
-          ),
-        ],
+    final cells = [
+      if (settings.showIncome)
+        cell(
+          'Ingresos',
+          '+${number(month.income)}',
+          context.incomeColor,
+          'Lo que te ha entrado este mes, en CUP.',
+        ),
+      if (settings.showExpense)
+        cell(
+          'Gastos',
+          '−${number(month.expense)}',
+          context.expenseColor,
+          'Lo que has gastado este mes, en CUP.',
+        ),
+      if (settings.showDaily)
+        cell(
+          'Por día',
+          // Sin céntimos: es una orientación, no dinero exacto.
+          number(daily.perDay ~/ 100 * 100),
+          context.colors.primary,
+          'Lo que puedes gastar cada día: tus pesos entre $left '
+              '${daily.payday ? 'para el cobro' : 'del mes'}.',
+        ),
+    ];
+    if (cells.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(spacing: 8, children: cells),
       ),
     );
   }

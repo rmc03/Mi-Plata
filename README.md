@@ -14,6 +14,8 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Planificación:** presupuestos, metas de ahorro, deudas y pagos fijos.
 - **Herramientas:** convertidor y contador de billetes.
 - **Tema:** claro, oscuro o automático, desde la bienvenida o en Ajustes.
+- **Resumen a tu gusto:** eliges qué cifras del mes se ven; cada una se explica al
+  dejar el dedo encima.
 - **Avisos:** pagos fijos, deudas, metas, respaldo del mes y, si quieres, un
   recordatorio diario. En Android y Windows llegan con la app cerrada; en la web,
   solo mientras está abierta. Sin servidores: los programa el propio equipo.

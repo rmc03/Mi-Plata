@@ -454,6 +454,9 @@ class Settings {
     this.dailyHour = 20,
     this.vibration = true,
     this.installGuideSeen = false,
+    this.showIncome = true,
+    this.showExpense = true,
+    this.showDaily = true,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -471,6 +474,9 @@ class Settings {
     dailyHour: _intOrNull(j['dailyHour']) ?? 20,
     vibration: j['vibration'] as bool? ?? true,
     installGuideSeen: j['installGuideSeen'] as bool? ?? false,
+    showIncome: j['showIncome'] as bool? ?? true,
+    showExpense: j['showExpense'] as bool? ?? true,
+    showDaily: j['showDaily'] as bool? ?? true,
   );
 
   String name;
@@ -495,6 +501,11 @@ class Settings {
   /// Ya se mostró cómo instalar la web en un iPhone.
   bool installGuideSeen;
 
+  /// Cifras del mes que se muestran en el Resumen.
+  bool showIncome;
+  bool showExpense;
+  bool showDaily;
+
   bool get hasPin => pinHash != null;
 
   Map<String, dynamic> toJson() => {
@@ -512,6 +523,9 @@ class Settings {
     'dailyHour': dailyHour,
     'vibration': vibration,
     'installGuideSeen': installGuideSeen,
+    'showIncome': showIncome,
+    'showExpense': showExpense,
+    'showDaily': showDaily,
   };
 }
 

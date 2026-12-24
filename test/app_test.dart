@@ -447,4 +447,40 @@ void main() {
     await tap(tester, find.text('Claro'));
     expect(store.settings.theme, 'light');
   });
+
+  testWidgets('las cifras del mes se explican y se pueden ocultar', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('entre los'), findsNothing);
+
+    for (final (label, help) in [
+      ('Ingresos', 'Lo que te ha entrado'),
+      ('Gastos', 'Lo que has gastado'),
+      ('Por día', 'Lo que puedes gastar'),
+    ]) {
+      await tester.longPress(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(help), findsOneWidget);
+      Tooltip.dismissAllToolTips();
+      await tester.pumpAndSettle();
+    }
+
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Ajustes'));
+    await tap(tester, find.text('Ingresos del mes'));
+    await back(tester);
+    await tap(tester, nav('Resumen'));
+    expect(find.text('Ingresos'), findsNothing);
+    expect(find.text('Por día'), findsOneWidget);
+
+    await store.updateSettings((s) => s.showExpense = s.showDaily = false);
+    await tester.pumpAndSettle();
+    expect(find.text('Gastos'), findsNothing);
+    expect(find.text('Por día'), findsNothing);
+    expect(Settings.fromJson(store.settings.toJson()).showDaily, isFalse);
+  });
 }
