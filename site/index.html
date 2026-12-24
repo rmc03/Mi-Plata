@@ -49,7 +49,11 @@
     .button.main:hover { filter: brightness(1.08); }
     .button.small { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 9px; }
 
-    .hero { background: radial-gradient(60% 70% at 78% 45%, rgba(127,176,234,.13), transparent 70%); }
+    /* Fondo: el guilloche de los billetes, apenas visible. */
+    .hero, #descargar { position: relative; isolation: isolate; overflow: hidden; }
+    .hero::before, #descargar::before { content: ""; position: absolute; z-index: -1; pointer-events: none; aspect-ratio: 1; background: url(img/fondo.svg) center / contain no-repeat; }
+    .hero::before { width: 1000px; top: 50%; right: max(-340px, calc(50% - 860px)); transform: translateY(-50%); opacity: .16; }
+    #descargar::before { width: 440px; top: 8px; left: -240px; opacity: .14; }
     .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
     .hero .lead { margin: 20px 0 30px; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -96,6 +100,7 @@
       .hero .wrap, .row .wrap { grid-template-columns: 1fr; }
       .hero .wrap { padding-top: 44px; padding-bottom: 56px; }
       .row.flip .text { order: 0; }
+      .hero::before { width: 760px; top: auto; bottom: -120px; right: calc(50% - 380px); transform: none; opacity: .13; }
       .grid, .steps { grid-template-columns: 1fr 1fr; }
       .facts ul { grid-template-columns: 1fr 1fr; }
     }
@@ -123,10 +128,10 @@
         <h1>Sabe cuánto tienes y en qué se te va</h1>
         <p class="lead">Lleva tus ingresos y gastos en CUP, USD, Clásica y más, con la tasa que tú uses. Sin internet, sin cuentas y sin anuncios.</p>
         <div class="actions">
-          <a class="button main" id="principal" href="https://github.com/rmc03/Mi-Plata/releases/latest/download/MiPlata.apk"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9504 12.1817C17.1981 12.814 16.5076 13.5726 15.1267 15.0899C13.6702 16.6902 12.9201 17.4904 12 17.5C11.0799 17.4904 10.3298 16.6902 8.87331 15.0899C7.49239 13.5726 6.80193 12.814 7.04964 12.1817C7.05868 12.1586 7.06851 12.1359 7.0791 12.1135C7.34928 11.542 8.24477 11.5029 10 11.5002V4.99998C10 4.53501 10 4.30253 10.0511 4.11179C10.1898 3.59414 10.5941 3.1898 11.1118 3.05111C11.3025 3 11.535 3 12 3C12.4649 3 12.6974 3 12.8882 3.05111C13.4058 3.1898 13.8102 3.59414 13.9489 4.11179C14 4.30253 14 4.53501 14 4.99998V11.5002C15.7552 11.5029 16.6507 11.542 16.9209 12.1135C16.9315 12.1359 16.9413 12.1586 16.9504 12.1817Z"/><path d="M5.00006 21H19.0001"/></svg><span>Descargar para Android</span></a>
-          <a class="button" id="segundo" href="app/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z"/><path d="M21 15H3"/><path d="M21 9H3"/></svg><span>Abrir versión web</span></a>
+          <a class="button main" href="#descargar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9504 12.1817C17.1981 12.814 16.5076 13.5726 15.1267 15.0899C13.6702 16.6902 12.9201 17.4904 12 17.5C11.0799 17.4904 10.3298 16.6902 8.87331 15.0899C7.49239 13.5726 6.80193 12.814 7.04964 12.1817C7.05868 12.1586 7.06851 12.1359 7.0791 12.1135C7.34928 11.542 8.24477 11.5029 10 11.5002V4.99998C10 4.53501 10 4.30253 10.0511 4.11179C10.1898 3.59414 10.5941 3.1898 11.1118 3.05111C11.3025 3 11.535 3 12 3C12.4649 3 12.6974 3 12.8882 3.05111C13.4058 3.1898 13.8102 3.59414 13.9489 4.11179C14 4.30253 14 4.53501 14 4.99998V11.5002C15.7552 11.5029 16.6507 11.542 16.9209 12.1135C16.9315 12.1359 16.9413 12.1586 16.9504 12.1817Z"/><path d="M5.00006 21H19.0001"/></svg>Descargar</a>
+          <a class="button" href="app/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z"/><path d="M21 15H3"/><path d="M21 9H3"/></svg>Versión web</a>
         </div>
-        <p class="meta">Versión __VERSION__ · También para <a href="#descargar">Windows y iPhone</a></p>
+        <p class="meta">Versión __VERSION__ · Android, Windows y web</p>
       </div>
       <div class="phone"><img src="img/resumen.webp" alt="Resumen de Mi Plata: dinero total y su reparto por moneda" width="393" height="874"></div>
     </div>
@@ -221,7 +226,7 @@
     <div class="wrap">
       <h2>¿Tienes iPhone? Instálala y úsala sin internet</h2>
       <ol class="grid steps">
-        <li class="card"><h3>Abre la app en Safari</h3><p>Toca «Abrir versión web» desde Safari.</p></li>
+        <li class="card"><h3>Abre la app en Safari</h3><p>Toca «Versión web» desde Safari.</p></li>
         <li class="card"><h3>Toca Compartir</h3><p>El cuadrado con una flecha hacia arriba. Si no lo ves, está en el botón de los tres puntos.</p></li>
         <li class="card"><h3>Añadir a pantalla de inicio</h3><p>Desliza hasta encontrarlo y confirma con «Añadir».</p></li>
         <li class="card"><h3>Ábrela desde el icono</h3><p>La primera vez con internet. Lo anotado antes en Safari no pasa solo: usa un respaldo.</p></li>
@@ -243,23 +248,5 @@
   <div class="wrap">Mi Plata, hecha por <a href="https://github.com/rmc03">rmc03</a> · Las cifras de las capturas son de ejemplo.</div>
 </footer>
 
-<script>
-  // El botón principal sigue al equipo desde el que se visita.
-  (function () {
-    var ua = navigator.userAgent;
-    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var main = document.getElementById('principal'), other = document.getElementById('segundo');
-    if (/Windows/.test(ua)) {
-      main.href = 'https://github.com/rmc03/Mi-Plata/releases/latest/download/MiPlata-Setup.exe';
-      main.querySelector('span').textContent = 'Descargar para Windows';
-    } else if (ios || /Macintosh|X11; Linux/.test(ua)) {
-      main.href = 'app/';
-      main.querySelector('span').textContent = 'Abrir versión web';
-      main.querySelector('svg').replaceWith(other.querySelector('svg'));
-      other.href = ios ? '#iphone' : '#descargar';
-      other.querySelector('span').textContent = ios ? 'Cómo instalarla' : 'Otras descargas';
-    }
-  })();
-</script>
 </body>
 </html>
