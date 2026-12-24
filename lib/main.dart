@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,16 @@ import 'data/store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es');
+  LicenseRegistry.addLicense(() async* {
+    for (final (name, file) in [
+      ('Manrope', 'OFL.txt'),
+      ('Lucide', 'LICENSE-Lucide.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        name,
+      ], await rootBundle.loadString('assets/fonts/$file'));
+    }
+  });
   try {
     final store = await Store.open(await createStorage());
     runApp(MiPlataApp(store: store));

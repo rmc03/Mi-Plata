@@ -78,3 +78,7 @@ flutter run
 
 La tipografía es Manrope (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de
 Lucide (licencia ISC, ver `assets/fonts/LICENSE-Lucide.txt`).
+
+## Autor
+
+[rmc03](https://github.com/rmc03)

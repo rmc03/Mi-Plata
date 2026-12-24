@@ -8,9 +8,19 @@ import 'package:mi_plata/data/store.dart';
 import 'package:mi_plata/util/calculator.dart';
 import 'package:mi_plata/util/format.dart';
 
+import 'package:mi_plata/util/author.dart';
+
 import 'support.dart';
 
 void main() {
+  test('la versión de «Acerca de» es la de pubspec.yaml', () {
+    final version = RegExp(
+      r'^version: ([0-9.]+)',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1);
+    expect(appVersion, version);
+  });
+
   group('números', () {
     test('formato', () {
       expect(number(0), '0');

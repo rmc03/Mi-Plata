@@ -90,4 +90,7 @@ abstract final class AppIcons {
   static const wrench = IconData(57777, fontFamily: 'Lucide');
   static const x = IconData(57778, fontFamily: 'Lucide');
   static const zap = IconData(57780, fontFamily: 'Lucide');
+  static const externalLink = IconData(57529, fontFamily: 'Lucide');
+  static const info = IconData(57593, fontFamily: 'Lucide');
+  static const scale = IconData(57874, fontFamily: 'Lucide');
 }

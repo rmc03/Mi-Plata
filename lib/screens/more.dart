@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'about.dart';
 import 'accounts.dart';
 import 'backup.dart';
 import 'budgets.dart';
@@ -123,6 +124,12 @@ class MoreScreen extends StatelessWidget {
             'Ajustes',
             'PIN, tema y más',
             () => const SettingsScreen(),
+          ),
+          item(
+            AppIcons.info,
+            'Acerca de',
+            'Versión y autor',
+            () => const AboutScreen(),
           ),
         ]),
       ],
