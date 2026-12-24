@@ -8,7 +8,6 @@ import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/author.dart';
 import '../widgets/common.dart';
-import '../widgets/ledger.dart';
 import '../widgets/logo.dart';
 
 /// Abre el enlace en el navegador; si no se puede, lo deja copiado.
@@ -47,119 +46,103 @@ class AboutScreen extends StatelessWidget {
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Acerca de')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-        children: [
-          const _Bill(),
-          const SizedBox(height: 16),
-          Text(
-            'El control de tu dinero, pensado para Cuba. Funciona sin internet '
-            'y sin anuncios: tus datos no salen de tu dispositivo.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: context.muted),
-          ),
-          if (Device.updateAsset case final asset?) ...[
-            const SizedBox(height: 20),
-            _UpdateButton(asset),
-          ],
-          const SizedBox(height: 24),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                const FieldRow(
-                  'Autor',
-                  child: Text(
-                    author,
-                    style: TextStyle(fontWeight: FontWeight.w700),
+    return ColoredBox(
+      color: context.colors.surface,
+      child: CustomPaint(
+        painter: _Ruled(context.colors.onSurface, context.colors.primary),
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Acerca de')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+            children: [
+              const Center(child: AppLogo(96)),
+              const SizedBox(height: 12),
+              Text(
+                'Mi Plata',
+                textAlign: TextAlign.center,
+                style: context.text.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                'Versión $appVersion',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.muted),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'El control de tu dinero, pensado para Cuba. Funciona sin internet '
+                'y sin anuncios: tus datos no salen de tu dispositivo.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.muted),
+              ),
+              if (Device.updateAsset case final asset?) ...[
+                const SizedBox(height: 20),
+                _UpdateButton(asset),
+              ],
+              const SizedBox(height: 24),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    const FieldRow(
+                      'Autor',
+                      child: Text(
+                        author,
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const Divider(indent: 16, endIndent: 16),
+                    link('GitHub', authorUrl),
+                    const Divider(indent: 16, endIndent: 16),
+                    link('Web', websiteUrl),
+                  ],
+                ),
+              ),
+              const _MiPyUtil(),
+              const SizedBox(height: 12),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(AppIcons.scale),
+                  title: const Text('Licencias'),
+                  trailing: const Icon(AppIcons.chevronRight, size: 18),
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: 'Mi Plata',
+                    applicationVersion: appVersion,
+                    applicationLegalese: '© 2026 $author',
                   ),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                link('GitHub', authorUrl),
-                const Divider(indent: 16, endIndent: 16),
-                link('Web', websiteUrl),
-              ],
-            ),
-          ),
-          const _MiPyUtil(),
-          const SizedBox(height: 12),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(AppIcons.scale),
-              title: const Text('Licencias'),
-              trailing: const Icon(AppIcons.chevronRight, size: 18),
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: 'Mi Plata',
-                applicationVersion: appVersion,
-                applicationLegalese: '© 2026 $author',
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// La cabecera: un billete del color del tema, con el icono de sello.
-class _Bill extends StatelessWidget {
-  const _Bill();
+/// Los renglones de un libro de cuentas, con su margen doble.
+class _Ruled extends CustomPainter {
+  const _Ruled(this.ink, this.margin);
+
+  final Color ink, margin;
 
   @override
-  Widget build(BuildContext context) {
-    final fill = context.colors.primaryContainer;
-    final ink = context.colors.onPrimaryContainer;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: ShapeDecoration(
-          shape: Banknote(
-            inner: ink.withValues(alpha: 0.6),
-            side: BorderSide(color: fill),
-          ),
-        ),
-        child: ColoredBox(
-          color: fill,
-          child: CustomPaint(
-            painter: Waves(ink.withValues(alpha: 0.14)),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 26),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: ink.withValues(alpha: 0.6)),
-                    ),
-                    child: const AppLogo(84),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Mi Plata',
-                    style: context.text.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                    ),
-                  ),
-                  Text(
-                    'Versión $appVersion',
-                    style: TextStyle(color: ink.withValues(alpha: 0.85)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()..color = ink.withValues(alpha: 0.09);
+    for (var y = 92.0; y < size.height; y += 28) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 1), line);
+    }
+    final rule = Paint()..color = margin.withValues(alpha: 0.55);
+    for (final x in const [7.0, 10.0]) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, 1, size.height), rule);
+    }
   }
+
+  @override
+  bool shouldRepaint(_Ruled old) => ink != old.ink || margin != old.margin;
 }
 
 /// Busca una versión nueva y, si la hay, ofrece descargarla.

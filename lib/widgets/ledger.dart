@@ -17,7 +17,7 @@ class Paper extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: context.colors.surface,
     child: CustomPaint(
-      painter: Waves(
+      painter: _Lines(
         context.colors.onSurface.withValues(
           alpha: context.isDark ? 0.17 : 0.15,
         ),
@@ -28,8 +28,8 @@ class Paper extends StatelessWidget {
 }
 
 /// Haces de líneas que se cruzan y se apagan hacia abajo.
-class Waves extends CustomPainter {
-  const Waves(this.color);
+class _Lines extends CustomPainter {
+  const _Lines(this.color);
 
   final Color color;
 
@@ -65,7 +65,7 @@ class Waves extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(Waves old) => color != old.color;
+  bool shouldRepaint(_Lines old) => color != old.color;
 }
 
 /// El borde de un billete: un marco y, un poco más adentro, un filete.
