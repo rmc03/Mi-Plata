@@ -26,6 +26,9 @@ rm -f build/web/flutter_service_worker.js
 rm -rf build/site
 mkdir -p build/site/fonts
 cp -r site/. build/site/
+# La versión que anuncia la página sale de pubspec.yaml.
+VERSION_APP=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+sed -i "s/__VERSION__/$VERSION_APP/g" build/site/index.html
 cp -r build/web build/site/app
 cp assets/icono.png build/site/img/
 cp web/favicon.png build/site/

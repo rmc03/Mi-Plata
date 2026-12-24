@@ -4,79 +4,262 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mi Plata — tus finanzas en Cuba, sin internet</title>
-  <meta name="description" content="Lleva tus ingresos y gastos en CUP, USD, Clásica y más. Funciona sin conexión y tus datos no salen de tu dispositivo.">
+  <meta name="description" content="App para llevar tus ingresos y gastos en CUP, USD, Clásica y más. Para Android, Windows y web. Funciona sin conexión.">
   <meta name="author" content="rmc03">
   <meta name="theme-color" content="#101317">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mi Plata — tus finanzas en Cuba, sin internet">
+  <meta property="og:description" content="Ingresos y gastos en CUP, USD, Clásica y más. Para Android, Windows y web.">
+  <meta property="og:url" content="https://mi-plata-seven.vercel.app/">
+  <meta property="og:image" content="https://mi-plata-seven.vercel.app/img/icono.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <style>
     @font-face { font-family: Figtree; src: url(fonts/Figtree-Medium.ttf); font-weight: 400; font-display: swap; }
     @font-face { font-family: Figtree; src: url(fonts/Figtree-Bold.ttf); font-weight: 600; font-display: swap; }
     @font-face { font-family: Figtree; src: url(fonts/Figtree-ExtraBold.ttf); font-weight: 700; font-display: swap; }
     :root {
-      --bg: #101317; --card: #171b20; --ink: #e8ebef; --muted: #9aa4b2;
+      --bg: #101317; --band: #13171c; --card: #171b20; --ink: #e8ebef; --muted: #9aa4b2;
       --line: #2a3038; --accent: #7fb0ea; --on-accent: #0b1622;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 Figtree, system-ui, sans-serif; }
-    main { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-    header { display: flex; align-items: center; gap: 10px; padding: 20px 0; font-weight: 700; }
-    header img { width: 32px; height: 32px; }
-    .hero { text-align: center; padding: 40px 0 48px; }
-    .hero img { width: 120px; height: 120px; }
-    h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.15; letter-spacing: -.02em; margin: 24px auto 16px; max-width: 15em; }
-    .hero p { color: var(--muted); max-width: 34em; margin: 0 auto 28px; }
-    .button { display: inline-block; background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; padding: 14px 26px; border-radius: 10px; }
-    .button:hover { filter: brightness(1.08); }
-    .button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-    .note { display: block; color: var(--muted); font-size: 13px; margin-top: 12px; }
-    .shots { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
-    .shots img { width: min(100%, 290px); height: auto; border: 1px solid var(--line); border-radius: 22px; }
-    h2 { font-size: 22px; margin: 64px 0 16px; }
-    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
-    .card h3 { font-size: 15px; margin-bottom: 4px; }
-    .card p { color: var(--muted); font-size: 14px; }
-    footer a { color: var(--accent); }
-    footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40px; }
+    a { color: var(--accent); }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    section { scroll-margin-top: 72px; }
+    h1, h2, h3 { line-height: 1.15; font-weight: 700; }
+    h1 { font-size: clamp(36px, 6.4vw, 60px); letter-spacing: -.025em; }
+    h2 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -.015em; }
+    h3 { font-size: 17px; }
+    .lead { color: var(--muted); font-size: 18px; max-width: 32em; }
+    .ico { width: 24px; height: 24px; flex: none; }
+
+    nav { position: sticky; top: 0; z-index: 2; background: rgba(16,19,23,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; margin-right: auto; }
+    .brand img { width: 32px; height: 32px; }
+    nav .link { color: var(--muted); text-decoration: none; font-size: 15px; }
+    nav .link:hover { color: var(--ink); }
+
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); background: var(--card); font-weight: 700; text-decoration: none; }
+    .button:hover { border-color: var(--accent); }
+    .button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .button.main:hover { filter: brightness(1.08); }
+    .button.small { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 9px; }
+
+    .hero { background: radial-gradient(60% 70% at 78% 45%, rgba(127,176,234,.13), transparent 70%); }
+    .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
+    .hero .lead { margin: 20px 0 30px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 16px; }
+
+    .phone { justify-self: center; width: min(100%, 300px); padding: 8px; border: 1px solid #39414c; border-radius: 40px; background: #07090b; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
+    .phone img { display: block; width: 100%; height: auto; border-radius: 32px; }
+
+    .facts { border-block: 1px solid var(--line); background: var(--band); }
+    .facts ul { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; text-align: center; }
+    .facts li { padding: 22px 8px; font-weight: 700; }
+    .facts span { display: block; font-weight: 400; font-size: 13.5px; color: var(--muted); }
+
+    .row .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 8px; }
+    .row.flip .text { order: 2; }
+    .row p { color: var(--muted); margin-top: 14px; max-width: 30em; }
+    .row ul { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
+    .row li { display: flex; gap: 10px; align-items: flex-start; }
+    .row li .ico { width: 20px; height: 20px; color: var(--accent); margin-top: 3px; }
+
+    .block { padding-top: 96px; }
+    .block > .wrap > h2 { margin-bottom: 24px; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); list-style: none; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .card > .ico { color: var(--accent); width: 28px; height: 28px; margin-bottom: 14px; }
+    .card p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+
+    .download .card { display: flex; flex-direction: column; align-items: flex-start; }
+    .download .card p { margin-bottom: 18px; }
+    .download .button { margin-top: auto; width: 100%; }
+    .download .extra { font-size: 13.5px; margin: 12px 0 0; min-height: 2.6em; }
+
+    .steps { grid-template-columns: repeat(4, 1fr); counter-reset: paso; }
+    .steps .card::before { counter-increment: paso; content: counter(paso); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; margin-bottom: 14px; }
+
+    details { border-bottom: 1px solid var(--line); }
+    summary { cursor: pointer; padding: 18px 0; font-weight: 700; }
+    details p { color: var(--muted); padding-bottom: 18px; max-width: 46em; }
+
+    footer { border-top: 1px solid var(--line); margin-top: 96px; padding: 28px 0 44px; color: var(--muted); font-size: 13.5px; }
+
+    @media (max-width: 860px) {
+      nav .link { display: none; }
+      .hero .wrap, .row .wrap { grid-template-columns: 1fr; }
+      .hero .wrap { padding-top: 44px; padding-bottom: 56px; }
+      .row.flip .text { order: 0; }
+      .grid, .steps { grid-template-columns: 1fr 1fr; }
+      .facts ul { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .grid, .steps { grid-template-columns: 1fr; }
+      .actions .button { width: 100%; }
+    }
   </style>
 </head>
 <body>
-<main>
-  <header><img src="img/icono.png" alt="" width="32" height="32">Mi Plata</header>
+<nav aria-label="Principal">
+  <div class="wrap">
+    <a class="brand" href="#inicio"><img src="img/icono.png" alt="" width="32" height="32">Mi Plata</a>
+    <a class="link" href="#funciones">Funciones</a>
+    <a class="link" href="#descargar">Descargar</a>
+    <a class="link" href="#iphone">iPhone</a>
+    <a class="button small" href="app/">Versión web</a>
+  </div>
+</nav>
 
+<main id="inicio">
   <section class="hero">
-    <img src="img/icono.png" alt="Icono de Mi Plata: una M y una P unidas por una moneda" width="120" height="120">
-    <h1>Cuánto tienes y en qué se te va, en la moneda que sea</h1>
-    <p>Lleva tus ingresos y gastos en CUP, USD, Clásica, EUR y más, con la tasa que tú uses. Sin cuentas, sin anuncios y sin internet.</p>
-    <a class="button" href="app/">Abrir la app</a>
-    <span class="note">Se usa en el navegador. Después de abrirla una vez, también sin conexión.</span>
+    <div class="wrap">
+      <div>
+        <h1>Sabe cuánto tienes y en qué se te va</h1>
+        <p class="lead">Lleva tus ingresos y gastos en CUP, USD, Clásica y más, con la tasa que tú uses. Sin internet, sin cuentas y sin anuncios.</p>
+        <div class="actions">
+          <a class="button main" id="principal" href="https://github.com/rmc03/Mi-Plata/releases/latest/download/MiPlata.apk"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9504 12.1817C17.1981 12.814 16.5076 13.5726 15.1267 15.0899C13.6702 16.6902 12.9201 17.4904 12 17.5C11.0799 17.4904 10.3298 16.6902 8.87331 15.0899C7.49239 13.5726 6.80193 12.814 7.04964 12.1817C7.05868 12.1586 7.06851 12.1359 7.0791 12.1135C7.34928 11.542 8.24477 11.5029 10 11.5002V4.99998C10 4.53501 10 4.30253 10.0511 4.11179C10.1898 3.59414 10.5941 3.1898 11.1118 3.05111C11.3025 3 11.535 3 12 3C12.4649 3 12.6974 3 12.8882 3.05111C13.4058 3.1898 13.8102 3.59414 13.9489 4.11179C14 4.30253 14 4.53501 14 4.99998V11.5002C15.7552 11.5029 16.6507 11.542 16.9209 12.1135C16.9315 12.1359 16.9413 12.1586 16.9504 12.1817Z"/><path d="M5.00006 21H19.0001"/></svg><span>Descargar para Android</span></a>
+          <a class="button" id="segundo" href="app/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z"/><path d="M21 15H3"/><path d="M21 9H3"/></svg><span>Abrir versión web</span></a>
+        </div>
+        <p class="meta">Versión __VERSION__ · También para <a href="#descargar">Windows y iPhone</a></p>
+      </div>
+      <div class="phone"><img src="img/resumen.webp" alt="Resumen de Mi Plata: dinero total y su reparto por moneda" width="393" height="874"></div>
+    </div>
   </section>
 
-  <div class="shots">
-    <img src="img/resumen.webp" alt="Pantalla de resumen con el saldo total y su reparto por moneda" width="393" height="874">
-    <img src="img/anotar.webp" alt="Pantalla para anotar un gasto con teclado numérico" width="393" height="874">
-    <img src="img/informes.webp" alt="Informe de gastos del mes por categoría" width="393" height="874">
+  <div class="facts">
+    <ul class="wrap">
+      <li>Sin internet<span>Todo funciona desconectado</span></li>
+      <li>Sin anuncios<span>Nada que te interrumpa</span></li>
+      <li>Sin cuentas<span>Abres y anotas</span></li>
+      <li>Privada<span>Tus datos no salen de tu equipo</span></li>
+    </ul>
   </div>
 
-  <h2>Pensada para Cuba</h2>
-  <div class="grid">
-    <div class="card"><h3>Varias monedas a la vez</h3><p>Cada movimiento guarda la tasa de su día, así los meses viejos no cambian cuando sube el dólar.</p></div>
-    <div class="card"><h3>Cuánto puedes gastar por día</h3><p>Reparte tus pesos entre los días que faltan para el cobro.</p></div>
-    <div class="card"><h3>Presupuestos, deudas y metas</h3><p>Ponle límite al agro, apunta lo que te deben y junta para lo que quieres.</p></div>
-    <div class="card"><h3>Contar efectivo y convertir</h3><p>Suma billetes por denominación y calcula entre monedas.</p></div>
-    <div class="card"><h3>Tus datos se quedan contigo</h3><p>Todo se guarda en tu dispositivo, con PIN opcional. Haz respaldos: en el navegador, borrar los datos del sitio los borra.</p></div>
-    <div class="card"><h3>Avisos de pago</h3><p>Te recuerda lo que vence. Con la app cerrada, en Android y Windows; en el navegador, mientras esté abierta.</p></div>
-  </div>
+  <section class="row" id="funciones">
+    <div class="wrap">
+      <div class="text">
+        <h2>Anota un gasto en segundos</h2>
+        <p>El teclado ya está en pantalla: escribes el monto, eliges la categoría y listo.</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Suma y multiplica ahí mismo</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Gasto, ingreso o transferencia entre billeteras</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Categorías de aquí: agro, mipyme, Nauta, transporte</span></li>
+        </ul>
+      </div>
+      <div class="phone"><img src="img/anotar.webp" alt="Pantalla para anotar un gasto con teclado numérico" width="393" height="874" loading="lazy"></div>
+    </div>
+  </section>
 
-  <h2 id="iphone">¿Tienes iPhone? Instálala y úsala sin internet</h2>
-  <div class="grid">
-    <div class="card"><h3>1. Abre la app en Safari</h3><p>Toca «Abrir la app» desde Safari.</p></div>
-    <div class="card"><h3>2. Toca Compartir</h3><p>El cuadrado con una flecha hacia arriba. Si no lo ves, está en el botón de los tres puntos.</p></div>
-    <div class="card"><h3>3. Añadir a pantalla de inicio</h3><p>Desliza hasta encontrarlo y confirma con «Añadir».</p></div>
-    <div class="card"><h3>4. Ábrela desde el icono</h3><p>La primera vez con internet. Después funciona sin conexión. Lo anotado antes en Safari no pasa solo: usa un respaldo.</p></div>
-  </div>
+  <section class="row flip">
+    <div class="wrap">
+      <div class="text">
+        <h2>Todas tus billeteras, en un solo lugar</h2>
+        <p>El efectivo, cada tarjeta, el saldo del móvil y las divisas, cada uno con lo suyo y todos sumados.</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Varias tarjetas CUP que suman tu transferencia</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Totales por moneda y el valor en pesos</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Modo claro u oscuro</span></li>
+        </ul>
+      </div>
+      <div class="phone"><img src="img/billeteras.webp" alt="Billeteras, con dos tarjetas que suman la transferencia CUP" width="393" height="874" loading="lazy"></div>
+    </div>
+  </section>
 
-  <footer>Mi Plata, hecha por <a href="https://github.com/rmc03">rmc03</a> · Las cifras de las capturas son de ejemplo.</footer>
+  <section class="row">
+    <div class="wrap">
+      <div class="text">
+        <h2>Mira en qué se te va</h2>
+        <p>Informes por mes y por año, con lo que más pesa arriba.</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Gastos e ingresos por categoría</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Presupuestos que avisan cuando te pasas</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5"/></svg><span>Deudas y metas de ahorro</span></li>
+        </ul>
+      </div>
+      <div class="phone"><img src="img/informes.webp" alt="Informe de gastos del mes por categoría" width="393" height="874" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Pensada para Cuba</h2>
+      <ul class="grid">
+      <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9767 19.5C19.4017 17.8876 21 15.1305 21 12C21 7.02944 16.9706 3 12 3C11.3126 3 10.6432 3.07706 10 3.22302M16.9767 19.5V16M16.9767 19.5H20.5M7 4.51555C4.58803 6.13007 3 8.87958 3 12C3 16.9706 7.02944 21 12 21C12.6874 21 13.3568 20.9229 14 20.777M7 4.51555V8M7 4.51555H3.5"/></svg><h3>Varias monedas a la vez</h3><p>CUP, USD, Clásica, EUR y más, con la tasa que tú uses. Cada movimiento guarda la de su día.</p></li>
+      <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H14C17.7712 4 19.6569 4 20.8284 5.17157C22 6.34315 22 8.22876 22 12C22 15.7712 22 17.6569 20.8284 18.8284C19.6569 20 17.7712 20 14 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4Z"/><path d="M2.5 9H21.5"/><path d="M14 15L18 15"/></svg><h3>Todas tus billeteras</h3><p>Efectivo, saldo móvil y todas tus tarjetas, que suman tu transferencia CUP.</p></li>
+      <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2V6M8 2V6"/><path d="M13 4H11C7.22876 4 5.34315 4 4.17157 5.17157C3 6.34315 3 8.22876 3 12V14C3 17.7712 3 19.6569 4.17157 20.8284C5.34315 22 7.22876 22 11 22H13C16.7712 22 18.6569 22 19.8284 20.8284C21 19.6569 21 17.7712 21 14V12C21 8.22876 21 6.34315 19.8284 5.17157C18.6569 4 16.7712 4 13 4Z"/><path d="M3 10H21"/><path d="M12.1258 14H12.0008M12.1258 18H12.0008M7.625 14H7.5M7.625 18H7.5M16.625 14H16.5M12.2508 14C12.2508 14.1381 12.1389 14.25 12.0008 14.25C11.8628 14.25 11.7508 14.1381 11.7508 14C11.7508 13.8619 11.8628 13.75 12.0008 13.75C12.1389 13.75 12.2508 13.8619 12.2508 14ZM12.2508 18C12.2508 18.1381 12.1389 18.25 12.0008 18.25C11.8628 18.25 11.7508 18.1381 11.7508 18C11.7508 17.8619 11.8628 17.75 12.0008 17.75C12.1389 17.75 12.2508 17.8619 12.2508 18ZM7.75 14C7.75 14.1381 7.63807 14.25 7.5 14.25C7.36193 14.25 7.25 14.1381 7.25 14C7.25 13.8619 7.36193 13.75 7.5 13.75C7.63807 13.75 7.75 13.8619 7.75 14ZM7.75 18C7.75 18.1381 7.63807 18.25 7.5 18.25C7.36193 18.25 7.25 18.1381 7.25 18C7.25 17.8619 7.36193 17.75 7.5 17.75C7.63807 17.75 7.75 17.8619 7.75 18ZM16.75 14C16.75 14.1381 16.6381 14.25 16.5 14.25C16.3619 14.25 16.25 14.1381 16.25 14C16.25 13.8619 16.3619 13.75 16.5 13.75C16.6381 13.75 16.75 13.8619 16.75 14Z"/></svg><h3>Cuánto puedes gastar por día</h3><p>Reparte tus pesos entre los días que faltan para el cobro.</p></li>
+      <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18"/><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z"/></svg><h3>Avisos de pago</h3><p>Te recuerda lo que vence. Con la app cerrada, en Android y Windows.</p></li>
+      <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3V8M8 5.5L3 5.5"/><path d="M8 16L6 18M6 18L4 20M6 18L8 20M6 18L4 16"/><path d="M20 6L16 6"/><path d="M20 18.5L16 18.5M20 15.5L16 15.5"/><path d="M22 12L2 12"/><path d="M12 22L12 2"/></svg><h3>Contar y convertir</h3><p>Suma billetes por denominación y calcula entre monedas.</p></li>
+      <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5V17.5M13 14.5C13 15.0523 12.5523 15.5 12 15.5C11.4477 15.5 11 15.0523 11 14.5C11 13.9477 11.4477 13.5 12 13.5C12.5523 13.5 13 13.9477 13 14.5Z"/><path d="M16.5 9V6.5C16.5 4.01472 14.4853 2 12 2C9.51471 2 7.49999 4.01472 7.49999 6.5V9"/><path d="M4.2678 18.8447C4.49268 20.515 5.87612 21.8235 7.55965 21.9009C8.97627 21.966 10.4153 22 12 22C13.5847 22 15.0237 21.966 16.4403 21.9009C18.1239 21.8235 19.5073 20.515 19.7322 18.8447C19.8789 17.7547 20 16.6376 20 15.5C20 14.3624 19.8789 13.2453 19.7322 12.1553C19.5073 10.485 18.1239 9.17649 16.4403 9.09909C15.0237 9.03397 13.5847 9 12 9C10.4153 9 8.97627 9.03397 7.55965 9.09909C5.87612 9.17649 4.49268 10.485 4.2678 12.1553C4.12104 13.2453 3.99999 14.3624 3.99999 15.5C3.99999 16.6376 4.12104 17.7547 4.2678 18.8447Z"/></svg><h3>Tus datos se quedan contigo</h3><p>Todo se guarda en tu dispositivo, con PIN opcional y respaldo cuando quieras.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block download" id="descargar">
+    <div class="wrap">
+      <h2>Descargar Mi Plata</h2>
+      <ul class="grid">
+        <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5C6.5 6.46243 8.96243 4 12 4C15.0376 4 17.5 6.46243 17.5 9.5V16C17.5 17.4142 17.5 18.1213 17.0607 18.5607C16.6213 19 15.9142 19 14.5 19H9.5C8.08579 19 7.37868 19 6.93934 18.5607C6.5 18.1213 6.5 17.4142 6.5 16V9.5Z"/><path d="M20 11V17"/><path d="M15 19V22"/><path d="M9 19V22"/><path d="M4 11V17"/><path d="M10 4L8.5 2M14 4L15.5 2"/><path d="M6.5 10H17.5"/></svg><h3>Android</h3><p>Archivo APK de unos 8 MB. Para casi todos los teléfonos actuales.</p>
+          <a class="button main" href="https://github.com/rmc03/Mi-Plata/releases/latest/download/MiPlata.apk"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9504 12.1817C17.1981 12.814 16.5076 13.5726 15.1267 15.0899C13.6702 16.6902 12.9201 17.4904 12 17.5C11.0799 17.4904 10.3298 16.6902 8.87331 15.0899C7.49239 13.5726 6.80193 12.814 7.04964 12.1817C7.05868 12.1586 7.06851 12.1359 7.0791 12.1135C7.34928 11.542 8.24477 11.5029 10 11.5002V4.99998C10 4.53501 10 4.30253 10.0511 4.11179C10.1898 3.59414 10.5941 3.1898 11.1118 3.05111C11.3025 3 11.535 3 12 3C12.4649 3 12.6974 3 12.8882 3.05111C13.4058 3.1898 13.8102 3.59414 13.9489 4.11179C14 4.30253 14 4.53501 14 4.99998V11.5002C15.7552 11.5029 16.6507 11.542 16.9209 12.1135C16.9315 12.1359 16.9413 12.1586 16.9504 12.1817Z"/><path d="M5.00006 21H19.0001"/></svg>Descargar APK</a>
+          <p class="extra">¿Teléfono antiguo? <a href="https://github.com/rmc03/Mi-Plata/releases/latest/download/MiPlata-32bits.apk">Versión de 32 bits</a></p></li>
+        <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 21H16M14 21C13.1716 21 12.5 20.3284 12.5 19.5V17L12 17M14 21H10M10 21H8M10 21C10.8284 21 11.5 20.3284 11.5 19.5V17L12 17M12 17V21"/><path d="M16 3H8C5.17157 3 3.75736 3 2.87868 3.87868C2 4.75736 2 6.17157 2 9V11C2 13.8284 2 15.2426 2.87868 16.1213C3.75736 17 5.17157 17 8 17H16C18.8284 17 20.2426 17 21.1213 16.1213C22 15.2426 22 13.8284 22 11V9C22 6.17157 22 4.75736 21.1213 3.87868C20.2426 3 18.8284 3 16 3Z"/></svg><h3>Windows</h3><p>Instalador de unos 11 MB para tu computadora.</p>
+          <a class="button main" href="https://github.com/rmc03/Mi-Plata/releases/latest/download/MiPlata-Setup.exe"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9504 12.1817C17.1981 12.814 16.5076 13.5726 15.1267 15.0899C13.6702 16.6902 12.9201 17.4904 12 17.5C11.0799 17.4904 10.3298 16.6902 8.87331 15.0899C7.49239 13.5726 6.80193 12.814 7.04964 12.1817C7.05868 12.1586 7.06851 12.1359 7.0791 12.1135C7.34928 11.542 8.24477 11.5029 10 11.5002V4.99998C10 4.53501 10 4.30253 10.0511 4.11179C10.1898 3.59414 10.5941 3.1898 11.1118 3.05111C11.3025 3 11.535 3 12 3C12.4649 3 12.6974 3 12.8882 3.05111C13.4058 3.1898 13.8102 3.59414 13.9489 4.11179C14 4.30253 14 4.53501 14 4.99998V11.5002C15.7552 11.5029 16.6507 11.542 16.9209 12.1135C16.9315 12.1359 16.9413 12.1586 16.9504 12.1817Z"/><path d="M5.00006 21H19.0001"/></svg>Descargar instalador</a>
+          <p class="extra">Windows 10 u 11 de 64 bits</p></li>
+        <li class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z"/><path d="M21 15H3"/><path d="M21 9H3"/></svg><h3>Web</h3><p>Sin instalar nada. Después de abrirla una vez, también funciona sin conexión.</p>
+          <a class="button" href="app/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.65032C9 6.65032 15.9383 6.10759 16.9154 7.08463C17.8924 8.06167 17.3496 15 17.3496 15M16.5 7.5L6.5 17.5"/></svg>Abrir versión web</a>
+          <p class="extra">Sirve en iPhone, Mac y Linux</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" id="iphone">
+    <div class="wrap">
+      <h2>¿Tienes iPhone? Instálala y úsala sin internet</h2>
+      <ol class="grid steps">
+        <li class="card"><h3>Abre la app en Safari</h3><p>Toca «Abrir versión web» desde Safari.</p></li>
+        <li class="card"><h3>Toca Compartir</h3><p>El cuadrado con una flecha hacia arriba. Si no lo ves, está en el botón de los tres puntos.</p></li>
+        <li class="card"><h3>Añadir a pantalla de inicio</h3><p>Desliza hasta encontrarlo y confirma con «Añadir».</p></li>
+        <li class="card"><h3>Ábrela desde el icono</h3><p>La primera vez con internet. Lo anotado antes en Safari no pasa solo: usa un respaldo.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Preguntas</h2>
+      <details><summary>¿Cómo instalo el APK?</summary><p>Ábrelo desde tus descargas. Si Android pregunta, permite instalar aplicaciones desde ese origen. Las versiones nuevas se instalan encima y conservan tus datos.</p></details>
+      <details><summary>Windows muestra un aviso al instalar</summary><p>El instalador no tiene firma de editor. Toca «Más información» y después «Ejecutar de todas formas».</p></details>
+      <details><summary>¿Dónde quedan mis datos?</summary><p>En tu dispositivo. Haz respaldos de vez en cuando: si desinstalas la app, o borras los datos del sitio en la versión web, se pierden.</p></details>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <div class="wrap">Mi Plata, hecha por <a href="https://github.com/rmc03">rmc03</a> · Las cifras de las capturas son de ejemplo.</div>
+</footer>
+
+<script>
+  // El botón principal sigue al equipo desde el que se visita.
+  (function () {
+    var ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var main = document.getElementById('principal'), other = document.getElementById('segundo');
+    if (/Windows/.test(ua)) {
+      main.href = 'https://github.com/rmc03/Mi-Plata/releases/latest/download/MiPlata-Setup.exe';
+      main.querySelector('span').textContent = 'Descargar para Windows';
+    } else if (ios || /Macintosh|X11; Linux/.test(ua)) {
+      main.href = 'app/';
+      main.querySelector('span').textContent = 'Abrir versión web';
+      main.querySelector('svg').replaceWith(other.querySelector('svg'));
+      other.href = ios ? '#iphone' : '#descargar';
+      other.querySelector('span').textContent = ios ? 'Cómo instalarla' : 'Otras descargas';
+    }
+  })();
+</script>
 </body>
 </html>
