@@ -226,11 +226,16 @@ class _MovementsScreenState extends State<MovementsScreen> {
                         child: const Icon(AppIcons.trash2, color: Colors.white),
                       ),
                       onDismissed: (_) => deleteWithUndo(context, t),
+                      // Sin relleno: un renglón por movimiento, sobre el papel.
                       child: Material(
-                        color: context.colors.surfaceContainerLow,
-                        shape: Border(bottom: BorderSide(color: context.line)),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                        type: MaterialType.transparency,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(color: context.line),
+                            ),
+                          ),
                           child: TxTile(
                             t,
                             onTap: () => openTxForm(context, tx: t),

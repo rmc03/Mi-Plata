@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/ledger.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
 
@@ -176,15 +177,11 @@ class _RecurringFormState extends State<_RecurringForm> {
                   await _store.deleteRecurring(item);
                 },
         ),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('Pago')),
-            ButtonSegment(value: true, label: Text('Cobro')),
-          ],
-          selected: {_isIncome},
-          onSelectionChanged: (s) => setState(() {
-            _isIncome = s.first;
+        Segments<bool>(
+          options: const [(false, 'Pago'), (true, 'Cobro')],
+          value: _isIncome,
+          onChanged: (v) => setState(() {
+            _isIncome = v;
             _categoryId = null;
           }),
         ),
@@ -207,6 +204,7 @@ class _RecurringFormState extends State<_RecurringForm> {
           error: _amountError,
         ),
         DropdownButtonFormField<String>(
+          dropdownColor: context.colors.surfaceContainerLow,
           key: ValueKey(_isIncome),
           initialValue: categories.any((c) => c.id == _categoryId)
               ? _categoryId

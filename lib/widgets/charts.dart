@@ -50,10 +50,7 @@ class _BarsChartState extends State<BarsChart> {
         builder: (context, height, _) => Container(
           width: 12,
           height: height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-          ),
+          decoration: BoxDecoration(color: color),
         ),
       ),
     );
@@ -96,7 +93,6 @@ class _BarsChartState extends State<BarsChart> {
                     button: true,
                     label: item.label,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
                       onTap: () => setState(() => _selected = i),
                       child: Container(
                         decoration: BoxDecoration(
@@ -104,7 +100,6 @@ class _BarsChartState extends State<BarsChart> {
                               ? context.colors.surfaceContainerHighest
                                     .withValues(alpha: 0.6)
                               : null,
-                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.end,

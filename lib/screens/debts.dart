@@ -6,6 +6,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
+import '../widgets/ledger.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
 
@@ -353,14 +354,10 @@ class _DebtFormState extends State<_DebtForm> {
       spacing: 12,
       children: [
         const SheetTitle('Nueva deuda'),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: true, label: Text('Por pagar')),
-            ButtonSegment(value: false, label: Text('Por cobrar')),
-          ],
-          selected: {_iOwe},
-          onSelectionChanged: (s) => setState(() => _iOwe = s.first),
+        Segments<bool>(
+          options: const [(true, 'Por pagar'), (false, 'Por cobrar')],
+          value: _iOwe,
+          onChanged: (v) => setState(() => _iOwe = v),
         ),
         TextField(
           controller: _person,

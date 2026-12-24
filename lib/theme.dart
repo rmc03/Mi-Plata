@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'util/app_icons.dart';
 import 'widgets/motion.dart';
+import 'widgets/ledger.dart';
 
 /// Los tonos de un tema en claro o en oscuro.
 class Tones {
@@ -266,11 +267,11 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
         surfaceTint: Colors.transparent,
       );
 
-  final radius = BorderRadius.circular(10);
+  final radius = BorderRadius.circular(2);
   final shape = RoundedRectangleBorder(borderRadius: radius);
-  OutlineInputBorder border(Color color, [double width = 1]) =>
-      OutlineInputBorder(
-        borderRadius: radius,
+  UnderlineInputBorder border(Color color, [double width = 1]) =>
+      UnderlineInputBorder(
+        borderRadius: BorderRadius.zero,
         borderSide: BorderSide(color: color, width: width),
       );
   const button = TextStyle(
@@ -283,7 +284,10 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: background,
+    // El fondo de cada página lo pinta [Paper], bajo la transición.
+    scaffoldBackgroundColor: Colors.transparent,
+    // Si no, las pastillas pintan un rectángulo que tapa el papel.
+    canvasColor: Colors.transparent,
     fontFamily: 'Figtree',
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {
@@ -308,10 +312,10 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
       closeButtonIconBuilder: (_) => const Icon(AppIcons.x),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: background,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      shape: Border(bottom: BorderSide(color: line)),
       titleTextStyle: TextStyle(
         fontFamily: 'Figtree',
         fontSize: 17,
@@ -320,11 +324,11 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: card,
-      border: border(line),
-      enabledBorder: border(line),
-      focusedBorder: border(accent, 1.5),
+      filled: false,
+      contentPadding: const EdgeInsets.fromLTRB(2, 12, 2, 10),
+      border: border(tones.outline),
+      enabledBorder: border(tones.outline),
+      focusedBorder: border(accent, 2),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -337,35 +341,58 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
       backgroundColor: accent,
       foregroundColor: onAccent,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: shape,
     ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: ButtonStyle(
-        shape: WidgetStatePropertyAll(shape),
-        side: WidgetStatePropertyAll(BorderSide(color: line)),
+    tabBarTheme: TabBarThemeData(
+      indicator: UnderlineTabIndicator(
+        borderSide: BorderSide(color: accent, width: 3),
       ),
+      indicatorSize: TabBarIndicatorSize.tab,
+      dividerColor: line,
+      labelColor: ink,
+      unselectedLabelColor: muted,
     ),
     // La marca al tocar una fila sigue las esquinas de las tarjetas.
-    listTileTheme: ListTileThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    ),
+    listTileTheme: const ListTileThemeData(shape: RoundedRectangleBorder()),
+    // Una palabra subrayada; la elegida, con doble raya.
     chipTheme: ChipThemeData(
-      backgroundColor: card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      side: BorderSide(color: line),
+      color: const WidgetStatePropertyAll(Colors.transparent),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      pressElevation: 0,
+      showCheckmark: false,
+      shape: const Underline(),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? BorderSide(color: accent, width: 3)
+            : BorderSide(color: line),
+      ),
+      labelStyle: TextStyle(
+        fontFamily: 'Figtree',
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+        color: muted,
+      ),
+      // Con este se pinta la elegida.
+      secondaryLabelStyle: TextStyle(
+        fontFamily: 'Figtree',
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: line),
+        borderRadius: BorderRadius.circular(4),
+        side: BorderSide(color: tones.outline),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: card,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
       ),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

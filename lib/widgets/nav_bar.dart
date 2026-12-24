@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
+import 'motion.dart';
 
 /// Barra inferior: cuatro secciones y el botón de anotar en el centro.
 class AppNavBar extends StatelessWidget {
@@ -35,7 +36,6 @@ class AppNavBar extends StatelessWidget {
           button: true,
           selected: active,
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
             onTap: () {
               Haptics.play(Haptic.select);
               onSelected(i);
@@ -58,6 +58,14 @@ class AppNavBar extends StatelessWidget {
                     ),
                   ),
                 ),
+                // La raya bajo la sección en la que estás.
+                AnimatedContainer(
+                  duration: motionOf(context),
+                  margin: const EdgeInsets.only(top: 2),
+                  width: active ? 28 : 0,
+                  height: 3,
+                  color: context.colors.primary,
+                ),
               ],
             ),
           ),
@@ -66,15 +74,15 @@ class AppNavBar extends StatelessWidget {
     }
 
     return Material(
-      color: context.colors.surfaceContainerLow,
-      shape: Border(top: BorderSide(color: context.line)),
+      color: context.colors.surface,
+      shape: Border(top: BorderSide(color: context.colors.outline)),
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
           child: SizedBox(
             // Crece con el tamaño de letra del teléfono.
-            height: 38 + MediaQuery.textScalerOf(context).scale(18),
+            height: 42 + MediaQuery.textScalerOf(context).scale(18),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -83,23 +91,11 @@ class AppNavBar extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Center(
-                    child: IconButton.filled(
-                      tooltip: 'Anotar movimiento',
+                    child: _Coin(
                       onPressed: () {
                         Haptics.play(Haptic.select);
                         onAdd();
                       },
-                      style: IconButton.styleFrom(
-                        fixedSize: const Size(52, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: Icon(
-                        AppIcons.plus,
-                        size: 26,
-                        color: context.colors.onPrimary,
-                      ),
                     ),
                   ),
                 ),
@@ -112,4 +108,31 @@ class AppNavBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// El botón de anotar: una moneda, con su filete por dentro.
+class _Coin extends StatelessWidget {
+  const _Coin({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filled(
+    tooltip: 'Anotar movimiento',
+    onPressed: onPressed,
+    padding: EdgeInsets.zero,
+    style: IconButton.styleFrom(
+      fixedSize: const Size(56, 56),
+      shape: const CircleBorder(),
+    ),
+    icon: Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: context.colors.onPrimary, width: 1.5),
+      ),
+      child: Icon(AppIcons.plus, size: 26, color: context.colors.onPrimary),
+    ),
+  );
 }

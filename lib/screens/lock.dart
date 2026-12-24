@@ -6,6 +6,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
+import '../widgets/ledger.dart';
 
 /// Pide el PIN al abrir la app y al volver tras un minuto fuera.
 class LockGate extends StatefulWidget {
@@ -142,77 +143,79 @@ class _PinPadState extends State<PinPad> {
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surface,
-    child: SafeArea(
-      child: _keyboard(
-        Center(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(AppIcons.lock, size: 44, color: context.colors.primary),
-                const SizedBox(height: 16),
-                Text(widget.title, style: context.text.titleLarge),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < 4; i++)
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: CircleAvatar(
-                          radius: 8,
-                          backgroundColor: i < _pin.length
-                              ? context.colors.primary
-                              : context.colors.surfaceContainerHighest,
-                        ),
-                      ),
-                  ],
-                ),
-                SizedBox(
-                  height: 28,
-                  child: Text(
-                    _error ?? '',
-                    style: TextStyle(color: context.expenseColor),
-                  ),
-                ),
-                for (final row in const [
-                  ['1', '2', '3'],
-                  ['4', '5', '6'],
-                  ['7', '8', '9'],
-                  ['', '0', '⌫'],
-                ])
+  Widget build(BuildContext context) => Paper(
+    child: Material(
+      type: MaterialType.transparency,
+      child: SafeArea(
+        child: _keyboard(
+          Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(AppIcons.lock, size: 44, color: context.colors.primary),
+                  const SizedBox(height: 16),
+                  Text(widget.title, style: context.text.titleLarge),
+                  const SizedBox(height: 20),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final key in row)
+                      for (var i = 0; i < 4; i++)
                         Padding(
                           padding: const EdgeInsets.all(8),
-                          child: SizedBox(
-                            width: 72,
-                            height: 64,
-                            child: key.isEmpty
-                                ? null
-                                : TextButton(
-                                    onPressed: () => _press(key),
-                                    child: key == '⌫'
-                                        ? const Icon(
-                                            AppIcons.delete,
-                                            semanticLabel: 'Borrar',
-                                          )
-                                        : Text(
-                                            key,
-                                            style: const TextStyle(
-                                              fontSize: 26,
-                                            ),
-                                          ),
-                                  ),
+                          child: CircleAvatar(
+                            radius: 8,
+                            backgroundColor: i < _pin.length
+                                ? context.colors.primary
+                                : context.colors.surfaceContainerHighest,
                           ),
                         ),
                     ],
                   ),
-              ],
+                  SizedBox(
+                    height: 28,
+                    child: Text(
+                      _error ?? '',
+                      style: TextStyle(color: context.expenseColor),
+                    ),
+                  ),
+                  for (final row in const [
+                    ['1', '2', '3'],
+                    ['4', '5', '6'],
+                    ['7', '8', '9'],
+                    ['', '0', '⌫'],
+                  ])
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final key in row)
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: SizedBox(
+                              width: 72,
+                              height: 64,
+                              child: key.isEmpty
+                                  ? null
+                                  : TextButton(
+                                      onPressed: () => _press(key),
+                                      child: key == '⌫'
+                                          ? const Icon(
+                                              AppIcons.delete,
+                                              semanticLabel: 'Borrar',
+                                            )
+                                          : Text(
+                                              key,
+                                              style: const TextStyle(
+                                                fontSize: 26,
+                                              ),
+                                            ),
+                                    ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ),

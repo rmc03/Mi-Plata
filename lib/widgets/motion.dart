@@ -1,6 +1,8 @@
 // Todo el movimiento de la app, para que se sienta igual en todas partes.
 import 'package:material_ui/material_ui.dart';
 
+import 'ledger.dart';
+
 const motionFast = Duration(milliseconds: 220);
 const motionSlow = Duration(milliseconds: 650);
 
@@ -40,7 +42,10 @@ class SlideFadeTransitions extends PageTransitionsBuilder {
             end: Offset.zero,
           ).chain(curve),
         ),
-        child: FadeTransition(opacity: animation.drive(curve), child: child),
+        child: FadeTransition(
+          opacity: animation.drive(curve),
+          child: Paper(child: child),
+        ),
       ),
     );
   }

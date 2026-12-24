@@ -9,6 +9,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/ledger.dart';
 import 'accounts.dart';
 import 'backup.dart';
 import 'budgets.dart';
@@ -267,13 +268,15 @@ class _Balance extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Amount(
-              total,
-              currency: currency,
-              style: const TextStyle(
-                fontSize: 38,
-                height: 1.25,
-                fontWeight: FontWeight.w700,
+            child: DoubleRule(
+              child: Amount(
+                total,
+                currency: currency,
+                style: const TextStyle(
+                  fontSize: 38,
+                  height: 1.25,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -285,7 +288,7 @@ class _Balance extends StatelessWidget {
                 children: [
                   for (final c in currencies)
                     ChoiceChip(
-                      label: Text(c, style: const TextStyle(fontSize: 12)),
+                      label: Text(c),
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
                       selected: c == currency,
@@ -301,21 +304,18 @@ class _Balance extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: SizedBox(
-                    height: 8,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 2,
-                      children: [
-                        for (final (i, e) in parts.indexed)
-                          Expanded(
-                            flex: (e.value * 1000 / sum).round().clamp(1, 1000),
-                            child: ColoredBox(color: shade(i)),
-                          ),
-                      ],
-                    ),
+                SizedBox(
+                  height: 4,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 2,
+                    children: [
+                      for (final (i, e) in parts.indexed)
+                        Expanded(
+                          flex: (e.value * 1000 / sum).round().clamp(1, 1000),
+                          child: ColoredBox(color: shade(i)),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -451,8 +451,21 @@ class _MonthFlow extends StatelessWidget {
               // Dos solas se separan un poco más.
               spacing: cells.length == 2 ? 48 : _gap,
               children: [
-                for (final cell in cells)
-                  SizedBox(width: (box.maxWidth - 2 * _gap) / 3, child: cell),
+                for (final (i, cell) in cells.indexed)
+                  SizedBox(
+                    width: (box.maxWidth - 2 * _gap) / 3,
+                    child: DecoratedBox(
+                      // Una raya entre cifra y cifra.
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: i == 0
+                              ? BorderSide.none
+                              : BorderSide(color: context.line),
+                        ),
+                      ),
+                      child: cell,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -480,8 +493,12 @@ class _Panel extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 6, 0),
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.only(left: 4),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.line)),
+          ),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -493,7 +510,9 @@ class _Panel extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: context.text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -597,25 +616,32 @@ class _Action extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
     child: Opacity(
       opacity: onTap == null ? 0.45 : 1,
-      child: AppCard(
+      child: InkWell(
         onTap: onTap,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        child: Column(
-          children: [
-            Icon(icon, size: 20, color: context.colors.primary),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: context.colors.outline, width: 2),
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 20, color: context.colors.primary),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

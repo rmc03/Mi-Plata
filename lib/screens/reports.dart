@@ -11,6 +11,7 @@ import '../util/icons.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/ledger.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -77,15 +78,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
           style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('Por mes')),
-            ButtonSegment(value: true, label: Text('Por año')),
-          ],
-          selected: {_yearly},
-          onSelectionChanged: (s) => setState(() {
-            _yearly = s.first;
+        Segments<bool>(
+          options: const [(false, 'Por mes'), (true, 'Por año')],
+          value: _yearly,
+          onChanged: (yearly) => setState(() {
+            _yearly = yearly;
             _offset = 0;
           }),
         ),
@@ -125,14 +122,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
             children: [
               _line(
                 stats.balance >= 0 ? 'Sobrante' : 'Déficit',
-                Amount(
-                  stats.balance.abs(),
-                  currency: code,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: stats.balance >= 0
-                        ? context.incomeColor
-                        : context.expenseColor,
+                DoubleRule(
+                  color: context.colors.outline,
+                  child: Amount(
+                    stats.balance.abs(),
+                    currency: code,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: stats.balance >= 0
+                          ? context.incomeColor
+                          : context.expenseColor,
+                    ),
                   ),
                 ),
               ),
@@ -171,15 +171,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
           child: Resize(
             child: Column(
               children: [
-                SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Gastos')),
-                    ButtonSegment(value: true, label: Text('Ingresos')),
-                  ],
-                  selected: {_showIncome},
-                  onSelectionChanged: (s) =>
-                      setState(() => _showIncome = s.first),
+                SizedBox(
+                  width: 220,
+                  child: Segments<bool>(
+                    options: const [(false, 'Gastos'), (true, 'Ingresos')],
+                    value: _showIncome,
+                    onChanged: (v) => setState(() => _showIncome = v),
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Amount(
@@ -279,8 +277,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _line(String label, Widget value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
+  /// Una fila de la cuenta, con su renglón.
+  Widget _line(String label, Widget value) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.line)),
+    ),
     child: Row(
       children: [
         Expanded(child: Text(label)),

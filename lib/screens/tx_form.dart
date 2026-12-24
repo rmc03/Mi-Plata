@@ -10,6 +10,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/ledger.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
 
@@ -531,27 +532,17 @@ class _TxFormScreenState extends State<TxFormScreen> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
-                  SegmentedButton<TxType>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: TxType.expense,
-                        label: Text('Gasto'),
-                      ),
-                      ButtonSegment(
-                        value: TxType.income,
-                        label: Text('Ingreso'),
-                      ),
-                      ButtonSegment(
-                        value: TxType.transfer,
-                        label: Text('Transferir'),
-                      ),
+                  Segments<TxType>(
+                    options: const [
+                      (TxType.expense, 'Gasto'),
+                      (TxType.income, 'Ingreso'),
+                      (TxType.transfer, 'Transferir'),
                     ],
-                    selected: {_type},
-                    onSelectionChanged: (s) {
+                    value: _type,
+                    onChanged: (type) {
                       Haptics.play(Haptic.select);
                       setState(() {
-                        _type = s.first;
+                        _type = type;
                         _categoryId = null;
                       });
                     },
@@ -604,7 +595,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
                             focusedBorder: UnderlineInputBorder(
                               borderSide: BorderSide(
                                 color: context.colors.primary,
-                                width: 2,
+                                width: 3,
                               ),
                             ),
                           ),
@@ -729,18 +720,17 @@ class _CategoryItem extends StatelessWidget {
       selected: selected,
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Container(
-          margin: const EdgeInsets.all(2),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              width: 2,
-              color: selected ? color : Colors.transparent,
+          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+          padding: const EdgeInsets.only(top: 6, bottom: 6),
+          decoration: ShapeDecoration(
+            shape: Underline(
+              side: BorderSide(
+                color: selected ? context.colors.primary : context.line,
+                width: selected ? 3 : 1,
+              ),
             ),
-            color: selected ? color.withValues(alpha: 0.10) : null,
           ),
           child: Column(
             children: [

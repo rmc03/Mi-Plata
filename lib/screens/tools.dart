@@ -7,6 +7,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
+import '../widgets/ledger.dart';
 import 'home.dart';
 import 'rates.dart';
 import '../util/app_icons.dart';
@@ -143,14 +144,10 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
       ),
       body: Column(
         children: [
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: [
-              for (final c in _notes.keys)
-                ButtonSegment(value: c, label: Text(c)),
-            ],
-            selected: {_currency},
-            onSelectionChanged: (s) => setState(() => _currency = s.first),
+          Segments<String>(
+            options: [for (final c in _notes.keys) (c, c)],
+            value: _currency,
+            onChanged: (c) => setState(() => _currency = c),
           ),
           const SizedBox(height: 8),
           Expanded(

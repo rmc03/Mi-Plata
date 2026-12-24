@@ -7,6 +7,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import 'motion.dart';
+import 'ledger.dart';
 import '../util/icons.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
@@ -30,16 +31,21 @@ class AppCard extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: color ?? context.colors.surfaceContainerLow,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-      side: BorderSide(color: context.line),
+  Widget build(BuildContext context) => DecoratedBox(
+    // Sin caja: una raya arriba y el margen de color, como en un libro.
+    decoration: BoxDecoration(
+      color: color,
+      border: Border(
+        top: BorderSide(color: context.colors.outline),
+        left: BorderSide(color: context.colors.primary, width: 2),
+      ),
     ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(padding: padding, child: child),
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
     ),
   );
 }
@@ -53,25 +59,33 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 18, 0, 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: context.text.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+    padding: const EdgeInsets.fromLTRB(4, 16, 0, 10),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.line)),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 34),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: context.text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
+            if (action != null)
+              TextButton(onPressed: onAction, child: Text(action!)),
+          ],
         ),
-        if (action != null)
-          TextButton(onPressed: onAction, child: Text(action!)),
-      ],
+      ),
     ),
   );
 }
 
-/// Icono en un recuadro neutro; el color del elemento solo tiñe el trazo.
+/// El icono suelto, con un toque del color de su elemento.
 class IconBubble extends StatelessWidget {
   const IconBubble(this.icon, this.color, {super.key, this.size = 40});
 
@@ -80,16 +94,12 @@ class IconBubble extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox(
     width: size,
     height: size,
-    decoration: BoxDecoration(
-      color: context.colors.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(size * 0.25),
-    ),
     child: Icon(
       icon,
-      size: size * 0.52,
+      size: size * 0.56,
       color: Color.lerp(color, context.colors.onSurface, 0.3),
     ),
   );
@@ -142,15 +152,14 @@ class EmptyState extends StatelessWidget {
 }
 
 class ProgressBar extends StatelessWidget {
-  const ProgressBar(this.value, this.color, {super.key, this.height = 6});
+  const ProgressBar(this.value, this.color, {super.key, this.height = 3});
 
   final double value;
   final Color color;
   final double height;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(height),
+  Widget build(BuildContext context) => ClipRect(
     child: TweenAnimationBuilder<double>(
       key: ValueKey(ScreenEntry.of(context)),
       tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
@@ -663,15 +672,15 @@ class IconChooser extends StatelessWidget {
     children: [
       for (final e in categoryIcons.entries)
         InkWell(
-          borderRadius: BorderRadius.circular(14),
           onTap: () => onChanged(e.key),
           child: Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                width: 2,
-                color: value == e.key ? color : Colors.transparent,
+              border: Border(
+                bottom: BorderSide(
+                  width: 3,
+                  color: value == e.key ? color : Colors.transparent,
+                ),
               ),
             ),
             child: IconBubble(e.value, color, size: 40),
@@ -698,7 +707,6 @@ class DateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(16),
     onTap: () async {
       final picked = await showDatePicker(
         context: context,
@@ -882,9 +890,14 @@ class ThemePicker extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 isSelected: store.settings.theme == id,
                 style: IconButton.styleFrom(
-                  backgroundColor: store.settings.theme == id
-                      ? context.colors.secondaryContainer
-                      : null,
+                  shape: Underline(
+                    side: BorderSide(
+                      width: 3,
+                      color: store.settings.theme == id
+                          ? context.colors.primary
+                          : Colors.transparent,
+                    ),
+                  ),
                 ),
                 onPressed: () => mode(id),
                 icon: Icon(
@@ -929,24 +942,10 @@ class ThemePicker extends StatelessWidget {
                 ),
             ],
           ),
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-            ),
-            segments: [
-              for (final (id, label, _) in _modes)
-                ButtonSegment(
-                  value: id,
-                  // En un teléfono angosto se achica en vez de partirse.
-                  label: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, maxLines: 1, softWrap: false),
-                  ),
-                ),
-            ],
-            selected: {store.settings.theme},
-            onSelectionChanged: (s) => mode(s.first),
+          Segments<String>(
+            options: [for (final (id, label, _) in _modes) (id, label)],
+            value: store.settings.theme,
+            onChanged: mode,
           ),
         ],
       ),
