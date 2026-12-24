@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -41,7 +42,10 @@ class MiPlataApp extends StatelessWidget {
           scrollBehavior: const MaterialScrollBehavior().copyWith(
             dragDevices: PointerDeviceKind.values.toSet(),
           ),
-          builder: (context, child) => _Frame(child: LockGate(child: child!)),
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: systemBars(Theme.of(context)),
+            child: _Frame(child: LockGate(child: child!)),
+          ),
           home: Device.isIosBrowser && !store.settings.installGuideSeen
               ? const InstallGuideScreen(firstRun: true)
               : store.settings.onboarded

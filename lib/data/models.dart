@@ -34,10 +34,14 @@ enum AccountKind {
   cash('Efectivo'),
   card('Tarjeta'),
   bank('Cuenta bancaria'),
-  wallet('Billetera digital');
+  wallet('Billetera digital'),
+  mobile('Saldo móvil');
 
   const AccountKind(this.label);
   final String label;
+
+  /// Su dinero se mueve por transferencia.
+  bool get isTransfer => this == card || this == bank;
 }
 
 enum TxType {

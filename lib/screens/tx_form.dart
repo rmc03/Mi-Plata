@@ -66,7 +66,7 @@ class _NeutralSheet extends StatelessWidget {
       TxTile(tx, showDate: true),
       const SizedBox(height: 8),
       Text(
-        'Este movimiento cambia el saldo pero no cuenta como ingreso ni gasto.',
+        'Este movimiento cambia tu dinero pero no cuenta como ingreso ni gasto.',
         style: TextStyle(color: context.muted),
       ),
       const SizedBox(height: 16),
@@ -361,7 +361,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
             SheetTitle(title),
             for (final a in accounts)
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 leading: IconBubble(accountIcon(a.kind), Color(a.color)),
                 title: Text(a.name),
                 subtitle: Text(
@@ -392,7 +392,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
             const SheetTitle('Fecha'),
             for (final (label, day) in [('Hoy', today), ('Ayer', yesterday)])
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 title: Text(label),
                 subtitle: Text(fullDate(day)),
                 trailing: dayOf(_date) == day
@@ -401,7 +401,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
                 onTap: () => Navigator.pop(context, day),
               ),
             ListTile(
-              contentPadding: EdgeInsets.zero,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               leading: const Icon(AppIcons.calendar),
               title: const Text('Otra fecha'),
               onTap: () async {

@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
+import 'package:mi_plata/util/haptics.dart';
 
 import 'support.dart';
 
@@ -320,7 +321,7 @@ void main() {
     await tap(tester, find.text('Acerca de'));
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
-    expect(find.text('Versión 1.0.1'), findsOneWidget);
+    expect(find.text('Versión 1.0.2'), findsOneWidget);
   });
 
   testWidgets('los avisos se ajustan y la vibración se puede quitar', (
@@ -350,13 +351,16 @@ void main() {
     await tap(tester, find.text('Recordarme anotar mis gastos'));
     expect(store.settings.dailyReminder, isTrue);
 
-    await tester.scrollUntilVisible(find.text('Borrar'), 200);
-    await tap(tester, find.text('Borrar'));
+    // Con la vibración puesta, cada acción manda la suya; sin ella, ninguna.
+    Haptics.play(Haptic.delete);
     expect(calls, contains('vibrate delete'));
 
+    await tester.scrollUntilVisible(find.text('Vibrar'), 200);
+    expect(find.byType(ActionChip), findsNothing);
     await tap(tester, find.text('Vibrar'));
-    calls.clear();
     expect(store.settings.vibration, isFalse);
+    calls.clear();
+    Haptics.play(Haptic.delete);
     expect(calls.where((c) => c.startsWith('vibrate')), isEmpty);
   });
 
@@ -376,5 +380,71 @@ void main() {
     await tester.scrollUntilVisible(find.text('Seguir en el navegador'), 200);
     await tap(tester, find.text('Seguir en el navegador'));
     expect(store.settings.installGuideSeen, isTrue);
+  });
+
+  testWidgets('varias tarjetas suman la transferencia CUP', (tester) async {
+    usePhone(tester);
+    final store = emptyStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, find.text('Comenzar'));
+    await reveal(tester, find.text('Añadir otra tarjeta'));
+    await tap(tester, find.text('Añadir otra tarjeta'));
+
+    Finder field(String label, int i) =>
+        find.widgetWithText(TextField, label).at(i);
+    const name = 'Nombre o banco (opcional)';
+    // Los saldos: el efectivo y las dos tarjetas.
+    await reveal(tester, field(name, 1));
+    await tester.enterText(field(name, 0), 'BPA');
+    await tester.enterText(field('Cuánto tienes', 1), '3000');
+    await tester.enterText(field('Cuánto tienes', 2), '1500');
+    await tester.pumpAndSettle();
+    expect(find.text('Transferencia CUP: 4,500 CUP'), findsOneWidget);
+
+    await reveal(tester, find.text('Saldo móvil'));
+    await tap(tester, find.text('Saldo móvil'));
+    await tap(tester, find.text('Continuar'));
+    await tap(tester, find.text('Listo'));
+
+    expect(store.accounts.map((a) => a.name), [
+      'Efectivo CUP',
+      'BPA',
+      'Tarjeta CUP 2',
+      'Saldo móvil',
+    ]);
+    expect(store.groupedAccounts.map((g) => g.length), [1, 2, 1]);
+    await reveal(tester, find.text('Transferencia CUP'));
+    expect(find.text('2 tarjetas'), findsOneWidget);
+    expect(find.text('4,500 CUP'), findsWidgets);
+  });
+
+  testWidgets('se puede pasar a modo claro y la barra de estado se lee', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    Brightness? statusIcons() => tester
+        .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+          find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+        )
+        .value
+        .statusBarIconBrightness;
+
+    expect(statusIcons(), Brightness.light);
+    await store.updateSettings((v) => v.theme = 'light');
+    await tester.pumpAndSettle();
+    expect(statusIcons(), Brightness.dark);
+  });
+
+  testWidgets('el tema se puede elegir en la bienvenida', (tester) async {
+    usePhone(tester);
+    final store = emptyStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await reveal(tester, find.text('Claro'));
+    await tap(tester, find.text('Claro'));
+    expect(store.settings.theme, 'light');
   });
 }

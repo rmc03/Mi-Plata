@@ -227,11 +227,11 @@ Future<void> setUpFonts() async {
   Future<ByteData> read(String path) async =>
       ByteData.sublistView(await File(path).readAsBytes());
 
-  final manrope = FontLoader('Manrope');
-  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-    manrope.addFont(read('assets/fonts/Manrope-$w.ttf'));
+  final figtree = FontLoader('Figtree');
+  for (final w in ['Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    figtree.addFont(read('assets/fonts/Figtree-$w.ttf'));
   }
-  await manrope.load();
+  await figtree.load();
   final appIcons = FontLoader('Iconos')
     ..addFont(read('assets/fonts/Iconos.ttf'));
   await appIcons.load();

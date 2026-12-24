@@ -241,13 +241,13 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                     ),
                     if (accounts.isNotEmpty && total > 0)
                       PopupMenuButton<Account>(
-                        tooltip: 'Usar como saldo',
+                        tooltip: 'Guardar en billetera',
                         onSelected: (a) async {
                           final messenger = ScaffoldMessenger.of(context);
                           final ok = await confirm(
                             context,
                             'Ajustar ${a.name}',
-                            'El saldo pasará de '
+                            'La billetera pasará de '
                                 '${money(store.balanceOf(a.id), a.currency)} a '
                                 '${money(total, a.currency)}.',
                             action: 'Ajustar',
@@ -255,14 +255,16 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                           if (!ok) return;
                           await store.adjustBalance(a.id, total);
                           messenger.showSnackBar(
-                            const SnackBar(content: Text('Saldo actualizado')),
+                            const SnackBar(
+                              content: Text('Billetera actualizada'),
+                            ),
                           );
                         },
                         itemBuilder: (_) => [
                           for (final a in accounts)
                             PopupMenuItem(value: a, child: Text(a.name)),
                         ],
-                        child: const Chip(label: Text('Usar como saldo')),
+                        child: const Chip(label: Text('Guardar en billetera')),
                       ),
                   ],
                 ),

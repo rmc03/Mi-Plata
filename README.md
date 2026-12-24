@@ -13,11 +13,12 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Informes:** por mes o año, por categoría y evolución de ingresos y gastos.
 - **Planificación:** presupuestos, metas de ahorro, deudas y pagos fijos.
 - **Herramientas:** convertidor y contador de billetes.
+- **Tema:** claro, oscuro o automático, desde la bienvenida o en Ajustes.
 - **Avisos:** pagos fijos, deudas, metas, respaldo del mes y, si quieres, un
   recordatorio diario. En Android y Windows llegan con la app cerrada; en la web,
   solo mientras está abierta. Sin servidores: los programa el propio equipo.
 - **Vibración (Android):** un nivel distinto por acción.
-- **Seguridad:** PIN, ocultar saldos, respaldo completo y exportación a CSV.
+- **Seguridad:** PIN, ocultar cantidades, respaldo completo y exportación a CSV.
 
 ## Descargar
 
@@ -83,7 +84,7 @@ flutter run
 | `lib/util` | Formato de números y fechas, calculadora |
 | `test` | Pruebas de la lógica y de la interfaz |
 
-La tipografía es Manrope (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de
+La tipografía es Figtree (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de
 Hugeicons (licencia MIT, ver `assets/fonts/LICENSE-Hugeicons.txt`); para añadir
 uno, ver `tool/iconos.py`.
 

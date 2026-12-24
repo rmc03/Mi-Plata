@@ -6,7 +6,6 @@ import '../data/device.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
-import '../util/haptics.dart';
 import '../widgets/common.dart';
 
 /// Qué avisa la app, a qué hora y cómo vibra.
@@ -21,15 +20,6 @@ class _RemindersScreenState extends State<RemindersScreen>
     with WidgetsBindingObserver {
   /// null mientras Android no contesta.
   bool? _allowed;
-
-  static const _levels = [
-    (Haptic.tap, 'Tecla'),
-    (Haptic.select, 'Cambiar'),
-    (Haptic.success, 'Guardar'),
-    (Haptic.delete, 'Borrar'),
-    (Haptic.warning, 'Aviso'),
-    (Haptic.error, 'Error'),
-  ];
 
   @override
   void initState() {
@@ -200,21 +190,6 @@ class _RemindersScreenState extends State<RemindersScreen>
                     onChanged: (v) =>
                         store.updateSettings((s) => s.vibration = v),
                   ),
-                  if (settings.vibration)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final (kind, label) in _levels)
-                            ActionChip(
-                              label: Text(label),
-                              onPressed: () => Haptics.play(kind),
-                            ),
-                        ],
-                      ),
-                    ),
                 ],
               ),
             ),

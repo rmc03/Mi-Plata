@@ -52,8 +52,8 @@ class HomeScreen extends StatelessWidget {
             ),
             IconButton(
               tooltip: settings.hideBalances
-                  ? 'Mostrar saldos'
-                  : 'Ocultar saldos',
+                  ? 'Mostrar cantidades'
+                  : 'Ocultar cantidades',
               onPressed: () =>
                   store.updateSettings((s) => s.hideBalances = !s.hideBalances),
               icon: Icon(
@@ -99,7 +99,16 @@ class HomeScreen extends StatelessWidget {
             ('Administrar', () => push(context, const AccountsScreen())),
           ],
           children: [
-            for (final a in accounts) _AccountRow(a),
+            for (final group in store.groupedAccounts)
+              if (group.length == 1)
+                _AccountRow(group.single)
+              else
+                Column(
+                  children: [
+                    TransferHeader(group),
+                    for (final a in group) _AccountRow(a, nested: true),
+                  ],
+                ),
             if (accounts.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -177,11 +186,6 @@ class HomeScreen extends StatelessWidget {
         if ((month.expenseByCategory[b.key] ?? 0) > b.value)
           store.category(b.key)?.name ?? '',
     ];
-    final last = store.settings.lastBackup;
-    final needsBackup =
-        store.data.txs.length >= 10 &&
-        (last == null || store.now().difference(last).inDays >= 30);
-
     return [
       if (store.saveError != null)
         alert(
@@ -210,21 +214,11 @@ class HomeScreen extends StatelessWidget {
           context.expenseColor,
           () => push(context, const BudgetsScreen()),
         ),
-      if (needsBackup)
-        alert(
-          AppIcons.databaseBackup,
-          'Haz un respaldo',
-          last == null
-              ? 'Sin una copia puedes perder tus datos.'
-              : 'El último fue el ${fullDate(last)}.',
-          context.colors.primary,
-          () => push(context, const BackupScreen()),
-        ),
     ];
   }
 }
 
-/// Saldo total y de qué monedas se compone.
+/// Dinero total y de qué monedas se compone.
 class _Balance extends StatelessWidget {
   const _Balance();
 
@@ -259,7 +253,7 @@ class _Balance extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Saldo total',
+            'Dinero total',
             style: TextStyle(color: context.muted, fontSize: 13),
           ),
           FittedBox(
@@ -387,7 +381,7 @@ class _MonthFlow extends StatelessWidget {
             children: [
               cell('Ingresos', '+${number(month.income)}', context.incomeColor),
               cell('Gastos', '−${number(month.expense)}', context.expenseColor),
-              // Sin céntimos: es una orientación, no un saldo.
+              // Sin céntimos: es una orientación, no dinero exacto.
               cell(
                 'Por día',
                 number(daily.perDay ~/ 100 * 100),
@@ -464,8 +458,11 @@ class _Panel extends StatelessWidget {
 }
 
 class _AccountRow extends StatelessWidget {
-  const _AccountRow(this.account);
+  const _AccountRow(this.account, {this.nested = false});
   final Account account;
+
+  /// Dentro de un grupo de transferencia.
+  final bool nested;
 
   @override
   Widget build(BuildContext context) {
@@ -477,10 +474,14 @@ class _AccountRow extends StatelessWidget {
     return InkWell(
       onTap: () => push(context, AccountScreen(account.id)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: EdgeInsets.fromLTRB(nested ? 30 : 14, 10, 14, 10),
         child: Row(
           children: [
-            IconBubble(accountIcon(account.kind), Color(account.color)),
+            IconBubble(
+              accountIcon(account.kind),
+              Color(account.color),
+              size: nested ? 32 : 40,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

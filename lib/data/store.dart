@@ -86,6 +86,26 @@ class Store extends ChangeNotifier {
   List<Account> get accounts =>
       data.accounts.where((a) => !a.archived || balanceOf(a.id) != 0).toList();
 
+  /// Las billeteras en orden. Las tarjetas y cuentas de una misma moneda van
+  /// en un grupo, porque entre todas son la transferencia en esa moneda.
+  List<List<Account>> get groupedAccounts {
+    final result = <List<Account>>[];
+    final transfers = <String, List<Account>>{};
+    for (final a in accounts) {
+      final group = a.kind.isTransfer ? transfers[a.currency] : null;
+      if (group != null) {
+        group.add(a);
+      } else {
+        result.add([a]);
+        if (a.kind.isTransfer) transfers[a.currency] = result.last;
+      }
+    }
+    return result;
+  }
+
+  int totalOf(List<Account> group) =>
+      group.fold(0, (sum, a) => sum + balanceOf(a.id));
+
   Account? account(String? id) =>
       data.accounts.where((a) => a.id == id).firstOrNull;
 
@@ -186,7 +206,8 @@ class Store extends ChangeNotifier {
   }
 
   /// Pesos que se pueden gastar cada día hasta el próximo cobro (o hasta fin
-  /// de mes si no hay ingresos fijos). Solo cuenta las billeteras en CUP.
+  /// de mes si no hay ingresos fijos). Solo cuenta las billeteras en CUP, sin
+  /// el saldo del móvil, que no sirve para comprar.
   ({int perDay, int days, bool payday}) get dailyAllowance {
     final today = now();
     final payday = nextPayday;
@@ -197,7 +218,10 @@ class Store extends ChangeNotifier {
       until.month,
       until.day,
     ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
-    final cup = balanceByCurrency['CUP'] ?? 0;
+    final cup = totalOf([
+      for (final a in data.accounts)
+        if (a.currency == 'CUP' && a.kind != AccountKind.mobile) a,
+    ]);
     return (
       perDay: cup <= 0 ? 0 : cup ~/ days,
       days: days,
@@ -354,7 +378,7 @@ class Store extends ChangeNotifier {
         currency: a.currency,
         rate: rateOf(a.currency),
         date: now(),
-        note: 'Ajuste de saldo',
+        note: 'Ajuste de dinero',
         ref: TxRef.adjustment,
       ),
     );

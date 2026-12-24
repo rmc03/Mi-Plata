@@ -50,4 +50,5 @@ IconData accountIcon(AccountKind kind) => switch (kind) {
   AccountKind.card => AppIcons.creditCard,
   AccountKind.bank => AppIcons.landmark,
   AccountKind.wallet => AppIcons.wallet,
+  AccountKind.mobile => AppIcons.smartphone,
 };

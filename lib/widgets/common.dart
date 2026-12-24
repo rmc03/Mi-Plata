@@ -10,7 +10,7 @@ import '../util/icons.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
 
-/// Texto de dinero que se oculta con el modo "ocultar saldos".
+/// Texto de dinero que se oculta con el modo "ocultar cantidades".
 String shown(BuildContext context, String text) =>
     context.read<Store>().settings.hideBalances ? '••••' : text;
 
@@ -237,7 +237,7 @@ class TxTile extends StatelessWidget {
       case TxType.moneyIn || TxType.moneyOut:
         final incoming = tx.type == TxType.moneyIn;
         title = switch (tx.ref) {
-          TxRef.adjustment => 'Ajuste de saldo',
+          TxRef.adjustment => 'Ajuste de dinero',
           TxRef.debtPayment => incoming ? 'Cobro de deuda' : 'Pago de deuda',
           _ => incoming ? 'Préstamo recibido' : 'Préstamo entregado',
         };
@@ -714,4 +714,72 @@ class FieldRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// La suma de las tarjetas y cuentas de una moneda.
+class TransferHeader extends StatelessWidget {
+  const TransferHeader(this.group, {super.key});
+  final List<Account> group;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final currency = group.first.currency;
+    final total = store.totalOf(group);
+    final cards = group.every((a) => a.kind == AccountKind.card);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      child: Row(
+        children: [
+          IconBubble(AppIcons.arrowLeftRight, context.colors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  currency == 'CUP'
+                      ? 'Transferencia CUP'
+                      : 'Tarjetas $currency',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  '${group.length} ${cards ? 'tarjetas' : 'cuentas'}',
+                  style: TextStyle(color: context.muted, fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            shown(context, money(total, currency)),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: total < 0 ? context.expenseColor : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Automático, claro u oscuro.
+class ThemePicker extends StatelessWidget {
+  const ThemePicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    return SegmentedButton<String>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: 'system', label: Text('Automático')),
+        ButtonSegment(value: 'light', label: Text('Claro')),
+        ButtonSegment(value: 'dark', label: Text('Oscuro')),
+      ],
+      selected: {store.settings.theme},
+      onSelectionChanged: (s) => store.updateSettings((v) => v.theme = s.first),
+    );
+  }
 }

@@ -38,42 +38,36 @@ class AccountsScreen extends StatelessWidget {
               title: 'Sin billeteras',
               message: 'Crea una para empezar a anotar movimientos.',
             ),
-          for (final a in store.accounts)
+          for (final group in store.groupedAccounts)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: AppCard(
-                onTap: () => push(context, AccountScreen(a.id)),
-                child: Row(
-                  children: [
-                    IconBubble(accountIcon(a.kind), Color(a.color)),
-                    const SizedBox(width: 12),
-                    Expanded(
+              child: group.length == 1
+                  ? AppCard(
+                      onTap: () =>
+                          push(context, AccountScreen(group.single.id)),
+                      child: _AccountLine(group.single),
+                    )
+                  : AppCard(
+                      padding: EdgeInsets.zero,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            a.name,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            '${a.kind.label} · ${a.currency}',
-                            style: TextStyle(color: context.muted),
-                          ),
+                          TransferHeader(group),
+                          for (final a in group)
+                            InkWell(
+                              onTap: () => push(context, AccountScreen(a.id)),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  30,
+                                  10,
+                                  16,
+                                  10,
+                                ),
+                                child: _AccountLine(a),
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                    Text(
-                      shown(context, money(store.balanceOf(a.id), a.currency)),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: store.balanceOf(a.id) < 0
-                            ? context.expenseColor
-                            : null,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           if (store.balanceByCurrency.isNotEmpty) ...[
             const SectionTitle('Total por moneda'),
@@ -99,6 +93,45 @@ class AccountsScreen extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _AccountLine extends StatelessWidget {
+  const _AccountLine(this.account);
+  final Account account;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final balance = store.balanceOf(account.id);
+    return Row(
+      children: [
+        IconBubble(accountIcon(account.kind), Color(account.color)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                account.name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                '${account.kind.label} · ${account.currency}',
+                style: TextStyle(color: context.muted),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          shown(context, money(balance, account.currency)),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: balance < 0 ? context.expenseColor : null,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -152,7 +185,7 @@ class AccountScreen extends StatelessWidget {
             child: AppCard(
               child: Column(
                 children: [
-                  Text('Saldo', style: TextStyle(color: context.muted)),
+                  Text('Dinero', style: TextStyle(color: context.muted)),
                   FittedBox(
                     child: Text(
                       shown(context, money(store.balanceOf(a.id), a.currency)),
@@ -179,7 +212,7 @@ class AccountScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(AppIcons.slidersHorizontal),
-                    label: const Text('Ajustar saldo'),
+                    label: const Text('Ajustar dinero'),
                   ),
                 ],
               ),
@@ -230,7 +263,7 @@ class _AccountFormState extends State<_AccountForm> {
     if (initial == null) {
       Haptics.play(Haptic.error);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El saldo inicial no es válido')),
+        const SnackBar(content: Text('La cantidad inicial no es válida')),
       );
       return;
     }
@@ -268,7 +301,7 @@ class _AccountFormState extends State<_AccountForm> {
         builder: (context) => AlertDialog(
           title: const Text('Todavía tiene dinero'),
           content: const Text(
-            'Transfiere o ajusta el saldo a cero antes de eliminarla.',
+            'Transfiere o ajústalo a cero antes de eliminarla.',
           ),
           actions: [
             TextButton(
@@ -297,7 +330,13 @@ class _AccountFormState extends State<_AccountForm> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: 'Nombre', errorText: _error),
+          decoration: InputDecoration(
+            labelText: 'Nombre',
+            hintText: _kind == AccountKind.card
+                ? 'BPA, BANDEC, Metropolitano…'
+                : null,
+            errorText: _error,
+          ),
         ),
         Wrap(
           spacing: 8,
@@ -323,7 +362,7 @@ class _AccountFormState extends State<_AccountForm> {
         MoneyField(
           controller: _initial,
           currency: _currency,
-          label: 'Saldo inicial',
+          label: 'Dinero inicial',
         ),
         ColorPicker(
           value: _color,

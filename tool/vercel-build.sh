@@ -29,4 +29,4 @@ cp -r site/. build/site/
 cp -r build/web build/site/app
 cp assets/icono.png build/site/img/
 cp web/favicon.png build/site/
-cp assets/fonts/Manrope-{Regular,SemiBold,Bold}.ttf build/site/fonts/
+cp assets/fonts/Figtree-{Medium,Bold,ExtraBold}.ttf build/site/fonts/

@@ -428,4 +428,25 @@ void main() {
       expect(expanded.map((r) => r.id).toSet(), hasLength(3));
     });
   });
+
+  test('el saldo del móvil no entra en lo que puedes gastar por día', () async {
+    final s = Store(
+      KeyValueStorage((_) => null, (_, _) async {}),
+      AppData(),
+      clock: () => DateTime(2026, 12, 22),
+    );
+    await s.saveAccount(account('a', 'Efectivo', 'CUP', initial: 100000));
+    await s.saveAccount(
+      Account(
+        id: 'm',
+        name: 'Saldo móvil',
+        currency: 'CUP',
+        kind: AccountKind.mobile,
+        color: 0,
+        initial: 50000,
+      ),
+    );
+    expect(s.balanceByCurrency['CUP'], 150000);
+    expect(s.dailyAllowance.perDay, 10000);
+  });
 }
