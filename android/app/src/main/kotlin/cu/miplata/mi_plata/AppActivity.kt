@@ -12,9 +12,12 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class AppActivity : FlutterActivity() {
     /** Quien espera la respuesta al diálogo de permiso. */
     private var pending: MethodChannel.Result? = null
+
+    /** El color del icono que pide la app; se cambia al salir de ella. */
+    private var icon: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,6 +29,10 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mi_plata/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "icon" -> {
+                        icon = call.arguments as String
+                        result.success(null)
+                    }
                     "vibrate" -> {
                         Haptics.play(this, call.arguments as String)
                         result.success(null)
@@ -47,6 +54,12 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // Cambiar el icono con la app delante la cerraría en algunos teléfonos.
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) icon?.let { LauncherIcon.apply(this, it) }
     }
 
     private fun allowed(): Boolean =

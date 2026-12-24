@@ -468,6 +468,47 @@ void main() {
     expect(store.settings.palette, 'azul');
   });
 
+  testWidgets('los temas caben en un teléfono angosto', (tester) async {
+    usePhone(tester, size: const Size(320, 640));
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Ajustes'));
+    await reveal(tester, find.text('Automático'));
+    // Los tres modos en un solo renglón.
+    final height = tester.getSize(find.text('Claro')).height;
+    expect(tester.getSize(find.text('Automático')).height, height);
+    await tap(tester, find.text('Tradición'));
+    await tap(tester, find.byTooltip('Tradición'));
+    expect(store.settings.palette, 'tradicion');
+  });
+
+  testWidgets('el icono pide el color del tema', (tester) async {
+    final icons = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      Device.channel,
+      (call) async {
+        if (call.method == 'icon') icons.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        Device.channel,
+        null,
+      ),
+    );
+    usePhone(tester);
+    final store = emptyStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    expect(icons.last, 'billete');
+
+    await tap(tester, find.byTooltip('Tradición'));
+    expect(icons.last, 'tradicion');
+  });
+
   testWidgets('las cifras del mes van en columna con los botones', (
     tester,
   ) async {

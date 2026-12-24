@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/logo.dart';
 import '../widgets/motion.dart';
 import 'backup.dart';
 import '../util/app_icons.dart';
@@ -55,7 +56,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _Wallet('Tarjeta Clásica', 'Clásica', AccountKind.card, palette[2]),
     _Wallet('Efectivo USD', 'USD', AccountKind.cash, palette[6]),
     _Wallet('Efectivo EUR', 'EUR', AccountKind.cash, palette[5]),
-    _Wallet('Zelle', 'USD', AccountKind.wallet, palette[3]),
+    _Wallet('Zelle', 'Zelle', AccountKind.wallet, palette[3]),
     _Wallet('USDT', 'USDT', AccountKind.wallet, palette[4]),
   ];
 
@@ -114,7 +115,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _welcome() => Column(
     children: [
       const SizedBox(height: 32),
-      Image.asset('assets/icono.png', width: 112, height: 112),
+      const AppLogo(112),
       const SizedBox(height: 24),
       Text(
         'Mi Plata',

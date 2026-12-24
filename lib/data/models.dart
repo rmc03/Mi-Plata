@@ -20,6 +20,8 @@ class Currency {
     cup,
     Currency('USD', 'Dólar estadounidense'),
     Currency('EUR', 'Euro'),
+    // En la calle no se cambia igual que el dólar en efectivo.
+    Currency('Zelle', 'Dólar por Zelle'),
     Currency('Clásica', 'Tarjeta Clásica'),
     Currency('USDT', 'Tether (cripto)'),
     Currency('CAD', 'Dólar canadiense'),
@@ -560,7 +562,8 @@ class AppData {
        recurring = recurring ?? [],
        rates = rates ?? {};
 
-  static const schema = 1;
+  /// 2: Zelle pasa a ser una moneda con su propia tasa.
+  static const schema = 2;
 
   factory AppData.fromJson(Map<String, dynamic> j) {
     if (j['app'] != 'mi_plata') {
@@ -571,7 +574,7 @@ class AppData {
         'El archivo es de una versión más nueva de Mi Plata',
       );
     }
-    return AppData(
+    final data = AppData(
       settings: Settings.fromJson(j['settings'] as Map<String, dynamic>),
       accounts: _list(j['accounts'], Account.fromJson),
       categories: _list(j['categories'], Category.fromJson),
@@ -588,6 +591,35 @@ class AppData {
           e.key: Rate.fromJson(e.value as Map<String, dynamic>),
       },
     );
+    if (_int(j['schema']) < 2) data._separarZelle();
+    return data;
+  }
+
+  /// Antes las billeteras de Zelle iban como dólares. Pasan a su moneda y
+  /// parten de la tasa del dólar, para que el total no cambie de golpe.
+  void _separarZelle() {
+    final zelle = {
+      for (final a in accounts)
+        if (a.currency == 'USD' &&
+            a.kind != AccountKind.cash &&
+            a.name.toLowerCase().contains('zelle'))
+          a.id,
+    };
+    if (zelle.isEmpty) return;
+    for (final a in accounts) {
+      if (zelle.contains(a.id)) a.currency = 'Zelle';
+    }
+    for (final t in txs) {
+      if (zelle.contains(t.accountId)) t.currency = 'Zelle';
+      if (t.toAccountId != null) {
+        if (zelle.contains(t.toAccountId)) t.toCurrency = 'Zelle';
+        t.toAmount ??= t.amount;
+      }
+    }
+    final usd = rates['USD'];
+    if (usd != null) {
+      rates.putIfAbsent('Zelle', () => Rate(usd.value, usd.updated));
+    }
   }
 
   Settings settings;

@@ -38,6 +38,9 @@ abstract final class Device {
 
   static Future<void> vibrate(String kind) => _call('vibrate', kind);
 
+  /// Pone el icono del color del tema. En Windows el acceso directo no cambia.
+  static Future<void> setIcon(String palette) => _call('icon', palette);
+
   /// Sustituye todos los avisos programados por estos.
   static Future<void> schedule(List<Reminder> plan) async {
     if (windows) return _scheduleWindows(plan);

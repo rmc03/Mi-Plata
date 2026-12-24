@@ -26,6 +26,7 @@ class MiPlataApp extends StatelessWidget {
       builder: (context, store, _) {
         Haptics.enabled = store.settings.vibration;
         final palette = paletteOf(store.settings.palette);
+        Device.setIcon(palette.id);
         return MaterialApp(
           title: 'Mi Plata',
           debugShowCheckedModeBanner: false,

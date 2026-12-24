@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M y P con una moneda por barriga (design/icono.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:translateX="1.0"
+        android:translateY="-0.7">
+        <path android:pathData="M22 76V34L38 55L54 34"
+            android:strokeColor="#F5F8EE"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path android:pathData="M54 34V76"
+            android:strokeColor="#CDBBF2"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path android:pathData="M50.5 48A18.5 18.5 0 1 0 87.5 48A18.5 18.5 0 1 0 50.5 48Z"
+            android:fillColor="#CDBBF2" />
+        <path android:pathData="M73.2 43.3C70.1 40.1 63.8 41.7 64.3 45.4C64.8 48.5 73.7 47.5 73.7 51.2C73.7 55.4 66.4 55.9 64.3 52.7M69 38.5V41.7M69 54.3V57.5"
+            android:strokeColor="#48327F"
+            android:strokeWidth="3.3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

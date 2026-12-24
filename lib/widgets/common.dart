@@ -931,9 +931,19 @@ class ThemePicker extends StatelessWidget {
           ),
           SegmentedButton<String>(
             showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+            ),
             segments: [
               for (final (id, label, _) in _modes)
-                ButtonSegment(value: id, label: Text(label)),
+                ButtonSegment(
+                  value: id,
+                  // En un teléfono angosto se achica en vez de partirse.
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, softWrap: false),
+                  ),
+                ),
             ],
             selected: {store.settings.theme},
             onSelectionChanged: (s) => mode(s.first),

@@ -30,6 +30,8 @@ class AppPalette {
   const AppPalette(
     this.id,
     this.name, {
+    required this.icon,
+    required this.iconAccent,
     required this.dark,
     required this.light,
   });
@@ -38,6 +40,9 @@ class AppPalette {
   final String name;
   final Tones dark;
   final Tones light;
+
+  /// El fondo y el detalle del icono: los mismos del lanzador de Android.
+  final Color icon, iconAccent;
 
   Tones of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
@@ -49,6 +54,8 @@ const palettes = [
   AppPalette(
     'billete',
     'Billete',
+    icon: Color(0xFF175C3B),
+    iconAccent: Color(0xFFA6DDB1),
     dark: Tones(
       background: Color(0xFF0D130F),
       card: Color(0xFF141D17),
@@ -77,6 +84,8 @@ const palettes = [
   AppPalette(
     'azul',
     'Azul',
+    icon: Color(0xFF1D4E80),
+    iconAccent: Color(0xFFA9CCF5),
     dark: Tones(
       background: Color(0xFF101317),
       card: Color(0xFF171B20),
@@ -105,6 +114,8 @@ const palettes = [
   AppPalette(
     'morado',
     'Morado',
+    icon: Color(0xFF48327F),
+    iconAccent: Color(0xFFCDBBF2),
     dark: Tones(
       background: Color(0xFF121016),
       card: Color(0xFF1A1721),
@@ -133,6 +144,8 @@ const palettes = [
   AppPalette(
     'grafito',
     'Grafito',
+    icon: Color(0xFF2A2E33),
+    iconAccent: Color(0xFFC9CFD6),
     dark: Tones(
       background: Color(0xFF111213),
       card: Color(0xFF191B1D),
@@ -156,6 +169,38 @@ const palettes = [
       tint: Color(0xFFE6E7E8),
       outline: Color(0xFF9DA0A3),
       well: Color(0xFFEAEAE8),
+    ),
+  ),
+  // Los colores "Tradición" del tablón de MiPyUtil: pared curtida y óxido de
+  // día, fondo casi negro y ámbar de noche.
+  AppPalette(
+    'tradicion',
+    'Tradición',
+    icon: Color(0xFFB4472A),
+    iconAccent: Color(0xFFF3BA63),
+    dark: Tones(
+      background: Color(0xFF121210),
+      card: Color(0xFF211D17),
+      line: Color(0xFF363129),
+      ink: Color(0xFFF1F1EF),
+      muted: Color(0xFFADADAD),
+      accent: Color(0xFFE8A33D),
+      onAccent: Color(0xFF121210),
+      tint: Color(0xFF3B301E),
+      outline: Color(0xFF55504A),
+      well: Color(0xFF1A1712),
+    ),
+    light: Tones(
+      background: Color(0xFFF2EDE1),
+      card: Color(0xFFF8F5EC),
+      line: Color(0xFFD3CFC5),
+      ink: Color(0xFF171717),
+      muted: Color(0xFF4F4F4F),
+      accent: Color(0xFFB4472A),
+      onAccent: Color(0xFFFFFFFF),
+      tint: Color(0xFFEDDCCD),
+      outline: Color(0xFFAFACA4),
+      well: Color(0xFFEBE5D6),
     ),
   ),
 ];

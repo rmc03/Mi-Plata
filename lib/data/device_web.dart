@@ -32,6 +32,15 @@ abstract final class Device {
 
   static Future<void> vibrate(String kind) async {}
 
+  /// El icono de la pestaña. El de la app ya instalada no se puede cambiar.
+  static Future<void> setIcon(String palette) async {
+    final link = document.querySelector('link[rel="icon"]');
+    link?.setAttribute(
+      'href',
+      palette == 'billete' ? 'favicon.png' : 'iconos/$palette.png',
+    );
+  }
+
   static Future<void> schedule(List<Reminder> plan) async {
     for (final timer in _timers) {
       timer.cancel();

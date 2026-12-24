@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -433,5 +434,40 @@ void main() {
     );
     expect(s.balanceByCurrency['CUP'], 150000);
     expect(s.dailyAllowance.perDay, 10000);
+  });
+
+  group('Zelle', () {
+    test('tiene su propia tasa, aparte del dólar', () async {
+      final s = emptyStore();
+      await s.saveAccount(account('u', 'Dólares', 'USD', initial: 10000));
+      await s.saveAccount(account('z', 'Zelle', 'Zelle', initial: 10000));
+      await s.setRate('USD', 400);
+      await s.setRate('Zelle', 380);
+      expect(s.netWorth('CUP'), 4000000 + 3800000);
+    });
+
+    test('lo que se anotó como dólares pasa a Zelle una sola vez', () async {
+      final s = emptyStore();
+      await s.saveAccount(account('u', 'Dólares', 'USD', initial: 10000));
+      await s.saveAccount(
+        account('z', 'Mi Zelle', 'USD', initial: 5000)
+          ..kind = AccountKind.wallet,
+      );
+      await s.setRate('USD', 400);
+      await s.saveTx(tx(TxType.moneyIn, 2000, 'z', currency: 'USD'));
+
+      Map<String, dynamic> saved(int schema) =>
+          jsonDecode(jsonEncode(s.data.toJson())) as Map<String, dynamic>
+            ..['schema'] = schema;
+
+      final old = AppData.fromJson(saved(1));
+      expect(old.accounts.map((a) => a.currency), ['USD', 'Zelle']);
+      expect(old.txs.single.currency, 'Zelle');
+      expect(old.rates['Zelle']!.value, 400);
+
+      // Quien después vuelva a ponerla en dólares, se queda así.
+      final now = AppData.fromJson(saved(AppData.schema));
+      expect(now.accounts.map((a) => a.currency), ['USD', 'USD']);
+    });
   });
 }

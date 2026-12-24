@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/author.dart';
 import '../widgets/common.dart';
+import '../widgets/logo.dart';
 
 /// Abre el enlace en el navegador; si no se puede, lo deja copiado.
 Future<void> _open(BuildContext context, String url) async {
@@ -48,7 +49,7 @@ class AboutScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         children: [
-          Center(child: Image.asset('assets/icono.png', width: 96, height: 96)),
+          const Center(child: AppLogo(96)),
           const SizedBox(height: 12),
           Text(
             'Mi Plata',
