@@ -48,8 +48,9 @@ class _ConverterScreenState extends State<ConverterScreen> {
             value: _from,
             onChanged: (c) => setState(() => _from = c),
           ),
-          const SectionTitle('Equivale a'),
-          AppCard(
+          Section(
+            title: 'Equivale a',
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(
               children: [
                 for (final c in Currency.all)

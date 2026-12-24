@@ -66,6 +66,61 @@ class _Lines extends CustomPainter {
   bool shouldRepaint(_Lines old) => color != old.color;
 }
 
+/// El borde de un billete: un marco y, un poco más adentro, un filete.
+class Banknote extends OutlinedBorder {
+  const Banknote({required this.inner, super.side});
+
+  final Color inner;
+
+  static const _radius = 6.0;
+
+  RRect _frame(Rect rect, double inset) => RRect.fromRectAndRadius(
+    rect.deflate(inset),
+    Radius.circular(_radius - inset * 0.8),
+  );
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRRect(_frame(rect, side.width));
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRRect(_frame(rect, 0));
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = inner;
+    canvas.drawRRect(_frame(rect, 3.5), line);
+    if (side.style == BorderStyle.none) return;
+    canvas.drawRRect(
+      _frame(rect, side.width / 2),
+      line
+        ..strokeWidth = side.width
+        ..color = side.color,
+    );
+  }
+
+  @override
+  Banknote copyWith({BorderSide? side}) =>
+      Banknote(inner: inner, side: side ?? this.side);
+
+  @override
+  ShapeBorder scale(double t) => Banknote(inner: inner, side: side.scale(t));
+
+  @override
+  bool operator ==(Object other) =>
+      other is Banknote && other.inner == inner && other.side == side;
+
+  @override
+  int get hashCode => Object.hash(inner, side);
+}
+
 /// Raya solo abajo. Con un grosor de 3 o más es doble, como en contabilidad.
 class Underline extends OutlinedBorder {
   const Underline({super.side});
@@ -129,7 +184,11 @@ class Segments<T> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.ruled = true,
   });
+
+  /// Sin raya bajo las no elegidas, cuando ya hay una debajo.
+  final bool ruled;
 
   final List<(T, String)> options;
   final T value;
@@ -157,7 +216,9 @@ class Segments<T> extends StatelessWidget {
                     bottom: BorderSide(
                       color: option == value
                           ? context.colors.primary
-                          : context.line,
+                          : ruled
+                          ? context.line
+                          : Colors.transparent,
                       width: option == value ? 3 : 1,
                     ),
                   ),

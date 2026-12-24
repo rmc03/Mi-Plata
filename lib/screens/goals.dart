@@ -165,7 +165,7 @@ class _GoalDetail extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: FilledButton.tonal(
+              child: OutlinedButton(
                 onPressed: g.saved <= 0 ? null : () => move(add: false),
                 child: const Text('Sacar'),
               ),

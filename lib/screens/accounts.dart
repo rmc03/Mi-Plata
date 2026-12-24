@@ -70,8 +70,9 @@ class AccountsScreen extends StatelessWidget {
                     ),
             ),
           if (store.balanceByCurrency.isNotEmpty) ...[
-            const SectionTitle('Total por moneda'),
-            AppCard(
+            Section(
+              title: 'Total por moneda',
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Column(
                 children: [
                   for (final e in store.balanceByCurrency.entries)
@@ -199,7 +200,7 @@ class AccountScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FilledButton.tonalIcon(
+                  OutlinedButton.icon(
                     onPressed: () async {
                       final value = await askAmount(
                         context,

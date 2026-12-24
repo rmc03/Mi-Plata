@@ -50,36 +50,69 @@ class AppCard extends StatelessWidget {
   );
 }
 
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.action, this.onAction});
+/// El título de un bloque, por dentro, con su raya debajo.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.trailing});
 
   final String title;
-  final String? action;
-  final VoidCallback? onAction;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 12),
+    padding: const EdgeInsets.only(left: 4),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.line)),
+    ),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            widthFactor: 1,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              title,
+              style: context.text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// Un bloque con su título dentro, como las páginas de un libro de cuentas.
+class Section extends StatelessWidget {
+  const Section({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 16, 0, 10),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.line)),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 34),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: context.text.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            if (action != null)
-              TextButton(onPressed: onAction, child: Text(action!)),
-          ],
-        ),
+    padding: const EdgeInsets.only(top: 16),
+    child: AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(title, trailing: trailing),
+          Padding(padding: padding, child: child),
+        ],
       ),
     ),
   );
@@ -144,7 +177,7 @@ class EmptyState extends StatelessWidget {
         ),
         if (action != null) ...[
           const SizedBox(height: 20),
-          FilledButton.tonal(onPressed: onAction, child: Text(action!)),
+          OutlinedButton(onPressed: onAction, child: Text(action!)),
         ],
       ],
     ),
@@ -913,7 +946,9 @@ class ThemePicker extends StatelessWidget {
       );
     }
 
-    return AppCard(
+    return Section(
+      title: 'Apariencia',
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 14,

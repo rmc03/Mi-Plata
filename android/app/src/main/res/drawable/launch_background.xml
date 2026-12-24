@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Lo que se ve mientras arranca. Nada de <bitmap> con @mipmap/ic_launcher:
+     en Android 8+ ese es un icono adaptable (XML) y la app se cierra al abrir. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/app_background" />
-
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
-    </item>
+    <item
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center"
+        android:width="144dp"
+        android:height="144dp" />
 </layer-list>

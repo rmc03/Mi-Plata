@@ -493,36 +493,13 @@ class _Panel extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 12),
-          padding: const EdgeInsets.only(left: 4),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: context.line)),
-          ),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+        SectionHeader(
+          title,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Align(
-                  widthFactor: 1,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    title,
-                    style: context.text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (label, onTap) in actions)
-                    TextButton(onPressed: onTap, child: Text(label)),
-                ],
-              ),
+              for (final (label, onTap) in actions)
+                TextButton(onPressed: onTap, child: Text(label)),
             ],
           ),
         ),
@@ -616,34 +593,41 @@ class _Action extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
     child: Opacity(
       opacity: onTap == null ? 0.45 : 1,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: context.colors.outline, width: 2),
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, size: 20, color: context.colors.primary),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+      child: Material(
+        color: context.colors.surfaceContainerLow,
+        shape: _frame(context),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: _frame(context),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 70),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 22, color: context.colors.primary),
+                const SizedBox(height: 5),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     ),
+  );
+
+  Banknote _frame(BuildContext context) => Banknote(
+    inner: context.colors.primary,
+    side: BorderSide(color: context.colors.primary),
   );
 }

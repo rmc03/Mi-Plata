@@ -41,9 +41,8 @@ class MoreScreen extends StatelessWidget {
     Widget group(String title, List<Widget> items) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle(title),
-        AppCard(
-          padding: EdgeInsets.zero,
+        Section(
+          title: title,
           child: Column(children: items),
         ),
       ],

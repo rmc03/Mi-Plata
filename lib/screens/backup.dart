@@ -137,9 +137,8 @@ class BackupScreen extends StatelessWidget {
             'compártelo solo con quien confíes.',
             style: TextStyle(color: context.muted),
           ),
-          const SectionTitle('Respaldo completo'),
-          AppCard(
-            padding: EdgeInsets.zero,
+          Section(
+            title: 'Respaldo completo',
             child: Column(
               children: [
                 option(
@@ -165,9 +164,8 @@ class BackupScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionTitle('Para Excel'),
-          AppCard(
-            padding: EdgeInsets.zero,
+          Section(
+            title: 'Para Excel',
             child: Column(
               children: [
                 option(

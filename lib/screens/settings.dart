@@ -80,11 +80,9 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
           ),
-          const SectionTitle('Apariencia'),
           const ThemePicker(),
-          const SectionTitle('Mostrar en el Resumen'),
-          AppCard(
-            padding: EdgeInsets.zero,
+          Section(
+            title: 'Mostrar en el Resumen',
             child: Column(
               children: [
                 SwitchListTile(
@@ -116,9 +114,8 @@ class SettingsScreen extends StatelessWidget {
               style: TextStyle(color: context.muted, fontSize: 12.5),
             ),
           ),
-          const SectionTitle('Privacidad'),
-          AppCard(
-            padding: EdgeInsets.zero,
+          Section(
+            title: 'Privacidad',
             child: Column(
               children: [
                 SwitchListTile(
@@ -155,9 +152,8 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionTitle('Zona de peligro'),
-          AppCard(
-            padding: EdgeInsets.zero,
+          Section(
+            title: 'Zona de peligro',
             child: ListTile(
               leading: Icon(AppIcons.trash2, color: context.expenseColor),
               title: const Text('Borrar todos los datos'),

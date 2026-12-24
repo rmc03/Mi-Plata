@@ -70,7 +70,7 @@ class _NeutralSheet extends StatelessWidget {
         style: TextStyle(color: context.muted),
       ),
       const SizedBox(height: 16),
-      FilledButton.tonalIcon(
+      OutlinedButton.icon(
         onPressed: () {
           deleteWithUndo(context, tx);
           Navigator.pop(context);

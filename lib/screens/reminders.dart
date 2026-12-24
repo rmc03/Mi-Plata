@@ -115,9 +115,8 @@ class _RemindersScreenState extends State<RemindersScreen>
                 ],
               ),
             ),
-          const SectionTitle('Notificaciones'),
-          AppCard(
-            padding: EdgeInsets.zero,
+          Section(
+            title: 'Notificaciones',
             child: Column(
               children: [
                 SwitchListTile(
@@ -181,9 +180,8 @@ class _RemindersScreenState extends State<RemindersScreen>
             ),
           ),
           if (Device.vibrates) ...[
-            const SectionTitle('Vibración al usar la app'),
-            AppCard(
-              padding: EdgeInsets.zero,
+            Section(
+              title: 'Vibración al usar la app',
               child: Column(
                 children: [
                   SwitchListTile(

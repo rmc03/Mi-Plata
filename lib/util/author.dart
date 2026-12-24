@@ -2,7 +2,7 @@
 library;
 
 /// La misma que `version:` en pubspec.yaml (lo comprueba una prueba).
-const appVersion = '1.0.4';
+const appVersion = '1.0.5';
 
 const author = 'rmc03';
 const authorUrl = 'https://github.com/rmc03';

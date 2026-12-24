@@ -166,20 +166,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
               style: TextStyle(color: context.warningColor),
             ),
           ),
-        const SectionTitle('Por categoría'),
-        AppCard(
+        Section(
+          title: 'Por categoría',
+          trailing: SizedBox(
+            width: 172,
+            child: Segments<bool>(
+              ruled: false,
+              options: const [(false, 'Gastos'), (true, 'Ingresos')],
+              value: _showIncome,
+              onChanged: (v) => setState(() => _showIncome = v),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Resize(
             child: Column(
               children: [
-                SizedBox(
-                  width: 220,
-                  child: Segments<bool>(
-                    options: const [(false, 'Gastos'), (true, 'Ingresos')],
-                    value: _showIncome,
-                    onChanged: (v) => setState(() => _showIncome = v),
-                  ),
-                ),
-                const SizedBox(height: 14),
                 Amount(
                   total,
                   currency: code,
@@ -255,8 +256,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
         ),
-        SectionTitle(_yearly ? 'Mes a mes' : 'Últimos 6 meses'),
-        AppCard(
+        Section(
+          title: _yearly ? 'Mes a mes' : 'Últimos 6 meses',
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: BarsChart(
             key: ValueKey('$_yearly$_offset$filter'),
             currency: code,

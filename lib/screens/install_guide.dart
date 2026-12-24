@@ -99,8 +99,9 @@ class InstallGuideScreen extends StatelessWidget {
             'La primera vez déjala cargar unos segundos. Después abre aunque '
                 'estés sin conexión o en modo avión.',
           ),
-          const SectionTitle('Importante'),
-          AppCard(
+          Section(
+            title: 'Importante',
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

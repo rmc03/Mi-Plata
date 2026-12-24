@@ -89,7 +89,6 @@ class AboutScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionTitle('Más aplicaciones'),
           const _MiPyUtil(),
           const SizedBox(height: 12),
           AppCard(
@@ -143,7 +142,8 @@ class _MiPyUtil extends StatelessWidget {
           ),
         );
 
-    return AppCard(
+    return Section(
+      title: 'Más aplicaciones',
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         children: [

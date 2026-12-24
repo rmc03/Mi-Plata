@@ -94,23 +94,31 @@ class RecurringScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                      spacing: 10,
                       children: [
-                        TextButton(
-                          onPressed: () => store.skipRecurring(r),
-                          child: const Text('Saltar'),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: context.muted,
+                            ),
+                            onPressed: () => store.skipRecurring(r),
+                            child: const FittedBox(child: Text('Saltar')),
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            Haptics.play(Haptic.success);
-                            await store.registerRecurring(r);
-                            messenger.showSnackBar(
-                              SnackBar(content: Text('${r.name} anotado')),
-                            );
-                          },
-                          child: Text(r.isIncome ? 'Ya cobré' : 'Ya pagué'),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              Haptics.play(Haptic.success);
+                              await store.registerRecurring(r);
+                              messenger.showSnackBar(
+                                SnackBar(content: Text('${r.name} anotado')),
+                              );
+                            },
+                            child: FittedBox(
+                              child: Text(r.isIncome ? 'Ya cobré' : 'Ya pagué'),
+                            ),
+                          ),
                         ),
                       ],
                     ),

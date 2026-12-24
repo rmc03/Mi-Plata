@@ -321,7 +321,7 @@ void main() {
     await tap(tester, find.text('Acerca de'));
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
-    expect(find.text('Versión 1.0.4'), findsOneWidget);
+    expect(find.text('Versión 1.0.5'), findsOneWidget);
 
     // La otra app del autor, con sus tres contactos.
     final launcher = _Launcher();

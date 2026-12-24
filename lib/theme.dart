@@ -268,7 +268,6 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
       );
 
   final radius = BorderRadius.circular(2);
-  final shape = RoundedRectangleBorder(borderRadius: radius);
   UnderlineInputBorder border(Color color, [double width = 1]) =>
       UnderlineInputBorder(
         borderRadius: BorderRadius.zero,
@@ -330,18 +329,43 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
       enabledBorder: border(tones.outline),
       focusedBorder: border(accent, 2),
     ),
+    // Los botones llevan el marco doble de un billete.
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 50),
-        shape: shape,
-        textStyle: button,
+      style: _banknoteStyle(
+        FilledButton.styleFrom(
+          minimumSize: const Size(64, 50),
+          textStyle: button,
+        ),
+        edge: accent,
+        inner: onAccent,
+        disabled: tones.outline,
+      ),
+    ),
+    // Los secundarios, igual pero sobre el fondo de tarjeta.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: _banknoteStyle(
+        OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 46),
+          backgroundColor: card,
+          foregroundColor: accent,
+          textStyle: button,
+        ),
+        edge: accent,
+        inner: accent,
+        disabled: tones.outline,
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: accent,
       foregroundColor: onAccent,
       elevation: 0,
-      shape: shape,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      shape: Banknote(
+        inner: onAccent,
+        side: BorderSide(color: accent),
+      ),
     ),
     tabBarTheme: TabBarThemeData(
       indicator: UnderlineTabIndicator(
@@ -396,5 +420,22 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
       ),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+  );
+}
+
+ButtonStyle _banknoteStyle(
+  ButtonStyle base, {
+  required Color edge,
+  required Color inner,
+  required Color disabled,
+}) {
+  bool off(Set<WidgetState> states) => states.contains(WidgetState.disabled);
+  return base.copyWith(
+    shape: WidgetStateProperty.resolveWith(
+      (states) => Banknote(inner: off(states) ? disabled : inner),
+    ),
+    side: WidgetStateProperty.resolveWith(
+      (states) => BorderSide(color: off(states) ? disabled : edge),
+    ),
   );
 }

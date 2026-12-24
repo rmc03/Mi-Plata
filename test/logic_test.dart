@@ -470,4 +470,15 @@ void main() {
       expect(now.accounts.map((a) => a.currency), ['USD', 'USD']);
     });
   });
+
+  // En Android 8+ el icono de @mipmap es un XML adaptable y <bitmap> no puede
+  // leerlo: la app se cerraba al abrir.
+  test('la pantalla de arranque no usa <bitmap>', () {
+    for (final folder in ['drawable', 'drawable-v21']) {
+      final xml = File('android/app/src/main/res/$folder/launch_background.xml')
+          .readAsStringSync();
+      final tags = xml.replaceAll(RegExp('<!--.*?-->', dotAll: true), '');
+      expect(tags, isNot(contains('<bitmap')), reason: folder);
+    }
+  });
 }
