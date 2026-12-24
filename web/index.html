@@ -49,15 +49,17 @@
 <body>
   <script src="flutter_bootstrap.js" async></script>
   <script>
-    // Tras el primer dibujo, se guarda todo lo cargado para abrir sin conexión.
+    // Tras el primer dibujo se guarda para abrir sin conexión todo lo cargado,
+    // y también lo que llegue después (como las imágenes).
     window.addEventListener('flutter-first-frame', async () => {
       if (!('serviceWorker' in navigator)) return;
       await navigator.serviceWorker.register('sw.js');
       const registro = await navigator.serviceWorker.ready;
-      const cargado = performance.getEntriesByType('resource').map((r) => r.name);
-      registro.active.postMessage(
-        [location.href.split(/[?#]/)[0], ...cargado]
-          .filter((url) => url.startsWith(location.origin)));
+      const guardar = (urls) => registro.active.postMessage(
+        urls.filter((url) => url.startsWith(location.origin)));
+      guardar([location.href.split(/[?#]/)[0]]);
+      new PerformanceObserver((lista) => guardar(lista.getEntries().map((r) => r.name)))
+        .observe({ type: 'resource', buffered: true });
     });
   </script>
 </body>
