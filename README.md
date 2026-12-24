@@ -77,7 +77,8 @@ flutter run
 | `test` | Pruebas de la lógica y de la interfaz |
 
 La tipografía es Manrope (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de
-Lucide (licencia ISC, ver `assets/fonts/LICENSE-Lucide.txt`).
+Hugeicons (licencia MIT, ver `assets/fonts/LICENSE-Hugeicons.txt`); para añadir
+uno, ver `tool/iconos.py`.
 
 ## Autor
 
