@@ -58,9 +58,9 @@ abstract final class AppIcons {
   static const eye = IconData(0xE033, fontFamily: 'Iconos');
   static const eyeOff = IconData(0xE034, fontFamily: 'Iconos');
   static const faceCry = IconData(0xE035, fontFamily: 'Iconos');
-  static const faceLaugh = IconData(0xE036, fontFamily: 'Iconos');
-  static const faceLove = IconData(0xE037, fontFamily: 'Iconos');
-  static const faceNeutral = IconData(0xE038, fontFamily: 'Iconos');
+  static const faceHappy = IconData(0xE036, fontFamily: 'Iconos');
+  static const faceNeutral = IconData(0xE037, fontFamily: 'Iconos');
+  static const faceRelieved = IconData(0xE038, fontFamily: 'Iconos');
   static const faceSad = IconData(0xE039, fontFamily: 'Iconos');
   static const faceSmile = IconData(0xE03A, fontFamily: 'Iconos');
   static const fan = IconData(0xE03B, fontFamily: 'Iconos');

@@ -237,13 +237,24 @@ class _Face extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // El verde se hace más vivo según sube el dinero.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Color green(int onDark, int onLight) => Color(dark ? onDark : onLight);
     final (icon, color, label) = switch (mood) {
       Mood.bad => (AppIcons.faceCry, context.expenseColor, 'Muy mal'),
       Mood.low => (AppIcons.faceSad, context.expenseColor, 'Mal'),
       Mood.neutral => (AppIcons.faceNeutral, context.muted, 'Regular'),
-      Mood.happy => (AppIcons.faceSmile, context.incomeColor, 'Bien'),
-      Mood.great => (AppIcons.faceLaugh, context.incomeColor, 'Muy bien'),
-      Mood.top => (AppIcons.faceLove, context.incomeColor, 'Excelente'),
+      Mood.happy => (AppIcons.faceSmile, green(0xFF9DB8A6, 0xFF648571), 'Bien'),
+      Mood.great => (
+        AppIcons.faceHappy,
+        green(0xFF79C794, 0xFF2F7D50),
+        'Muy bien',
+      ),
+      Mood.top => (
+        AppIcons.faceRelieved,
+        green(0xFF45DB80, 0xFF007A30),
+        'Excelente',
+      ),
     };
     return AnimatedSwitcher(
       duration: motionOf(context, const Duration(milliseconds: 300)),
