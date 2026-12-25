@@ -251,26 +251,18 @@ class _Face extends StatelessWidget {
     // El verde se hace más vivo según sube el dinero.
     final dark = Theme.of(context).brightness == Brightness.dark;
     Color green(int onDark, int onLight) => Color(dark ? onDark : onLight);
-    // Las que llevan dibujos dentro van más grandes para que se entiendan.
-    final (icon, size, color, label) = switch (mood) {
-      Mood.bad => (AppIcons.faceCry, 24.0, context.expenseColor, 'Muy mal'),
-      Mood.low => (AppIcons.faceSad, 24.0, context.expenseColor, 'Mal'),
-      Mood.neutral => (AppIcons.faceNeutral, 24.0, context.muted, 'Regular'),
-      Mood.happy => (
-        AppIcons.faceSmile,
-        24.0,
-        green(0xFF9DB8A6, 0xFF648571),
-        'Bien',
-      ),
+    final (icon, color, label) = switch (mood) {
+      Mood.bad => (AppIcons.faceCry, context.expenseColor, 'Muy mal'),
+      Mood.low => (AppIcons.faceSad, context.expenseColor, 'Mal'),
+      Mood.neutral => (AppIcons.faceNeutral, context.muted, 'Regular'),
+      Mood.happy => (AppIcons.faceSmile, green(0xFF9DB8A6, 0xFF648571), 'Bien'),
       Mood.great => (
         AppIcons.faceMoney,
-        25.0,
         green(0xFF79C794, 0xFF2F7D50),
         'Muy bien',
       ),
       Mood.top => (
         AppIcons.faceRich,
-        26.0,
         green(0xFF45DB80, 0xFF007A30),
         'Excelente',
       ),
@@ -285,7 +277,8 @@ class _Face extends StatelessWidget {
         child: Icon(
           icon,
           key: ValueKey(mood),
-          size: size,
+          // Todas igual de grandes, también las que llevan dibujos.
+          size: 24,
           color: color,
           semanticLabel: label,
         ),

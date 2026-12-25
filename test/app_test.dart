@@ -13,6 +13,7 @@ import 'package:mi_plata/theme.dart';
 import 'package:mi_plata/util/author.dart';
 import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
+import 'package:mi_plata/data/mood.dart';
 import 'package:mi_plata/data/planning.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
@@ -527,6 +528,30 @@ void main() {
     expect(store.data.recurring.length, before + 1);
     final gas = store.data.recurring.firstWhere((r) => r.name == 'Gas');
     expect(gas.repeatLabel, 'Cada 3 semanas');
+  });
+
+  testWidgets('las seis caritas miden lo mismo', (tester) async {
+    usePhone(tester);
+    final sizes = <double>{};
+    final faces = <IconData>{};
+    for (final pesos in [-5000, -1000, 5000, 20000, 60000, 150000]) {
+      final store = emptyStore();
+      await store.updateSettings((s) => s.onboarded = true);
+      await store.saveAccount(
+        account('a', 'Efectivo', 'CUP', initial: pesos * 100),
+      );
+      await tester.pumpWidget(MiPlataApp(key: UniqueKey(), store: store));
+      await tester.pumpAndSettle();
+      final face = tester.widget<Icon>(
+        find.byWidgetPredicate(
+          (w) => w is Icon && w.key == ValueKey(Mood.of(pesos * 100)),
+        ),
+      );
+      faces.add(face.icon!);
+      sizes.add(face.size!);
+    }
+    expect(faces, hasLength(6));
+    expect(sizes, hasLength(1));
   });
 
   testWidgets('¿Me da? responde antes de comprar', (tester) async {
