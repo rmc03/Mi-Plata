@@ -65,7 +65,7 @@ void main() {
     unawaited(sync.start());
     await tester.pump();
     expect(asked, 1);
-    expect(scheduled(), [ratesUrl]);
+    expect(scheduled(), [ratesSources]);
 
     // Cada vez espera más.
     await tester.pump(const Duration(seconds: 30));
@@ -91,7 +91,7 @@ void main() {
     await store.setAutoRates(false);
     await tester.pump(const Duration(hours: 3));
     expect(asked, 5);
-    expect(scheduled(), [ratesUrl, null]);
+    expect(scheduled(), [ratesSources, null]);
     sync.stop();
   });
 

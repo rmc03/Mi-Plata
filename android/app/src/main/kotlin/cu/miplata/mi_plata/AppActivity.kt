@@ -42,7 +42,8 @@ class AppActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "ratesSchedule" -> {
-                        RatesJob.schedule(this, call.arguments as String?)
+                        val urls = (call.arguments as? List<*>)?.filterIsInstance<String>()
+                        RatesJob.schedule(this, urls)
                         result.success(null)
                     }
                     "ratesCached" -> result.success(RatesJob.cached(this))

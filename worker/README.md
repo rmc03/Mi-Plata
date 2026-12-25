@@ -6,6 +6,10 @@ ni en este repositorio.
 
 Está en `https://mi-plata-tasas.rmc03.workers.dev/`.
 
+Sin VPN no siempre se llega a `workers.dev`, así que
+`.github/workflows/tasas.yml` copia esas tasas cada hora a `tasas.json`, en la
+rama `tasas`. La app usa la copia cuando el Worker no le responde.
+
 Lo que necesita en Cloudflare:
 
 - Un almacén KV enlazado como `TASAS`.

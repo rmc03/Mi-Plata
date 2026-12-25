@@ -1,0 +1,49 @@
+name: Copiar tasas
+
+# Copia cada hora las tasas del Worker a la rama «tasas», de donde la app las lee
+# cuando sin VPN no llega al Worker (lib/data/rates_feed.dart). La clave de
+# elTOQUE no pasa por aquí: el Worker solo entrega las tasas.
+#
+# GitHub puede atrasar la tarea, y la apaga si el repositorio pasa 60 días sin
+# cambios: se vuelve a encender en Actions → Copiar tasas.
+on:
+  schedule:
+    # A los 17, cuando el Worker ya guardó las de la hora.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  # La primera copia se hace al llegar este archivo a la rama principal.
+  push:
+    branches: [claude/magical-brahmagupta-il58j6]
+    paths: [.github/workflows/tasas.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tasas
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Copiar las tasas a la rama «tasas»
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir copia && cd copia
+          curl -fsS --retry 3 --retry-delay 20 --max-time 30 \
+            https://mi-plata-tasas.rmc03.workers.dev/ -o tasas.json
+          # Solo se publica una respuesta con tasas.
+          jq -e '.historial | length > 0' tasas.json > /dev/null
+          # Que Vercel no intente compilar esta rama.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b tasas
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tasas.json vercel.json
+          git commit -qm "Tasas de $(jq -r .actualizada tasas.json)"
+          # Una sola confirmación que se reemplaza: la rama no crece.
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" tasas

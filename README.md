@@ -11,7 +11,8 @@ Funciona sin internet y los datos se quedan en el teléfono.
   subieron o bajaron desde ayer y las pone solas (se puede apagar). Sin internet
   quedan las últimas. En el Resumen, toca una moneda para ver a cómo está o
   despliega todas. Si la conexión falla, reintenta sola; en Android también las
-  baja con la app minimizada.
+  baja con la app minimizada. Si sin VPN no llega al servidor, usa una copia
+  que GitHub guarda cada hora.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
   comisiones.

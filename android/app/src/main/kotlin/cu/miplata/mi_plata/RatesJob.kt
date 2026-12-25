@@ -21,9 +21,10 @@ import kotlin.concurrent.thread
  */
 class RatesJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
-        val url = params.extras.getString(URL_KEY) ?: return false
+        val urls = params.extras.getStringArray(URLS_KEY) ?: return false
         thread {
-            val ok = runCatching { download(this, url) }.isSuccess
+            // La primera que responda: sin VPN puede que solo llegue la copia.
+            val ok = urls.any { runCatching { download(this, it) }.isSuccess }
             jobFinished(params, !ok)
         }
         return true
@@ -34,26 +35,28 @@ class RatesJob : JobService() {
 
     companion object {
         private const val ID = 7301
-        private const val URL_KEY = "url"
+        private const val URLS_KEY = "urls"
         private const val FILE = "tasas.json"
         private const val EVERY = 60 * 60 * 1000L
         private const val FIRST_RETRY = 30 * 1000L
         private const val TIMEOUT = 30 * 1000
 
-        /** Con [url] queda programado; sin ella, se cancela. */
-        fun schedule(context: Context, url: String?) {
+        /** Con [urls] queda programado; sin ellas, se cancela. */
+        fun schedule(context: Context, urls: List<String>?) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            if (url == null) {
+            if (urls.isNullOrEmpty()) {
                 scheduler.cancel(ID)
                 return
             }
-            // Programarlo en cada apertura volvería a empezar la cuenta.
-            if (scheduler.allPendingJobs.any { it.id == ID }) return
+            // Programarlo en cada apertura volvería a empezar la cuenta: solo se
+            // rehace si una versión nueva trae otras direcciones.
+            val pending = scheduler.allPendingJobs.firstOrNull { it.id == ID }
+            if (pending?.extras?.getStringArray(URLS_KEY)?.toList() == urls) return
             val job = JobInfo.Builder(ID, ComponentName(context, RatesJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPeriodic(EVERY)
                 .setBackoffCriteria(FIRST_RETRY, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
-                .setExtras(PersistableBundle().apply { putString(URL_KEY, url) })
+                .setExtras(PersistableBundle().apply { putStringArray(URLS_KEY, urls.toTypedArray()) })
                 .build()
             scheduler.schedule(job)
         }

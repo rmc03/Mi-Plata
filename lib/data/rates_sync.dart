@@ -55,7 +55,7 @@ class RatesSync with WidgetsBindingObserver {
     final auto = store.settings.autoRates;
     if (auto == _auto) return;
     _auto = auto;
-    unawaited(Device.downloadRates(auto ? ratesUrl : null));
+    unawaited(Device.downloadRates(auto ? ratesSources : null));
     if (auto) {
       refresh();
     } else {

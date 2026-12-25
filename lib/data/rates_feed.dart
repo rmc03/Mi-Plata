@@ -1,6 +1,6 @@
 /// Las tasas del mercado informal (elTOQUE). El teléfono no le pregunta a
 /// elTOQUE: lee un Worker de Cloudflare propio (ver `worker/`), que es quien
-/// guarda la clave.
+/// guarda la clave, o la copia de sus tasas que hay en GitHub.
 library;
 
 import 'dart:convert';
@@ -8,6 +8,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 const ratesUrl = 'https://mi-plata-tasas.rmc03.workers.dev/';
+
+/// La copia que GitHub guarda cada hora (.github/workflows/tasas.yml), para
+/// cuando sin VPN no se llega al Worker.
+const ratesMirrorUrl =
+    'https://raw.githubusercontent.com/rmc03/Mi-Plata/tasas/tasas.json';
+
+/// De dónde se piden, por orden.
+const ratesSources = [ratesUrl, ratesMirrorUrl];
 
 /// Las tasas de hoy y de los días anteriores.
 class RateFeed {
@@ -84,13 +92,30 @@ class RatesException implements Exception {
   String toString() => message;
 }
 
-/// Lanza [RatesException] si no las consigue.
+/// Prueba el Worker y, si no responde, la copia de GitHub. Lanza
+/// [RatesException] si no las consigue en ninguno.
 Future<RateFeed> fetchRates({http.Client? client}) async {
   final used = client ?? http.Client();
   try {
-    final response = await used
-        .get(Uri.parse(ratesUrl))
-        .timeout(const Duration(seconds: 20));
+    try {
+      // Sin VPN puede no contestar nunca: no se le espera mucho.
+      return await _ask(used, ratesUrl, const Duration(seconds: 8));
+    } on RatesException catch (worker) {
+      try {
+        return await _ask(used, ratesMirrorUrl, const Duration(seconds: 20));
+      } on RatesException {
+        // Lo que dijo el Worker explica mejor lo que pasa.
+        throw worker;
+      }
+    }
+  } finally {
+    if (client == null) used.close();
+  }
+}
+
+Future<RateFeed> _ask(http.Client client, String url, Duration patience) async {
+  try {
+    final response = await client.get(Uri.parse(url)).timeout(patience);
     final body = jsonDecode(utf8.decode(response.bodyBytes));
     if (response.statusCode != 200) {
       throw RatesException(
@@ -104,7 +129,5 @@ Future<RateFeed> fetchRates({http.Client? client}) async {
     throw const RatesException('respuesta_rara');
   } catch (_) {
     throw const RatesException();
-  } finally {
-    if (client == null) used.close();
   }
 }

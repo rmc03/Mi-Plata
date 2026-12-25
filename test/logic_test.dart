@@ -701,6 +701,40 @@ void main() {
     });
   });
 
+  test('sin llegar al Worker, las tasas salen de la copia de GitHub', () async {
+    final asked = <String>[];
+    final feed = await fetchRates(
+      client: MockClient((request) async {
+        asked.add('${request.url}');
+        if ('${request.url}' == ratesUrl) {
+          throw http.ClientException('bloqueado');
+        }
+        return http.Response(
+          '{"actualizada":"2026-12-23T12:00:00Z",'
+          '"historial":[{"dia":"2026-12-23","tasas":{"USD":985}}]}',
+          200,
+        );
+      }),
+    );
+    expect(feed.rateOf('USD'), 985);
+    expect(asked, ratesSources);
+  });
+
+  test('si el Worker responde no se pide la copia', () async {
+    var asked = 0;
+    await fetchRates(
+      client: MockClient((_) async {
+        asked++;
+        return http.Response(
+          '{"actualizada":"2026-12-23T12:00:00Z",'
+          '"historial":[{"dia":"2026-12-23","tasas":{"USD":985}}]}',
+          200,
+        );
+      }),
+    );
+    expect(asked, 1);
+  });
+
   test('solo avisa de versiones posteriores', () {
     expect(isNewer('v1.0.10', '1.0.9'), true);
     expect(isNewer('v1.1.0', '1.0.9'), true);

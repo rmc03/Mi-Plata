@@ -36,7 +36,7 @@ abstract final class Device {
   static Future<void> vibrate(String kind) async {}
 
   /// El navegador no deja bajar nada con la página suspendida.
-  static Future<void> downloadRates(String? url) async {}
+  static Future<void> downloadRates(List<String>? urls) async {}
 
   static Future<String?> downloadedRates() async => null;
 

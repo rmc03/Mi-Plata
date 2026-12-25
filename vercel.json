@@ -4,5 +4,6 @@
   "installCommand": "echo sin dependencias de node",
   "buildCommand": "bash tool/vercel-build.sh",
   "outputDirectory": "build/site",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "git": { "deploymentEnabled": { "tasas": false } }
 }

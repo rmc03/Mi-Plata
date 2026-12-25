@@ -48,7 +48,8 @@ abstract final class Device {
 
   /// Deja a Android bajando las tasas de [url] aunque la app no esté a la vista,
   /// o lo quita con null. En Windows la app sigue corriendo al minimizarla.
-  static Future<void> downloadRates(String? url) => _call('ratesSchedule', url);
+  static Future<void> downloadRates(List<String>? urls) =>
+      _call('ratesSchedule', urls);
 
   /// Las que bajó así, como las dio el servidor.
   static Future<String?> downloadedRates() => _call<String>('ratesCached');
