@@ -77,18 +77,35 @@ class RecurringScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        Text(
-                          shown(
-                            context,
-                            '${r.isIncome ? '+' : '−'}'
-                            '${money(r.amount, store.account(r.accountId)?.currency ?? '')}',
-                          ),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: r.isIncome
-                                ? context.incomeColor
-                                : context.expenseColor,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              shown(
+                                context,
+                                '${r.isIncome ? '+' : '−'}'
+                                '${money(r.expected, store.account(r.accountId)?.currency ?? '')}',
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: r.isIncome
+                                    ? context.incomeColor
+                                    : context.expenseColor,
+                              ),
+                            ),
+                            if (r.expected != r.amount)
+                              Text(
+                                shown(
+                                  context,
+                                  '−${percentText(r.discount)} % '
+                                  'de ${number(r.amount)}',
+                                ),
+                                style: TextStyle(
+                                  color: context.muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
@@ -273,19 +290,31 @@ class _RecurringFormState extends State<_RecurringForm> {
   late var _next = widget.item?.nextDate ?? dayOf(_store.now());
   late final _every = TextEditingController(text: '${widget.item?.every ?? 2}');
   late var _unit = widget.item?.unit ?? RepeatUnit.days;
+  late final _discount = DiscountInput(widget.item?.discount ?? 0);
   String? _nameError, _amountError, _categoryError, _everyError;
+  String? _discountError;
+
+  /// Solo lo que se paga por transferencia tiene descuento.
+  bool get _takesDiscount =>
+      !_isIncome && (_store.account(_accountId)?.kind.takesDiscount ?? false);
 
   @override
   void dispose() {
     _name.dispose();
     _amount.dispose();
     _every.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    final currency = _store.account(_accountId)?.currency ?? 'CUP';
+    final bill = parseCents(_amount.text) ?? 0;
+    final off = _takesDiscount && _discount.isValid
+        ? discountOf(bill, _discount.percent)
+        : 0;
     final categories = _store.visibleCategories(
       income: _isIncome,
       keep: _categoryId,
@@ -332,8 +361,25 @@ class _RecurringFormState extends State<_RecurringForm> {
         ),
         MoneyField(
           controller: _amount,
-          currency: _store.account(_accountId)?.currency ?? 'CUP',
+          currency: currency,
           error: _amountError,
+          onChanged: (_) => setState(() {}),
+        ),
+        Reveal(
+          visible: _takesDiscount,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
+            children: [
+              DiscountPicker(
+                title: '¿Tiene descuento?',
+                input: _discount,
+                error: _discountError,
+                onChanged: () => setState(() => _discountError = null),
+              ),
+              if (off > 0) NetAmount(money(bill - off, currency)),
+            ],
+          ),
         ),
         MenuButton<String>(
           caption: 'Categoría',
@@ -417,19 +463,19 @@ class _RecurringFormState extends State<_RecurringForm> {
               _categoryError = categories.any((c) => c.id == _categoryId)
                   ? null
                   : 'Elige una categoría';
+              _discountError = _takesDiscount && !_discount.isValid
+                  ? 'Entre 0 y 100'
+                  : null;
             });
             if (_nameError != null ||
                 _amountError != null ||
                 _categoryError != null ||
-                _everyError != null) {
+                _everyError != null ||
+                _discountError != null) {
               Haptics.play(Haptic.error);
               return;
             }
-            // El descuento de la última vez solo vale si sigue saliendo por
-            // transferencia.
-            final transfer =
-                !_isIncome &&
-                (_store.account(_accountId)?.kind.takesDiscount ?? false);
+            final discount = _takesDiscount ? _discount.percent : 0.0;
             Navigator.pop(context);
             await _store.saveRecurring(
               Recurring(
@@ -445,7 +491,7 @@ class _RecurringFormState extends State<_RecurringForm> {
                 anchorDay: item?.nextDate == _next ? item?.anchorDay : null,
                 every: custom ? every : 1,
                 unit: _unit,
-                discount: transfer ? item?.discount ?? 0 : 0,
+                discount: discount,
               ),
             );
           },

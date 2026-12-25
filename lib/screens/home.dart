@@ -227,7 +227,7 @@ class HomeScreen extends StatelessWidget {
               ? 'Pendiente: ${due.first.name}'
               : '${due.length} pagos fijos pendientes',
           '${dayLabel(due.first.nextDate, store.now())} · '
-          '${shown(context, money(due.first.amount, store.account(due.first.accountId)?.currency ?? ''))}',
+          '${shown(context, money(due.first.expected, store.account(due.first.accountId)?.currency ?? ''))}',
           context.warningColor,
           () => push(context, const RecurringScreen()),
         ),

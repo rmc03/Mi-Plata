@@ -458,7 +458,8 @@ class Recurring {
   int every;
   RepeatUnit unit;
 
-  /// El porciento de descuento de la última vez que se pagó, para proponerlo.
+  /// El porciento de descuento: el que se le puso o el de la última vez que se
+  /// pagó.
   double discount;
 
   /// Lo que se espera que salga (o entre): la factura menos ese descuento.

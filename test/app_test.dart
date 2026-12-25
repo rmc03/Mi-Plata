@@ -1118,6 +1118,63 @@ void main() {
     expect(find.text('Anotar 1,350 CUP'), findsOneWidget);
   });
 
+  testWidgets('a un pago fijo se le puede dejar puesto el descuento', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+    final before = store.balanceOf('card');
+
+    await tap(tester, find.text('Internet Nauta Hogar'));
+    await tap(tester, find.text('10 %'));
+    expect(find.text('1,350 CUP'), findsOneWidget);
+    await tap(tester, find.text('Guardar'));
+
+    expect(nautaDe(store).discount, 10);
+    expect(nautaDe(store).amount, 150000);
+    expect(store.balanceOf('card'), before, reason: 'aún no se pagó');
+    expect(find.text('−1,350 CUP'), findsOneWidget);
+    expect(find.text('−10 % de 1,500'), findsOneWidget);
+
+    await back(tester);
+    await tap(tester, nav('Resumen'));
+    expect(find.textContaining('1,350 CUP'), findsOneWidget);
+
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+    await tap(tester, find.text('Ya pagué'));
+    await tap(tester, find.text('Anotar 1,350 CUP'));
+    expect(store.balanceOf('card'), before - 135000);
+  });
+
+  testWidgets('el descuento de un pago fijo se quita al pasarlo a efectivo', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await store.saveRecurring(nautaDe(store)..discount = 10);
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+
+    await tap(tester, find.text('Internet Nauta Hogar'));
+    // Con «Otro» hace falta un porciento válido.
+    await tap(tester, find.text('Otro'));
+    await tester.enterText(find.byKey(const Key('percent')), '150');
+    await tap(tester, find.text('Guardar'));
+    expect(find.text('Entre 0 y 100'), findsOneWidget);
+    expect(nautaDe(store).discount, 10);
+
+    await tap(tester, find.text('Efectivo CUP'));
+    expect(find.text('¿Tiene descuento?'), findsNothing);
+    await tap(tester, find.text('Guardar'));
+    expect(nautaDe(store).discount, 0);
+    expect(find.text('−1,500 CUP'), findsOneWidget);
+  });
+
   testWidgets('cerrar la pregunta no anota nada', (tester) async {
     usePhone(tester);
     final store = await demoStore();

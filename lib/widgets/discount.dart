@@ -39,11 +39,13 @@ class DiscountPicker extends StatelessWidget {
     super.key,
     required this.input,
     required this.onChanged,
+    this.title = '¿Tuvo descuento?',
     this.error,
   });
 
   final DiscountInput input;
   final VoidCallback onChanged;
+  final String title;
   final String? error;
 
   @override
@@ -51,10 +53,7 @@ class DiscountPicker extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 6,
     children: [
-      const Text(
-        '¿Tuvo descuento?',
-        style: TextStyle(fontWeight: FontWeight.w700),
-      ),
+      Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
       Segments<int>(
         options: const [
           (0, 'No'),

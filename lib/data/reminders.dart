@@ -88,7 +88,7 @@ List<Reminder> plannedReminders(Store store) {
       final late = r.isIncome
           ? 'Sin anotar el cobro: ${r.name}'
           : 'Pago pendiente: ${r.name}';
-      final body = amount(r.amount, account.currency);
+      final body = amount(r.expected, account.currency);
       // Lo atrasado se avisa una sola vez, por muchas fechas que hayan pasado.
       if (date.isBefore(today)) {
         list.add(
