@@ -420,11 +420,22 @@ void main() {
     // La que no tiene tasa no sale.
     expect(find.text('MXN'), findsNothing);
 
-    // Tocar una pone el total en ella y dice a cómo está.
-    await tap(tester, find.text('USD'));
+    // Tocar una pone el total en ella y dice a cómo está. De camino no se ven
+    // cantidades falsas, como el total en CUP contando hacia abajo en USD.
+    await tester.tap(find.text('USD'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(find.textContaining(RegExp(r'\d,\d{3}(\.\d+)? USD$')), findsNothing);
+    await tester.pumpAndSettle();
     expect(store.settings.displayCurrency, 'USD');
     expect(find.text('985 CUP'), findsOneWidget);
-    await tap(tester, find.text('EUR'));
+    // Al pasar a otra, una tasa se cierra mientras la otra se abre.
+    await tester.tap(find.text('EUR'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(find.text('985 CUP'), findsOneWidget);
+    expect(find.text('1,040 CUP'), findsOneWidget);
+    await tester.pumpAndSettle();
     expect(find.text('985 CUP'), findsNothing);
     expect(find.text('1,040 CUP'), findsOneWidget);
 

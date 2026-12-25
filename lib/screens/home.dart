@@ -341,17 +341,38 @@ class _Balance extends StatelessWidget {
                 _Face(Mood.of(store.netWorth('CUP') ?? 0)),
             ],
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: DoubleRule(
-              child: Amount(
-                total,
-                currency: currency,
-                style: const TextStyle(
-                  fontSize: 38,
-                  height: 1.25,
-                  fontWeight: FontWeight.w700,
+          // Al cambiar de moneda entra un total nuevo: contar del uno al otro
+          // enseñaría cantidades que no son.
+          AnimatedSwitcher(
+            duration: motionOf(context),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: animation.drive(
+                  Tween(begin: const Offset(0, 0.25), end: Offset.zero),
+                ),
+                child: child,
+              ),
+            ),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [...previous, ?current],
+            ),
+            child: FittedBox(
+              key: ValueKey(currency),
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: DoubleRule(
+                child: Amount(
+                  total,
+                  currency: currency,
+                  style: const TextStyle(
+                    fontSize: 38,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),

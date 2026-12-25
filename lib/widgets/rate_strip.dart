@@ -11,6 +11,9 @@ import '../util/format.dart';
 import 'motion.dart';
 import 'rate_change.dart';
 
+/// Lo que tarda la raya en ir de una moneda a otra, abriendo la tasa de la
+/// nueva y cerrando la de la anterior.
+const _moveTime = Duration(milliseconds: 320);
 const _openTime = Duration(milliseconds: 450);
 const _closeTime = Duration(milliseconds: 300);
 
@@ -43,22 +46,13 @@ class RateStrip extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final c in codes)
-                      _CurrencyTab(
-                        key: ValueKey(c),
-                        code: c,
-                        rate: c == 'CUP' ? null : store.rateOf(c),
-                        change: change(c),
-                        selected: c == selected,
-                        onTap: () =>
-                            store.updateSettings((s) => s.displayCurrency = c),
-                      ),
-                  ],
-                ),
+              child: _CurrencyTabs(
+                codes: codes,
+                selected: selected,
+                rateOf: (c) => c == 'CUP' ? null : store.rateOf(c),
+                change: change,
+                onPick: (c) =>
+                    store.updateSettings((s) => s.displayCurrency = c),
               ),
             ),
             DecoratedBox(
@@ -97,14 +91,106 @@ class RateStrip extends StatelessWidget {
   }
 }
 
+/// La fila de monedas. La raya se estira de una a otra y la fila se corre sola
+/// para dejar la elegida a la vista.
+class _CurrencyTabs extends StatefulWidget {
+  const _CurrencyTabs({
+    required this.codes,
+    required this.selected,
+    required this.rateOf,
+    required this.change,
+    required this.onPick,
+  });
+
+  final List<String> codes;
+  final String selected;
+  final double? Function(String code) rateOf;
+  final double? Function(String code) change;
+  final ValueChanged<String> onPick;
+
+  @override
+  State<_CurrencyTabs> createState() => _CurrencyTabsState();
+}
+
+class _CurrencyTabsState extends State<_CurrencyTabs>
+    with TickerProviderStateMixin {
+  TabController? _controller;
+
+  /// Pone la barra al día: otra moneda elegida, o más o menos monedas.
+  void _sync() {
+    final index = widget.codes.indexOf(widget.selected);
+    final duration = motionOf(context, _moveTime);
+    final old = _controller;
+    if (old == null ||
+        old.length != widget.codes.length ||
+        old.animationDuration != duration) {
+      old?.dispose();
+      _controller = TabController(
+        length: widget.codes.length,
+        initialIndex: index,
+        animationDuration: duration,
+        vsync: this,
+      );
+    } else if (old.index != index) {
+      old.animateTo(index);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_CurrencyTabs old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+    return TabBar(
+      controller: _controller,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      padding: EdgeInsets.zero,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+      dividerHeight: 0,
+      indicatorAnimation: TabIndicatorAnimation.elastic,
+      splashBorderRadius: BorderRadius.zero,
+      labelStyle: style,
+      unselectedLabelStyle: style,
+      onTap: (i) => widget.onPick(widget.codes[i]),
+      tabs: [
+        for (final c in widget.codes)
+          Tab(
+            height: 44,
+            child: _CurrencyTab(
+              code: c,
+              rate: widget.rateOf(c),
+              change: widget.change(c),
+              selected: c == widget.selected,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _CurrencyTab extends StatefulWidget {
   const _CurrencyTab({
-    super.key,
     required this.code,
     required this.rate,
     required this.change,
     required this.selected,
-    required this.onTap,
   });
 
   final String code;
@@ -113,7 +199,6 @@ class _CurrencyTab extends StatefulWidget {
   final double? rate;
   final double? change;
   final bool selected;
-  final VoidCallback onTap;
 
   @override
   State<_CurrencyTab> createState() => _CurrencyTabState();
@@ -124,47 +209,35 @@ class _CurrencyTabState extends State<_CurrencyTab>
   /// Abre el hueco de la tasa al lado del código.
   late final _rate = AnimationController(
     vsync: this,
-    duration: motionFast,
     value: widget.selected ? 1 : 0,
   );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.selected) _bringIntoView();
-  }
 
   @override
   void didUpdateWidget(_CurrencyTab old) {
     super.didUpdateWidget(old);
     if (old.selected == widget.selected) return;
-    _rate.duration = motionOf(context);
+    _rate.duration = motionOf(context, _moveTime);
     if (widget.selected) {
-      _rate.forward().then((_) => _bringIntoView());
+      _rate.forward().then((_) => _center());
     } else {
       _rate.reverse();
     }
   }
 
-  /// Que la elegida quede entera a la vista, con su tasa.
-  void _bringIntoView() {
+  /// Con la tasa abierta la pestaña es más ancha: se vuelve a centrar.
+  void _center() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Solo se mueve la fila, no la pantalla.
       final row = Scrollable.maybeOf(context, axis: Axis.horizontal)?.position;
       final box = context.findRenderObject();
       if (row == null || box == null) return;
-      for (final policy in [
-        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      ]) {
-        row.ensureVisible(
-          box,
-          alignmentPolicy: policy,
-          duration: motionOf(context),
-          curve: Curves.easeOutCubic,
-        );
-      }
+      row.ensureVisible(
+        box,
+        alignment: 0.5,
+        duration: motionOf(context),
+        curve: Curves.easeOutCubic,
+      );
     });
   }
 
@@ -176,69 +249,51 @@ class _CurrencyTabState extends State<_CurrencyTab>
 
   @override
   Widget build(BuildContext context) {
-    final on = widget.selected;
     final rate = widget.rate;
     final change = widget.change;
-    final curve = _rate.drive(CurveTween(curve: Curves.easeOutCubic));
-    return Semantics(
-      button: true,
-      selected: on,
-      child: InkWell(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: motionOf(context),
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          padding: const EdgeInsets.fromLTRB(8, 3, 8, 0),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: on ? context.colors.primary : Colors.transparent,
-                width: 3,
+    final width = _rate.drive(CurveTween(curve: Curves.easeInOutCubic));
+    // El número aparece cuando ya hay sitio, y se va antes de que se cierre.
+    final fade = _rate.drive(CurveTween(curve: const Interval(0.35, 1)));
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 28),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(widget.code),
+          if (rate != null)
+            AnimatedBuilder(
+              animation: _rate,
+              builder: (context, child) => _rate.isDismissed
+                  ? const SizedBox.shrink()
+                  : SizeTransition(
+                      axis: Axis.horizontal,
+                      // Sale de detrás del código.
+                      alignment: Alignment.centerRight,
+                      sizeFactor: width,
+                      child: FadeTransition(opacity: fade, child: child),
+                    ),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Text(
+                  '${rateText(rate)} CUP',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: context.muted,
+                  ),
+                ),
               ),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                widget.code,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: on ? context.colors.onSurface : context.muted,
-                ),
+          if (change != null && change != 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 3),
+              child: Semantics(
+                label: change > 0 ? 'subió' : 'bajó',
+                child: RateArrow(change, size: 12),
               ),
-              if (rate != null)
-                AnimatedBuilder(
-                  animation: _rate,
-                  builder: (context, child) => _rate.isDismissed
-                      ? const SizedBox.shrink()
-                      : SizeTransition(
-                          axis: Axis.horizontal,
-                          alignment: Alignment.centerLeft,
-                          sizeFactor: curve,
-                          child: FadeTransition(opacity: curve, child: child),
-                        ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Text(
-                      '${rateText(rate)} CUP',
-                      style: TextStyle(fontSize: 12, color: context.muted),
-                    ),
-                  ),
-                ),
-              if (change != null && change != 0)
-                Padding(
-                  padding: const EdgeInsets.only(left: 3),
-                  child: Semantics(
-                    label: change > 0 ? 'subió' : 'bajó',
-                    child: RateArrow(change, size: 12),
-                  ),
-                ),
-            ],
-          ),
-        ),
+            ),
+        ],
       ),
     );
   }
