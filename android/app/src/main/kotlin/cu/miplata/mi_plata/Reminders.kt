@@ -27,13 +27,14 @@ object Reminders {
         Triple("pagos", "Pagos fijos", longArrayOf(0, 250, 150, 250)),
         Triple("deudas", "Deudas y metas", longArrayOf(0, 450, 200, 150, 120, 150)),
         Triple("habitos", "Anotar gastos y respaldo", longArrayOf(0, 150)),
+        Triple("frases", "Frases motivadoras", longArrayOf(0, 100)),
     )
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java)
         for ((id, name, vibration) in channels) {
-            val importance = if (id == "habitos") {
+            val importance = if (id == "habitos" || id == "frases") {
                 NotificationManager.IMPORTANCE_DEFAULT
             } else {
                 NotificationManager.IMPORTANCE_HIGH

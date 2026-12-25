@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models.dart';
+import '../data/mood.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
@@ -228,6 +229,38 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+/// La cara que pone tu dinero.
+class _Face extends StatelessWidget {
+  const _Face(this.mood);
+
+  final Mood mood;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color, label) = switch (mood) {
+      Mood.bad => (AppIcons.faceCry, context.expenseColor, 'Muy mal'),
+      Mood.low => (AppIcons.faceSad, context.expenseColor, 'Mal'),
+      Mood.neutral => (AppIcons.faceNeutral, context.muted, 'Regular'),
+      Mood.happy => (AppIcons.faceSmile, context.incomeColor, 'Bien'),
+      Mood.great => (AppIcons.faceLaugh, context.incomeColor, 'Muy bien'),
+      Mood.top => (AppIcons.faceLove, context.incomeColor, 'Excelente'),
+    };
+    return AnimatedSwitcher(
+      duration: motionOf(context, const Duration(milliseconds: 300)),
+      switchInCurve: Curves.easeOutBack,
+      transitionBuilder: (child, animation) =>
+          ScaleTransition(scale: animation, child: child),
+      child: Icon(
+        icon,
+        key: ValueKey(mood),
+        size: 24,
+        color: color,
+        semanticLabel: label,
+      ),
+    );
+  }
+}
+
 /// Dinero total y de qué monedas se compone.
 class _Balance extends StatelessWidget {
   const _Balance();
@@ -262,9 +295,17 @@ class _Balance extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Dinero total',
-            style: TextStyle(color: context.muted, fontSize: 13),
+          Row(
+            spacing: 8,
+            children: [
+              Text(
+                'Dinero total',
+                style: TextStyle(color: context.muted, fontSize: 13),
+              ),
+              // Con las cifras ocultas, la carita también las delataría.
+              if (!store.settings.hideBalances)
+                _Face(Mood.of(store.netWorth('CUP') ?? 0)),
+            ],
           ),
           FittedBox(
             fit: BoxFit.scaleDown,

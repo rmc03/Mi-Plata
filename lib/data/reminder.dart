@@ -13,7 +13,7 @@ class Reminder {
   final String key;
   final DateTime when;
 
-  /// pagos, deudas o habitos (los canales de Android).
+  /// pagos, deudas, habitos o frases (los canales de Android).
   final String channel;
   final String title;
   final String body;

@@ -153,6 +153,23 @@ class _RemindersScreenState extends State<RemindersScreen>
                     (h) => store.updateSettings((s) => s.dailyHour = h),
                   ),
                 ),
+                SwitchListTile(
+                  title: const Text('Frases motivadoras'),
+                  subtitle: const Text('Una al día, según cómo vaya tu dinero'),
+                  value: settings.phrases,
+                  onChanged: (v) {
+                    store.updateSettings((s) => s.phrases = v);
+                    if (v && _allowed == false) _allow();
+                  },
+                ),
+                Reveal(
+                  visible: settings.phrases,
+                  child: hourTile(
+                    'Hora de la frase',
+                    settings.phraseHour,
+                    (h) => store.updateSettings((s) => s.phraseHour = h),
+                  ),
+                ),
                 ListTile(
                   leading: const Icon(AppIcons.bell),
                   title: const Text('Probar una notificación'),

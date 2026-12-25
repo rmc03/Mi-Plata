@@ -2,11 +2,15 @@ import 'package:flutter/widgets.dart';
 
 import '../util/format.dart';
 import 'device.dart';
+import 'mood.dart';
 import 'reminder.dart';
 import 'store.dart';
 
 /// Hasta dónde se programa, por si la app tarda en volver a abrirse.
 const _horizonDays = 90;
+
+/// Frases que se dejan programadas, una por día.
+const _phraseDays = 14;
 
 /// Android limita las alarmas por app; con estas sobra.
 const _maxReminders = 60;
@@ -168,6 +172,17 @@ List<Reminder> plannedReminders(Store store) {
     );
   }
 
+  if (settings.phrases && settings.onboarded && store.accounts.isNotEmpty) {
+    // El tono sale del dinero de ahora; al anotar algo se vuelven a programar.
+    final mood = Mood.of(store.netWorth('CUP') ?? 0);
+    final first = nextAt(settings.phraseHour);
+    for (var i = 0; i < _phraseDays; i++) {
+      final date = DateTime(first.year, first.month, first.day + i, first.hour);
+      final (title, body) = mood.phraseFor(date);
+      list.add(Reminder('frase:$date', date, 'frases', title, body));
+    }
+  }
+
   list.removeWhere((r) => !r.when.isAfter(now) || r.when.isAfter(horizon));
   list.sort((a, b) => a.when.compareTo(b.when));
   return list.take(_maxReminders).toList();
@@ -202,9 +217,16 @@ class ReminderSync with WidgetsBindingObserver {
           _sent = signature;
           await Device.schedule(plan);
         }
-        // Se pide permiso cuando ya hay un pago o una deuda que avisar.
-        if (plan.any((r) => r.channel != 'habitos')) {
+        // Se pide permiso cuando ya hay un pago o una deuda que avisar. Y una
+        // vez a quien ya usaba la app antes de que la bienvenida lo ofreciera.
+        final settings = store.settings;
+        final upgraded = settings.onboarded && !settings.askedNotifications;
+        if (upgraded ||
+            plan.any((r) => r.channel == 'pagos' || r.channel == 'deudas')) {
           await Device.requestNotifications(once: true);
+        }
+        if (upgraded) {
+          await store.updateSettings((s) => s.askedNotifications = true);
         }
       })
       .catchError((Object e) => debugPrint('Avisos: $e'));

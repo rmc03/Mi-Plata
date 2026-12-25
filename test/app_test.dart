@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/app.dart';
+import 'package:mi_plata/util/app_icons.dart';
 import 'package:mi_plata/data/device.dart';
 import 'package:mi_plata/screens/install_guide.dart';
 import 'package:mi_plata/theme.dart';
@@ -63,6 +64,20 @@ void main() {
 
   testWidgets('primer uso, anotar un gasto y ver el saldo', (tester) async {
     usePhone(tester);
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      Device.channel,
+      (call) async {
+        calls.add(call.method);
+        return call.method == 'request' ? true : null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        Device.channel,
+        null,
+      ),
+    );
     final store = emptyStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
@@ -71,9 +86,15 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await tap(tester, find.text('Continuar'));
     await tester.enterText(find.byType(TextField).first, '968');
-    await tap(tester, find.text('Listo'));
+    await tap(tester, find.text('Continuar'));
+    expect(find.text('Activa las notificaciones'), findsOneWidget);
+    await tap(tester, find.text('Activar'));
 
+    expect(calls, contains('request'));
+    expect(store.settings.askedNotifications, true);
     expect(store.settings.onboarded, true);
+    // 5,000 CUP: la cara de «regular».
+    expect(find.byIcon(AppIcons.faceNeutral), findsOneWidget);
     expect(store.accounts.length, 2);
     expect(store.rateOf('USD'), 968);
     expect(find.text('5,000 CUP'), findsWidgets);
@@ -555,7 +576,8 @@ void main() {
     await reveal(tester, find.text('Saldo móvil'));
     await tap(tester, find.text('Saldo móvil'));
     await tap(tester, find.text('Continuar'));
-    await tap(tester, find.text('Listo'));
+    await tap(tester, find.text('Continuar'));
+    await tap(tester, find.text('Ahora no'));
 
     expect(store.accounts.map((a) => a.name), [
       'Efectivo CUP',

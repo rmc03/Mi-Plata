@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mi_plata/data/models.dart';
+import 'package:mi_plata/data/mood.dart';
 import 'package:mi_plata/data/reminder.dart';
 import 'package:mi_plata/data/reminders.dart';
 import 'package:mi_plata/data/storage.dart';
@@ -414,6 +415,47 @@ void main() {
       final expanded = expandRepeats(plan, days: 3);
       expect(expanded.map((r) => r.when.day), [23, 24, 25]);
       expect(expanded.map((r) => r.id).toSet(), hasLength(3));
+    });
+  });
+
+  group('estado del dinero', () {
+    setUpAll(() => initializeDateFormatting('es'));
+
+    test('la cara cambia en los límites', () {
+      Mood mood(int cup) => Mood.of(cup * 100);
+      expect(mood(100001), Mood.top);
+      expect(mood(100000), Mood.great);
+      expect(mood(50001), Mood.great);
+      expect(mood(50000), Mood.happy);
+      expect(mood(10001), Mood.happy);
+      expect(mood(10000), Mood.neutral);
+      expect(mood(0), Mood.neutral);
+      expect(mood(-1), Mood.low);
+      expect(mood(-3000), Mood.low);
+      expect(mood(-3001), Mood.bad);
+    });
+
+    test('una frase al día, según el dinero, sin cantidades', () async {
+      final s = Store(
+        KeyValueStorage((_) => null, (_, _) async {}),
+        AppData(),
+        clock: () => DateTime(2026, 12, 23, 10),
+      );
+      await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+      // Antes de terminar la bienvenida no se programa nada.
+      expect(plannedReminders(s), isEmpty);
+      await s.updateSettings((x) => x.onboarded = true);
+      final plan = plannedReminders(s);
+      expect(plan, hasLength(14));
+      expect(plan.first.when, DateTime(2026, 12, 23, 13));
+      expect(plan.map((r) => r.channel).toSet(), {'frases'});
+      expect(plan.map((r) => r.id).toSet(), hasLength(14));
+      expect(plan[0].title, isNot(plan[1].title));
+      for (final r in plan) {
+        expect(Mood.neutral.phrases, contains((r.title, r.body)));
+      }
+      await s.updateSettings((x) => x.phrases = false);
+      expect(plannedReminders(s), isEmpty);
     });
   });
 

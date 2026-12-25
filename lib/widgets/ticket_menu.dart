@@ -110,16 +110,18 @@ class MenuButton<T> extends StatelessWidget {
     final box = context.findRenderObject()! as RenderBox;
     final overlay = navigator.overlay!.context.findRenderObject()! as RenderBox;
     final anchor = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
-    final picked = await navigator.push(
-      _TicketRoute<T>(
-        anchor: anchor,
-        face: _face(context, open: true),
-        options: options,
-        selected: selected,
-        duration: motionOf(context),
-      ),
+    final route = _TicketRoute<T>(
+      anchor: anchor,
+      face: _face(context, open: true),
+      options: options,
+      selected: selected,
+      duration: motionOf(context),
     );
+    final picked = await navigator.push(route);
     if (picked == null) return;
+    // El botón cambia cuando el menú ya se fue: si cambia antes, asoma más
+    // ancho por detrás de la pestaña y parece que se estira.
+    await route.completed;
     Haptics.play(Haptic.tap);
     onSelected(picked.value);
   }
@@ -205,6 +207,10 @@ class _TicketRoute<T> extends PopupRoute<_Picked<T>> {
   Duration get transitionDuration => duration;
 
   @override
+  Duration get reverseTransitionDuration =>
+      duration == Duration.zero ? duration : const Duration(milliseconds: 110);
+
+  @override
   Widget buildPage(BuildContext context, Animation<double> a, _) {
     final screen = MediaQuery.sizeOf(context);
     final safe = MediaQuery.viewPaddingOf(context);
@@ -232,8 +238,10 @@ class _TicketRoute<T> extends PopupRoute<_Picked<T>> {
     return AnimatedBuilder(
       animation: curve,
       builder: (context, _) {
-        // Se despliega desde el botón, como quien desdobla un talón.
-        final open = math.max(12.0, height * curve.value);
+        // Al abrir se despliega un poco desde el botón; al cerrar solo se
+        // desvanece, sin encogerse.
+        final closing = a.status == AnimationStatus.reverse;
+        final open = closing ? height : height * (0.72 + 0.28 * curve.value);
         final shown = up
             ? Rect.fromLTRB(
                 panel.left,
@@ -242,48 +250,53 @@ class _TicketRoute<T> extends PopupRoute<_Picked<T>> {
                 anchor.top,
               )
             : Rect.fromLTWH(panel.left, anchor.bottom, width, open);
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _Ticket(
-                    tab: anchor,
-                    panel: shown,
-                    up: up,
-                    fill: context.colors.surfaceContainerLow,
-                    edge: context.colors.primary,
-                    inner: context.colors.outline,
+        return Opacity(
+          opacity: closing ? a.value : curve.value,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _Ticket(
+                      tab: anchor,
+                      panel: shown,
+                      up: up,
+                      fill: context.colors.surfaceContainerLow,
+                      edge: context.colors.primary,
+                      inner: context.colors.outline,
+                    ),
                   ),
                 ),
               ),
-            ),
-            // Tocar la pestaña vuelve a cerrar.
-            Positioned.fromRect(
-              rect: anchor,
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: () => Navigator.pop(context),
-                  child: face,
-                ),
-              ),
-            ),
-            Positioned.fromRect(
-              rect: shown,
-              child: ClipRect(
-                child: OverflowBox(
-                  alignment: up ? Alignment.bottomCenter : Alignment.topCenter,
-                  minHeight: height,
-                  maxHeight: height,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: _list(context),
+              // Tocar la pestaña vuelve a cerrar.
+              Positioned.fromRect(
+                rect: anchor,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: () => Navigator.pop(context),
+                    child: face,
                   ),
                 ),
               ),
-            ),
-          ],
+              Positioned.fromRect(
+                rect: shown,
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: up
+                        ? Alignment.bottomCenter
+                        : Alignment.topCenter,
+                    minHeight: height,
+                    maxHeight: height,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: _list(context),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

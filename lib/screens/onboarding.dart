@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../data/device.dart';
 import '../data/models.dart';
 import '../data/seed.dart';
 import '../data/store.dart';
@@ -46,6 +48,10 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   var _step = 0;
   var _back = false;
+
+  /// En Windows los avisos no piden permiso, y hay navegadores sin ellos.
+  final _offersNotifications = Device.supported && !Device.windows;
+  int get _last => _offersNotifications ? 3 : 2;
   final _removed = <_Entry>[];
   final _name = TextEditingController();
   final _rates = <String, TextEditingController>{};
@@ -108,8 +114,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     await store.updateSettings((s) {
       s.name = _name.text.trim();
+      s.askedNotifications = true;
       s.onboarded = true;
     });
+  }
+
+  Future<void> _activate() async {
+    await Device.requestNotifications();
+    if (mounted) await _finish();
   }
 
   Widget _welcome() => Column(
@@ -279,6 +291,49 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ],
   );
 
+  Widget _notificationStep() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Activa las notificaciones', style: context.text.headlineSmall),
+      const SizedBox(height: 4),
+      Text(
+        'Para que Mi Plata te avise a tiempo.',
+        style: TextStyle(color: context.muted),
+      ),
+      const SizedBox(height: 16),
+      for (final (icon, title, detail) in const [
+        (
+          AppIcons.calendarClock,
+          'Pagos, deudas y metas',
+          'El día antes y el mismo día',
+        ),
+        (
+          AppIcons.faceSmile,
+          'Frases motivadoras',
+          'Una al día, según cómo vaya tu dinero',
+        ),
+        (
+          AppIcons.bell,
+          'Respaldo del mes',
+          'Para no perder tus datos si le pasa algo al equipo',
+        ),
+      ])
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: IconBubble(icon),
+          title: Text(title),
+          subtitle: Text(detail),
+        ),
+      const SizedBox(height: 12),
+      Text(
+        kIsWeb
+            ? 'En el navegador llegan solo mientras Mi Plata está abierta.'
+            : 'Puedes cambiarlo cuando quieras en Más.',
+        style: TextStyle(color: context.muted, fontSize: 12.5),
+      ),
+    ],
+  );
+
   void _go(int step) {
     FocusScope.of(context).unfocus();
     setState(() {
@@ -319,7 +374,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: SingleChildScrollView(
                   key: ValueKey(_step),
                   padding: const EdgeInsets.all(20),
-                  child: [_welcome, _walletStep, _rateStep][_step](),
+                  child: [
+                    _welcome,
+                    _walletStep,
+                    _rateStep,
+                    _notificationStep,
+                  ][_step](),
                 ),
               ),
             ),
@@ -333,11 +393,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: const Text('Atrás'),
                     ),
                   const Spacer(),
+                  if (_step == 3) ...[
+                    TextButton(
+                      onPressed: _finish,
+                      child: const Text('Ahora no'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   FilledButton(
                     onPressed: _step == 1 && _chosen.isEmpty
                         ? null
-                        : () => _step < 2 ? _go(_step + 1) : _finish(),
-                    child: Text(['Comenzar', 'Continuar', 'Listo'][_step]),
+                        : () => _step < _last
+                              ? _go(_step + 1)
+                              : _step == 3
+                              ? _activate()
+                              : _finish(),
+                    child: Text(
+                      _step == 3
+                          ? 'Activar'
+                          : _step == 0
+                          ? 'Comenzar'
+                          : _step < _last
+                          ? 'Continuar'
+                          : 'Listo',
+                    ),
                   ),
                 ],
               ),

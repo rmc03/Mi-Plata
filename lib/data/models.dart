@@ -461,6 +461,9 @@ class Settings {
     this.reminderHour = 9,
     this.dailyReminder = false,
     this.dailyHour = 20,
+    this.phrases = true,
+    this.phraseHour = 13,
+    this.askedNotifications = false,
     this.vibration = true,
     this.installGuideSeen = false,
     this.showIncome = true,
@@ -482,6 +485,9 @@ class Settings {
     reminderHour: _intOrNull(j['reminderHour']) ?? 9,
     dailyReminder: j['dailyReminder'] as bool? ?? false,
     dailyHour: _intOrNull(j['dailyHour']) ?? 20,
+    phrases: j['phrases'] as bool? ?? true,
+    phraseHour: _intOrNull(j['phraseHour']) ?? 13,
+    askedNotifications: j['askedNotifications'] as bool? ?? false,
     vibration: j['vibration'] as bool? ?? true,
     installGuideSeen: j['installGuideSeen'] as bool? ?? false,
     showIncome: j['showIncome'] as bool? ?? true,
@@ -509,6 +515,13 @@ class Settings {
   bool dailyReminder;
   int dailyHour;
 
+  /// Una frase al día según cómo vaya el dinero.
+  bool phrases;
+  int phraseHour;
+
+  /// Ya se ofreció activar las notificaciones.
+  bool askedNotifications;
+
   bool vibration;
 
   /// Ya se mostró cómo instalar la web en un iPhone.
@@ -535,6 +548,9 @@ class Settings {
     'reminderHour': reminderHour,
     'dailyReminder': dailyReminder,
     'dailyHour': dailyHour,
+    'phrases': phrases,
+    'phraseHour': phraseHour,
+    'askedNotifications': askedNotifications,
     'vibration': vibration,
     'installGuideSeen': installGuideSeen,
     'showIncome': showIncome,
