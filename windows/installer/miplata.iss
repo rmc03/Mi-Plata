@@ -1,12 +1,12 @@
 ﻿; Instalador de Windows (Inno Setup). Lo compila .github/workflows/release.yml:
 ;   flutter build windows --release
-;   ISCC /DMyAppVersion=1.0.6 windows\installer\miplata.iss
+;   ISCC /DMyAppVersion=1.0.7 windows\installer\miplata.iss
 ; No pide permisos de administrador. Al desinstalar, los datos se conservan.
 
 #define MyAppName "Mi Plata"
 #define MyAppExeName "MiPlata.exe"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.6"
+  #define MyAppVersion "1.0.7"
 #endif
 
 [Setup]
