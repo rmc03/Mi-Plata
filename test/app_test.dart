@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/app.dart';
 import 'package:mi_plata/util/app_icons.dart';
 import 'package:mi_plata/data/device.dart';
+import 'package:mi_plata/screens/accounts.dart';
 import 'package:mi_plata/screens/install_guide.dart';
 import 'package:mi_plata/theme.dart';
 import 'package:mi_plata/util/author.dart';
@@ -494,6 +495,31 @@ void main() {
       mipyutilTelegramUrl,
       mipyutilWhatsappUrl,
     ]);
+  });
+
+  testWidgets('una billetera tiene atajos, su mes y lo último', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Efectivo CUP').first);
+
+    for (final action in ['Gasto', 'Ingreso', 'Pasar', 'Contar']) {
+      expect(find.widgetWithText(ActionTile, action), findsOneWidget);
+    }
+    expect(find.text('Este mes'), findsOneWidget);
+    await tap(tester, find.byTooltip('Mes anterior'));
+    expect(find.text('Ese mes'), findsOneWidget);
+    expect(find.text('Noviembre'), findsOneWidget);
+    await tap(tester, find.byTooltip('Mes siguiente'));
+
+    await tap(tester, find.widgetWithText(ActionTile, 'Ingreso'));
+    expect(find.byKey(const Key('amount')), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.text('Ver todos'));
+    expect(find.byType(AccountHistoryScreen), findsOneWidget);
   });
 
   testWidgets('los avisos se ajustan y la vibración se puede quitar', (

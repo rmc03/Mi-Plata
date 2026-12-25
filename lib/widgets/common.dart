@@ -314,9 +314,13 @@ class TxTile extends StatelessWidget {
     this.onLongPress,
     this.selected,
     this.showDate = false,
+    this.inAccount,
   });
 
   final Tx tx;
+
+  /// Dentro de una billetera no hace falta repetir su nombre.
+  final String? inAccount;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -333,7 +337,7 @@ class TxTile extends StatelessWidget {
 
     late final String title;
     late final IconData icon;
-    var subtitle = account?.name ?? '';
+    var subtitle = tx.accountId == inAccount ? '' : account?.name ?? '';
     var sign = '';
     Color? amountColor;
 
@@ -1014,6 +1018,75 @@ class ThemePicker extends StatelessWidget {
             onChanged: mode,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Un atajo con marco de billete, para una fila de ellos.
+class ActionTile extends StatelessWidget {
+  const ActionTile(
+    this.icon,
+    this.label,
+    this.onTap, {
+    super.key,
+    this.primary = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  /// El atajo principal de la fila, relleno.
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final frame = Banknote(
+      inner: primary ? scheme.onPrimaryContainer : scheme.outline,
+      side: BorderSide(
+        color: primary ? scheme.primaryContainer : scheme.outline,
+      ),
+    );
+    return Expanded(
+      child: Opacity(
+        opacity: onTap == null ? 0.45 : 1,
+        child: Material(
+          color: primary ? scheme.primaryContainer : scheme.surfaceContainerLow,
+          shape: frame,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: frame,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 70),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 22,
+                    color: primary ? scheme.onPrimaryContainer : scheme.primary,
+                  ),
+                  const SizedBox(height: 5),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: primary ? scheme.onPrimaryContainer : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

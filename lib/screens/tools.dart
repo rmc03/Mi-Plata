@@ -92,14 +92,19 @@ const _notes = <String, List<int>>{
 };
 
 class CashCounterScreen extends StatefulWidget {
-  const CashCounterScreen({super.key});
+  const CashCounterScreen({super.key, this.currency = 'CUP'});
+
+  final String currency;
+
+  /// Si hay billetes de esa moneda para contar.
+  static bool counts(String currency) => _notes.containsKey(currency);
 
   @override
   State<CashCounterScreen> createState() => _CashCounterScreenState();
 }
 
 class _CashCounterScreenState extends State<CashCounterScreen> {
-  var _currency = 'CUP';
+  late var _currency = widget.currency;
   final _counts = <String, TextEditingController>{};
 
   TextEditingController _controller(int note) =>

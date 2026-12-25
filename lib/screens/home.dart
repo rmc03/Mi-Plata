@@ -9,9 +9,9 @@ import '../util/app_icons.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/ledger.dart';
 import '../widgets/selection.dart';
 import '../widgets/motion.dart';
-import '../widgets/ledger.dart';
 import 'accounts.dart';
 import 'backup.dart';
 import 'budgets.dart';
@@ -83,19 +83,19 @@ class HomeScreen extends StatelessWidget {
         Row(
           spacing: _gap,
           children: [
-            _Action(
+            ActionTile(
               AppIcons.arrowLeftRight,
               'Cambiar',
               accounts.length < 2
                   ? null
                   : () => openTxForm(context, type: TxType.transfer),
             ),
-            _Action(
+            ActionTile(
               AppIcons.calculator,
               'Convertir',
               () => push(context, const ConverterScreen()),
             ),
-            _Action(
+            ActionTile(
               AppIcons.banknote,
               'Contar',
               () => push(context, const CashCounterScreen()),
@@ -640,54 +640,4 @@ class _AccountRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Action extends StatelessWidget {
-  const _Action(this.icon, this.label, this.onTap);
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Opacity(
-      opacity: onTap == null ? 0.45 : 1,
-      child: Material(
-        color: context.colors.surfaceContainerLow,
-        shape: _frame(context),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: _frame(context),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 70),
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 22, color: context.colors.primary),
-                const SizedBox(height: 5),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Banknote _frame(BuildContext context) => Banknote(
-    inner: context.colors.outline,
-    side: BorderSide(color: context.colors.outline),
-  );
 }

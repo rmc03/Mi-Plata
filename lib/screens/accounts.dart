@@ -8,7 +8,9 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/ledger.dart';
 import 'home.dart';
+import 'tools.dart';
 import 'tx_form.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
@@ -139,20 +141,31 @@ class _AccountLine extends StatelessWidget {
   }
 }
 
-class AccountScreen extends StatelessWidget {
+/// Una billetera: lo que tiene, sus atajos, su mes y lo último que pasó.
+class AccountScreen extends StatefulWidget {
   const AccountScreen(this.accountId, {super.key});
   final String accountId;
 
   @override
+  State<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends State<AccountScreen> {
+  static const _latest = 5;
+
+  /// Meses hacia atrás desde el actual.
+  var _back = 0;
+
+  @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final a = store.account(accountId);
+    final a = store.account(widget.accountId);
     if (a == null || !store.accounts.contains(a)) {
       return Scaffold(appBar: AppBar(), body: const SizedBox());
     }
-    final txs = store.data.txs
-        .where((t) => t.accountId == a.id || t.toAccountId == a.id)
-        .toList();
+    final txs = _txsOf(store, a.id);
+    final counts =
+        a.kind == AccountKind.cash && CashCounterScreen.counts(a.currency);
 
     return Scaffold(
       appBar: AppBar(
@@ -165,64 +178,289 @@ class AccountScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => openTxForm(context, accountId: a.id),
-        icon: const Icon(AppIcons.plus),
-        label: const Text('Anotar'),
-      ),
-      // La cabecera es el primer elemento para que la lista pueda ser larga.
-      body: ListView.builder(
-        padding: const EdgeInsets.only(bottom: 96),
-        itemCount: txs.length + 1,
-        itemBuilder: (context, i) {
-          if (i > 0) {
-            final t = txs[i - 1];
-            return TxTile(
-              t,
-              showDate: true,
-              onTap: () => openTxForm(context, tx: t),
-            );
-          }
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: AppCard(
-              child: Column(
-                children: [
-                  Text('Dinero', style: TextStyle(color: context.muted)),
-                  FittedBox(
-                    child: Amount(
-                      store.balanceOf(a.id),
-                      currency: a.currency,
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final value = await askAmount(
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          _balance(context, store, a),
+          const SizedBox(height: 14),
+          Row(
+            spacing: 8,
+            children: [
+              ActionTile(
+                AppIcons.arrowUpRight,
+                'Gasto',
+                () => openTxForm(context, accountId: a.id),
+                primary: true,
+              ),
+              ActionTile(
+                AppIcons.arrowDownLeft,
+                'Ingreso',
+                () => openTxForm(context, type: TxType.income, accountId: a.id),
+              ),
+              ActionTile(
+                AppIcons.arrowLeftRight,
+                'Pasar',
+                store.accounts.length < 2
+                    ? null
+                    : () => openTxForm(
                         context,
-                        title: '¿Cuánto hay en realidad?',
-                        currency: a.currency,
-                        message:
-                            'Se anotará un ajuste por la diferencia, sin '
-                            'contarlo como gasto ni ingreso.',
-                        allowZero: true,
-                      );
-                      if (value != null) {
-                        await store.adjustBalance(a.id, value);
-                      }
-                    },
-                    icon: const Icon(AppIcons.slidersHorizontal),
-                    label: const Text('Ajustar dinero'),
+                        type: TxType.transfer,
+                        accountId: a.id,
+                      ),
+              ),
+              if (counts)
+                ActionTile(
+                  AppIcons.banknote,
+                  'Contar',
+                  () => push(context, CashCounterScreen(currency: a.currency)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _month(context, store, a),
+          const SizedBox(height: 12),
+          _Block(
+            title: 'Movimientos',
+            trailing: txs.length > _latest
+                ? TextButton(
+                    onPressed: () => push(context, AccountHistoryScreen(a.id)),
+                    child: const Text('Ver todos'),
+                  )
+                : null,
+            child: txs.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                    child: Column(
+                      spacing: 6,
+                      children: [
+                        const Text(
+                          'Todavía no hay nada aquí',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          'Anota un gasto o un ingreso con los botones de arriba.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: context.muted),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      for (final t in txs.take(_latest))
+                        TxTile(
+                          t,
+                          inAccount: a.id,
+                          showDate: true,
+                          onTap: () => openTxForm(context, tx: t),
+                        ),
+                    ],
                   ),
-                ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _balance(BuildContext context, Store store, Account a) {
+    final balance = store.balanceOf(a.id);
+    // En la otra moneda de siempre, a la tasa que se haya puesto.
+    final other = a.currency == 'CUP' ? 'USD' : 'CUP';
+    final converted = store.convert(balance, a.currency, other);
+    return Column(
+      children: [
+        Text('Dinero', style: TextStyle(color: context.muted)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: DoubleRule(
+            child: Amount(
+              balance,
+              currency: a.currency,
+              style: const TextStyle(
+                fontSize: 36,
+                height: 1.25,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          );
-        },
+          ),
+        ),
+        if (converted != null && balance != 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Equivale a ${shown(context, money(converted, other))} a tu tasa',
+              style: TextStyle(color: context.muted, fontSize: 12.5),
+            ),
+          ),
+        TextButton.icon(
+          onPressed: () async {
+            final value = await askAmount(
+              context,
+              title: '¿Cuánto hay en realidad?',
+              currency: a.currency,
+              message:
+                  'Se anotará un ajuste por la diferencia, sin contarlo como '
+                  'gasto ni ingreso.',
+              allowZero: true,
+            );
+            if (value != null) await store.adjustBalance(a.id, value);
+          },
+          icon: const Icon(AppIcons.slidersHorizontal, size: 18),
+          label: const Text('Ajustar dinero'),
+        ),
+      ],
+    );
+  }
+
+  Widget _month(BuildContext context, Store store, Account a) {
+    final now = store.now();
+    final month = DateTime(now.year, now.month - _back);
+    final flow = store.accountFlow(a.id, month);
+    final difference = flow.inflow - flow.outflow;
+    // El año solo hace falta si no es el de ahora.
+    final label = month.year == now.year
+        ? monthName(month).split(' ').first
+        : monthName(month);
+
+    Widget arrow(String tooltip, IconData icon, VoidCallback? onPressed) =>
+        IconButton(
+          tooltip: tooltip,
+          visualDensity: VisualDensity.compact,
+          icon: Icon(icon, size: 18),
+          color: context.colors.primary,
+          onPressed: onPressed,
+        );
+
+    Widget figure(String title, String value, Color? color) => Expanded(
+      child: Column(
+        children: [
+          Text(title, style: TextStyle(color: context.muted, fontSize: 12.5)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              shown(context, value),
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    String signed(int cents) =>
+        '${cents > 0
+            ? '+'
+            : cents < 0
+            ? '−'
+            : ''}${number(cents.abs())}';
+
+    return _Block(
+      title: _back == 0 ? 'Este mes' : 'Ese mes',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          arrow('Mes anterior', AppIcons.chevronLeft, () {
+            setState(() => _back++);
+          }),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          arrow(
+            'Mes siguiente',
+            AppIcons.chevronRight,
+            _back == 0 ? null : () => setState(() => _back--),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            figure(
+              'Entró',
+              signed(flow.inflow),
+              flow.inflow > 0 ? context.incomeColor : null,
+            ),
+            figure('Salió', signed(-flow.outflow), null),
+            figure(
+              'Diferencia',
+              signed(difference),
+              difference < 0
+                  ? context.expenseColor
+                  : difference > 0
+                  ? context.incomeColor
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+List<Tx> _txsOf(Store store, String accountId) => store.data.txs
+    .where((t) => t.accountId == accountId || t.toAccountId == accountId)
+    .toList();
+
+/// Bloque de doble filete con su título.
+class _Block extends StatelessWidget {
+  const _Block({required this.title, required this.child, this.trailing});
+
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Framed(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+        const Divider(height: 1),
+        child,
+      ],
+    ),
+  );
+}
+
+/// Todo lo que pasó en una billetera.
+class AccountHistoryScreen extends StatelessWidget {
+  const AccountHistoryScreen(this.accountId, {super.key});
+  final String accountId;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final txs = _txsOf(store, accountId);
+    return Scaffold(
+      appBar: AppBar(title: Text(store.account(accountId)?.name ?? '')),
+      body: ListView.builder(
+        padding: const EdgeInsets.only(bottom: 32),
+        itemCount: txs.length,
+        itemBuilder: (context, i) => TxTile(
+          txs[i],
+          inAccount: accountId,
+          showDate: true,
+          onTap: () => openTxForm(context, tx: txs[i]),
+        ),
       ),
     );
   }

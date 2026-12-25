@@ -190,6 +190,31 @@ class Store extends ChangeNotifier {
 
   int balanceOf(String accountId) => balances[accountId] ?? 0;
 
+  /// Lo que entró y salió de una billetera en un mes, contando lo que se pasó
+  /// entre billeteras. Los ajustes no cuentan.
+  ({int inflow, int outflow}) accountFlow(String accountId, DateTime month) {
+    var inflow = 0, outflow = 0;
+    for (final t in data.txs) {
+      if (t.ref == TxRef.adjustment ||
+          t.date.year != month.year ||
+          t.date.month != month.month) {
+        continue;
+      }
+      if (t.accountId == accountId) {
+        switch (t.type) {
+          case TxType.income || TxType.moneyIn:
+            inflow += t.amount;
+          case TxType.expense || TxType.moneyOut || TxType.transfer:
+            outflow += t.amount;
+        }
+      }
+      if (t.type == TxType.transfer && t.toAccountId == accountId) {
+        inflow += t.toAmount ?? t.amount;
+      }
+    }
+    return (inflow: inflow, outflow: outflow);
+  }
+
   /// Saldo sumado de todas las billeteras de cada moneda.
   Map<String, int> get balanceByCurrency {
     final result = <String, int>{};

@@ -418,6 +418,44 @@ void main() {
     });
   });
 
+  test('el mes de una billetera cuenta lo que entra, sale y se pasa', () async {
+    final s = Store(
+      KeyValueStorage((_) => null, (_, _) async {}),
+      AppData(),
+      clock: () => DateTime(2026, 12, 23, 10),
+    );
+    await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+    await s.saveAccount(account('b', 'Tarjeta', 'CUP'));
+    var n = 0;
+    Future<void> add(
+      TxType type,
+      int amount, {
+      String from = 'a',
+      String? to,
+      TxRef? ref,
+      DateTime? date,
+    }) => s.saveTx(
+      Tx(
+        id: '${n++}',
+        type: type,
+        amount: amount,
+        accountId: from,
+        currency: 'CUP',
+        toAccountId: to,
+        ref: ref,
+        date: date ?? DateTime(2026, 12, 2),
+      ),
+    );
+    await add(TxType.income, 900);
+    await add(TxType.expense, 200);
+    await add(TxType.transfer, 100, to: 'b');
+    await add(TxType.transfer, 40, from: 'b', to: 'a');
+    await add(TxType.moneyIn, 5000, ref: TxRef.adjustment);
+    await add(TxType.income, 7000, date: DateTime(2026, 11, 30));
+    final flow = s.accountFlow('a', DateTime(2026, 12));
+    expect((flow.inflow, flow.outflow), (940, 300));
+  });
+
   group('estado del dinero', () {
     setUpAll(() => initializeDateFormatting('es'));
 
