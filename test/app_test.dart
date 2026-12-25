@@ -497,6 +497,31 @@ void main() {
     ]);
   });
 
+  testWidgets('un pago fijo se puede repetir cada tantas semanas', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+    final before = store.data.recurring.length;
+    await tap(tester, find.byType(FloatingActionButton));
+    await tester.enterText(find.byType(TextField).at(0), 'Gas');
+    await tester.enterText(find.byType(TextField).at(1), '300');
+    await tap(tester, find.text('Categoría'));
+    await tap(tester, find.text('Agro'));
+    await reveal(tester, find.text('Cada día'));
+    await tap(tester, find.text('Personalizado'));
+    await tester.enterText(find.widgetWithText(TextField, 'Cada'), '3');
+    await tap(tester, find.text('semanas'));
+    await tap(tester, find.text('Guardar'));
+
+    expect(store.data.recurring.length, before + 1);
+    final gas = store.data.recurring.firstWhere((r) => r.name == 'Gas');
+    expect(gas.repeatLabel, 'Cada 3 semanas');
+  });
+
   testWidgets('una billetera tiene atajos, su mes y lo último', (tester) async {
     usePhone(tester);
     final store = await demoStore();

@@ -9,6 +9,9 @@ import 'store.dart';
 /// Hasta dónde se programa, por si la app tarda en volver a abrirse.
 const _horizonDays = 90;
 
+/// Fechas que se programan de un pago que se repite casi a diario.
+const _frequentDates = 14;
+
 /// Frases que se dejan programadas, una por día.
 const _phraseDays = 14;
 
@@ -48,14 +51,22 @@ List<Reminder> plannedReminders(Store store) {
       String key,
       String channel,
       DateTime date, {
-      required String eve,
+      String? eve,
       required String day,
       required String late,
       required String body,
     }) {
-      list.add(
-        Reminder('$key:v:$date', at(before(date, 1), hour), channel, eve, body),
-      );
+      if (eve != null) {
+        list.add(
+          Reminder(
+            '$key:v:$date',
+            at(before(date, 1), hour),
+            channel,
+            eve,
+            body,
+          ),
+        );
+      }
       list.add(Reminder('$key:d:$date', at(date, hour), channel, day, body));
       if (date.isBefore(today)) {
         list.add(
@@ -74,17 +85,40 @@ List<Reminder> plannedReminders(Store store) {
       final account = store.account(r.accountId);
       if (account == null) continue;
       var date = dayOf(r.nextDate);
-      for (var i = 0; i < 3 && date.isBefore(horizon); i++) {
+      final late = r.isIncome
+          ? 'Sin anotar el cobro: ${r.name}'
+          : 'Pago pendiente: ${r.name}';
+      final body = amount(r.amount, account.currency);
+      // Lo atrasado se avisa una sola vez, por muchas fechas que hayan pasado.
+      if (date.isBefore(today)) {
+        list.add(
+          Reminder(
+            'r:${r.id}:t:$date',
+            nextAt(hour),
+            'pagos',
+            late,
+            'Era para el ${shortDate(date)}. $body',
+          ),
+        );
+        while (date.isBefore(today)) {
+          date = r.following(date);
+        }
+      }
+      // Si se repite casi a diario, avisar además la víspera sería demasiado.
+      final count = r.isFrequent ? _frequentDates : 3;
+      for (var i = 0; i < count && date.isBefore(horizon); i++) {
         due(
           'r:${r.id}',
           'pagos',
           date,
-          eve: r.isIncome ? 'Mañana cobras: ${r.name}' : 'Mañana: ${r.name}',
+          eve: r.isFrequent
+              ? null
+              : r.isIncome
+              ? 'Mañana cobras: ${r.name}'
+              : 'Mañana: ${r.name}',
           day: r.isIncome ? 'Hoy cobras: ${r.name}' : 'Hoy toca: ${r.name}',
-          late: r.isIncome
-              ? 'Sin anotar el cobro: ${r.name}'
-              : 'Pago pendiente: ${r.name}',
-          body: amount(r.amount, account.currency),
+          late: late,
+          body: body,
         );
         date = r.following(date);
       }

@@ -418,6 +418,53 @@ void main() {
     });
   });
 
+  group('pagos que se repiten', () {
+    setUpAll(() => initializeDateFormatting('es'));
+
+    Recurring item(Frequency f, {int every = 1, RepeatUnit? unit}) => Recurring(
+      id: 'r',
+      name: 'Pan',
+      isIncome: false,
+      amount: 100,
+      accountId: 'a',
+      categoryId: 'agro',
+      frequency: f,
+      nextDate: DateTime(2026, 1, 31),
+      every: every,
+      unit: unit ?? RepeatUnit.days,
+    );
+
+    test('cada día y personalizado', () {
+      expect(item(Frequency.daily).following(), DateTime(2026, 2, 1));
+      final days = item(Frequency.custom, every: 3);
+      expect(days.following(), DateTime(2026, 2, 3));
+      expect(days.repeatLabel, 'Cada 3 días');
+      final weeks = item(Frequency.custom, every: 2, unit: RepeatUnit.weeks);
+      expect(weeks.following(), DateTime(2026, 2, 14));
+      final months = item(Frequency.custom, every: 2, unit: RepeatUnit.months);
+      expect(months.following(), DateTime(2026, 3, 31));
+      final again = Recurring.fromJson(months.toJson());
+      expect((again.every, again.unit), (2, RepeatUnit.months));
+      expect(again.repeatLabel, 'Cada 2 meses');
+    });
+
+    test('lo diario avisa cada día y lo atrasado una sola vez', () async {
+      final s = Store(
+        KeyValueStorage((_) => null, (_, _) async {}),
+        AppData(),
+        clock: () => DateTime(2026, 12, 23, 8),
+      );
+      await s.saveAccount(account('a', 'Efectivo', 'CUP'));
+      await s.saveRecurring(
+        item(Frequency.daily)..nextDate = DateTime(2026, 12, 3),
+      );
+      final plan = plannedReminders(s);
+      expect(plan.where((r) => r.title.startsWith('Pago pendiente')).length, 1);
+      expect(plan.where((r) => r.title.startsWith('Mañana')), isEmpty);
+      expect(plan.where((r) => r.title == 'Hoy toca: Pan').length, 14);
+    });
+  });
+
   test('el mes de una billetera cuenta lo que entra, sale y se pasa', () async {
     final s = Store(
       KeyValueStorage((_) => null, (_, _) async {}),

@@ -259,7 +259,9 @@ class Store extends ChangeNotifier {
   DateTime? get nextPayday {
     final today = dayOf(now());
     DateTime? best;
-    for (final r in data.recurring.where((r) => r.isIncome)) {
+    // Lo que se cobra casi a diario no marca un plazo: se cuenta hasta fin de
+    // mes.
+    for (final r in data.recurring.where((r) => r.isIncome && !r.isFrequent)) {
       var copy = Recurring(
         id: r.id,
         name: r.name,
@@ -270,6 +272,8 @@ class Store extends ChangeNotifier {
         frequency: r.frequency,
         nextDate: r.nextDate,
         anchorDay: r.anchorDay,
+        every: r.every,
+        unit: r.unit,
       );
       while (!dayOf(copy.nextDate).isAfter(today)) {
         copy.nextDate = copy.following();

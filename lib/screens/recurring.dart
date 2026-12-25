@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +10,7 @@ import '../util/icons.dart';
 import '../widgets/common.dart';
 import '../widgets/ticket_menu.dart';
 import '../widgets/ledger.dart';
+import '../widgets/motion.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
 
@@ -61,7 +63,7 @@ class RecurringScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '${r.frequency.label} · '
+                                '${r.repeatLabel} · '
                                 '${dayLabel(r.nextDate, store.now())}',
                                 style: TextStyle(
                                   color: r.nextDate.isBefore(today)
@@ -149,12 +151,15 @@ class _RecurringFormState extends State<_RecurringForm> {
   late String? _categoryId = widget.item?.categoryId;
   late var _frequency = widget.item?.frequency ?? Frequency.monthly;
   late var _next = widget.item?.nextDate ?? dayOf(_store.now());
-  String? _nameError, _amountError, _categoryError;
+  late final _every = TextEditingController(text: '${widget.item?.every ?? 2}');
+  late var _unit = widget.item?.unit ?? RepeatUnit.days;
+  String? _nameError, _amountError, _categoryError, _everyError;
 
   @override
   void dispose() {
     _name.dispose();
     _amount.dispose();
+    _every.dispose();
     super.dispose();
   }
 
@@ -238,6 +243,43 @@ class _RecurringFormState extends State<_RecurringForm> {
               ),
           ],
         ),
+        Reveal(
+          visible: _frequency == Frequency.custom,
+          child: Row(
+            spacing: 12,
+            children: [
+              SizedBox(
+                width: 84,
+                child: TextField(
+                  controller: _every,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(3),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: 'Cada',
+                    errorText: _everyError,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final u in RepeatUnit.values)
+                      ChoiceChip(
+                        label: Text(u.many),
+                        selected: _unit == u,
+                        onSelected: (_) => setState(() => _unit = u),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         DateButton(
           label: 'Próxima fecha',
           value: _next,
@@ -246,7 +288,10 @@ class _RecurringFormState extends State<_RecurringForm> {
         FilledButton(
           onPressed: () async {
             final amount = parseCents(_amount.text) ?? 0;
+            final every = int.tryParse(_every.text) ?? 0;
+            final custom = _frequency == Frequency.custom;
             setState(() {
+              _everyError = custom && every < 1 ? '1 o más' : null;
               _nameError = _name.text.trim().isEmpty ? 'Ponle un nombre' : null;
               _amountError = amount <= 0 ? 'Escribe un monto' : null;
               _categoryError = categories.any((c) => c.id == _categoryId)
@@ -255,7 +300,8 @@ class _RecurringFormState extends State<_RecurringForm> {
             });
             if (_nameError != null ||
                 _amountError != null ||
-                _categoryError != null) {
+                _categoryError != null ||
+                _everyError != null) {
               Haptics.play(Haptic.error);
               return;
             }
@@ -272,6 +318,8 @@ class _RecurringFormState extends State<_RecurringForm> {
                 nextDate: _next,
                 // Si no se cambió la fecha se respeta el día original.
                 anchorDay: item?.nextDate == _next ? item?.anchorDay : null,
+                every: custom ? every : 1,
+                unit: _unit,
               ),
             );
           },

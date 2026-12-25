@@ -63,13 +63,27 @@ enum TxType {
 enum TxRef { debt, debtPayment, adjustment }
 
 enum Frequency {
+  daily('Cada día'),
   weekly('Cada semana'),
   biweekly('Cada 15 días'),
   monthly('Cada mes'),
-  yearly('Cada año');
+  yearly('Cada año'),
+
+  /// Cada tantos días, semanas o meses.
+  custom('Personalizado');
 
   const Frequency(this.label);
   final String label;
+}
+
+enum RepeatUnit {
+  days('día', 'días'),
+  weeks('semana', 'semanas'),
+  months('mes', 'meses');
+
+  const RepeatUnit(this.one, this.many);
+  final String one;
+  final String many;
 }
 
 DateTime _date(Object? v) => DateTime.parse(v as String);
@@ -375,6 +389,8 @@ class Recurring {
     required this.frequency,
     required this.nextDate,
     int? anchorDay,
+    this.every = 1,
+    this.unit = RepeatUnit.days,
   }) : anchorDay = anchorDay ?? nextDate.day;
 
   factory Recurring.fromJson(Map<String, dynamic> j) => Recurring(
@@ -387,6 +403,8 @@ class Recurring {
     frequency: _enum(Frequency.values, j['frequency'], Frequency.monthly),
     nextDate: _date(j['nextDate']),
     anchorDay: _intOrNull(j['anchorDay']),
+    every: (_intOrNull(j['every']) ?? 1).clamp(1, 999),
+    unit: _enum(RepeatUnit.values, j['unit'], RepeatUnit.days),
   );
 
   final String id;
@@ -401,6 +419,22 @@ class Recurring {
   /// Día del mes original, para que un pago del 31 no se quede en el 28.
   int anchorDay;
 
+  /// Solo con [Frequency.custom]: cada cuántas [unit].
+  int every;
+  RepeatUnit unit;
+
+  /// Cómo se repite, en palabras.
+  String get repeatLabel => frequency != Frequency.custom
+      ? frequency.label
+      : every == 1
+      ? 'Cada ${unit.one}'
+      : 'Cada $every ${unit.many}';
+
+  /// Se repite más seguido que una vez por semana.
+  bool get isFrequent =>
+      frequency == Frequency.daily ||
+      frequency == Frequency.custom && unit == RepeatUnit.days && every < 7;
+
   /// La fecha que sigue a [from]; sin él, a la próxima.
   DateTime following([DateTime? from]) {
     final d = from ?? nextDate;
@@ -409,7 +443,15 @@ class Recurring {
       return DateTime(year, month, anchorDay > last ? last : anchorDay);
     }
 
+    DateTime after(int days) => DateTime(d.year, d.month, d.day + days);
+
     return switch (frequency) {
+      Frequency.daily => after(1),
+      Frequency.custom => switch (unit) {
+        RepeatUnit.days => after(every),
+        RepeatUnit.weeks => after(7 * every),
+        RepeatUnit.months => sameDayIn(d.year, d.month + every),
+      },
       Frequency.weekly => DateTime(d.year, d.month, d.day + 7),
       Frequency.biweekly => DateTime(d.year, d.month, d.day + 15),
       Frequency.monthly => sameDayIn(d.year, d.month + 1),
@@ -427,6 +469,7 @@ class Recurring {
     'frequency': frequency.name,
     'nextDate': nextDate.toIso8601String(),
     'anchorDay': anchorDay,
+    if (frequency == Frequency.custom) ...{'every': every, 'unit': unit.name},
   };
 }
 
