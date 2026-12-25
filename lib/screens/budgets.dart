@@ -58,7 +58,7 @@ class BudgetsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SheetTitle('¿Para qué categoría?'),
-                  for (final c in store.categoriesOf(income: false))
+                  for (final c in store.visibleCategories(income: false))
                     ListTile(
                       leading: IconBubble(iconFor(c.icon)),
                       title: Text(c.name),

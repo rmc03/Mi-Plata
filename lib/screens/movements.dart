@@ -6,6 +6,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
+import '../widgets/selection.dart';
 import 'tx_form.dart';
 import '../util/app_icons.dart';
 
@@ -41,6 +42,16 @@ class _MovementsScreenState extends State<MovementsScreen> {
   String? _accountId;
   final _search = TextEditingController();
 
+  /// Lo que se ve ahora, para «Todos».
+  var _visible = const <String>[];
+
+  /// Cambiar de mes o de filtro suelta lo marcado: nadie debe borrar algo
+  /// que ya no ve.
+  void _change(VoidCallback change) {
+    context.read<TxSelection>().clear();
+    setState(change);
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -74,6 +85,9 @@ class _MovementsScreenState extends State<MovementsScreen> {
             (query.isEmpty || _matches(store, t, query)))
           t,
     ];
+
+    _visible = [for (final t in filtered) t.id];
+    final selecting = context.select<TxSelection, bool>((s) => s.active);
 
     // Lista plana de encabezados (DateTime) y movimientos.
     final rows = <Object>[];
@@ -110,7 +124,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: TextField(
             controller: _search,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => _change(() {}),
             decoration: InputDecoration(
               hintText: 'Buscar por nota, categoría o monto',
               prefixIcon: const Icon(AppIcons.search, size: 20),
@@ -119,7 +133,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
                   : IconButton(
                       tooltip: 'Limpiar búsqueda',
                       icon: const Icon(AppIcons.x),
-                      onPressed: () => setState(_search.clear),
+                      onPressed: () => _change(_search.clear),
                     ),
               isDense: true,
             ),
@@ -128,8 +142,8 @@ class _MovementsScreenState extends State<MovementsScreen> {
         if (query.isEmpty)
           MonthSelector(
             label: monthName(_month),
-            onPrevious: () => setState(() => _month = addMonths(_month, -1)),
-            onNext: () => setState(() => _month = addMonths(_month, 1)),
+            onPrevious: () => _change(() => _month = addMonths(_month, -1)),
+            onNext: () => _change(() => _month = addMonths(_month, 1)),
           )
         else
           Padding(
@@ -146,7 +160,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
               PopupMenuButton<String>(
                 tooltip: 'Filtrar por billetera',
                 onSelected: (id) =>
-                    setState(() => _accountId = id.isEmpty ? null : id),
+                    _change(() => _accountId = id.isEmpty ? null : id),
                 itemBuilder: (_) => [
                   const PopupMenuItem(
                     value: '',
@@ -164,7 +178,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
                 ChoiceChip(
                   label: Text(f.label),
                   selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
+                  onSelected: (_) => _change(() => _filter = f),
                 ),
             ],
           ),
@@ -218,7 +232,9 @@ class _MovementsScreenState extends State<MovementsScreen> {
                     final t = row as Tx;
                     return Dismissible(
                       key: ValueKey(t.id),
-                      direction: DismissDirection.endToStart,
+                      direction: selecting
+                          ? DismissDirection.none
+                          : DismissDirection.endToStart,
                       background: Container(
                         color: context.expenseColor,
                         alignment: Alignment.centerRight,
@@ -236,10 +252,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
                               bottom: BorderSide(color: context.line),
                             ),
                           ),
-                          child: TxTile(
-                            t,
-                            onTap: () => openTxForm(context, tx: t),
-                          ),
+                          child: SelectableTx(t, scope: () => _visible),
                         ),
                       ),
                     );

@@ -18,6 +18,8 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import 'package:mi_plata/widgets/selection.dart';
+
 import 'support.dart';
 
 /// Desplaza las listas hasta que el elemento exista.
@@ -91,6 +93,71 @@ void main() {
     expect(find.text('4,250 CUP'), findsWidgets);
     await reveal(tester, find.text('−750 CUP'));
     expect(find.text('−750 CUP'), findsOneWidget);
+  });
+
+  testWidgets('seleccionar con pulsación larga, borrar y deshacer', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    final total = store.data.txs.length;
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, nav('Movimientos'));
+
+    final tiles = find.byType(TxTile);
+    await tester.longPress(tiles.first);
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectionBar), findsOneWidget);
+    expect(find.byType(AppNavBar), findsNothing);
+    await tester.tap(tiles.at(1));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(SelectionBar), matching: find.text('2')),
+      findsOneWidget,
+    );
+
+    // Atrás suelta la selección sin salir de la pantalla.
+    await back(tester);
+    expect(find.byType(SelectionBar), findsNothing);
+    expect(find.byType(AppNavBar), findsOneWidget);
+
+    await tester.longPress(tiles.first);
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Todos').last);
+    await tap(tester, find.widgetWithText(TextButton, 'Borrar'));
+    await tap(tester, find.widgetWithText(FilledButton, 'Borrar'));
+    final left = store.data.txs.length;
+    expect(left, lessThan(total));
+    expect(find.byType(SelectionBar), findsNothing);
+    await tap(tester, find.text('Deshacer'));
+    expect(store.data.txs.length, total);
+  });
+
+  testWidgets('crear una categoría desde el selector al anotar', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, add);
+    await tap(tester, find.text('Categoría'));
+    await tap(tester, find.text('Nueva'));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Nombre'),
+      'Panadería',
+    );
+    await tap(tester, find.text('Comida').last);
+    await tap(tester, find.byKey(const ValueKey('icono-bread')));
+    await tap(tester, find.widgetWithText(FilledButton, 'Guardar'));
+
+    final made = store.data.categories.singleWhere(
+      (c) => c.name == 'Panadería',
+    );
+    expect(made.icon, 'bread');
+    // Queda elegida en el movimiento que se estaba anotando.
+    expect(find.text('Panadería'), findsOneWidget);
   });
 
   testWidgets('cambiar dólares a pesos', (tester) async {

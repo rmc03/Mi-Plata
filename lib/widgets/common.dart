@@ -275,11 +275,53 @@ class MonthSelector extends StatelessWidget {
   );
 }
 
+/// La casilla que sustituye al icono mientras se seleccionan movimientos.
+class _Mark extends StatelessWidget {
+  const _Mark(this.checked);
+  final bool checked;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: checked,
+    child: SizedBox.square(
+      dimension: 40,
+      child: Center(
+        child: Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: checked ? context.colors.primary : null,
+            border: Border.all(
+              color: checked ? context.colors.primary : context.muted,
+              width: 1.6,
+            ),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: checked
+              ? Icon(AppIcons.check, size: 18, color: context.colors.onPrimary)
+              : null,
+        ),
+      ),
+    ),
+  );
+}
+
 class TxTile extends StatelessWidget {
-  const TxTile(this.tx, {super.key, this.onTap, this.showDate = false});
+  const TxTile(
+    this.tx, {
+    super.key,
+    this.onTap,
+    this.onLongPress,
+    this.selected,
+    this.showDate = false,
+  });
 
   final Tx tx;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// Null fuera del modo de selección.
+  final bool? selected;
   final bool showDate;
 
   @override
@@ -336,11 +378,15 @@ class TxTile extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      onLongPress: onLongPress,
+      child: Container(
+        color: selected == true
+            ? context.colors.primary.withValues(alpha: 0.16)
+            : null,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            IconBubble(icon),
+            if (selected == null) IconBubble(icon) else _Mark(selected!),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -644,35 +690,66 @@ class AccountPicker extends StatelessWidget {
   );
 }
 
-class IconChooser extends StatelessWidget {
+class IconChooser extends StatefulWidget {
   const IconChooser({super.key, required this.value, required this.onChanged});
 
   final String value;
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 6,
-    runSpacing: 6,
+  State<IconChooser> createState() => _IconChooserState();
+}
+
+class _IconChooserState extends State<IconChooser> {
+  late var _group = iconGroups.keys.firstWhere(
+    (g) => iconGroups[g]!.contains(widget.value),
+    orElse: () => iconGroups.keys.first,
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 10,
     children: [
-      for (final e in categoryIcons.entries)
-        InkWell(
-          onTap: () => onChanged(e.key),
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  width: 3,
-                  color: value == e.key
-                      ? context.colors.primary
-                      : Colors.transparent,
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: 6,
+          children: [
+            for (final g in iconGroups.keys)
+              ChoiceChip(
+                label: Text(g),
+                selected: g == _group,
+                onSelected: (_) => setState(() => _group = g),
+              ),
+          ],
+        ),
+      ),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final key in iconGroups[_group]!)
+            InkWell(
+              key: ValueKey('icono-$key'),
+              onTap: () => widget.onChanged(key),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      width: 3,
+                      color: widget.value == key
+                          ? context.colors.primary
+                          : Colors.transparent,
+                    ),
+                  ),
                 ),
+                child: IconBubble(iconFor(key), size: 40),
               ),
             ),
-            child: IconBubble(e.value, size: 40),
-          ),
-        ),
+        ],
+      ),
     ],
   );
 }

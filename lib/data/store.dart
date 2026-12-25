@@ -115,6 +115,56 @@ class Store extends ChangeNotifier {
   List<Category> categoriesOf({required bool income}) =>
       data.categories.where((c) => c.isIncome == income).toList();
 
+  /// Las que se ofrecen al anotar, en el orden elegido. [keep] se incluye
+  /// aunque esté oculta, para no perderla al editar algo que ya la usa.
+  List<Category> visibleCategories({required bool income, String? keep}) => [
+    for (final c in categoriesOf(income: income))
+      if (!c.hidden || c.id == keep) c,
+  ];
+
+  /// "Otros" no se puede ocultar: siempre queda dónde anotar.
+  static bool canHide(Category c) =>
+      c.id != otherIncomeId && c.id != otherExpenseId;
+
+  Future<void> toggleCategory(Category category) {
+    if (!canHide(category)) return Future.value();
+    category.hidden = !category.hidden;
+    return _commit();
+  }
+
+  /// Vuelve a las de la app: nombres, iconos, orden y ninguna oculta. Las
+  /// creadas a mano quedan ocultas al final, sin perder su historial.
+  Future<void> resetCategories() {
+    final defaults = defaultCategories();
+    final ids = {for (final c in defaults) c.id};
+    final own = [
+      for (final c in data.categories)
+        if (!ids.contains(c.id)) c..hidden = true,
+    ];
+    data.categories
+      ..clear()
+      ..addAll(defaults)
+      ..addAll(own);
+    return _commit();
+  }
+
+  /// Mueve una categoría dentro de las de su tipo. [to] es la posición final.
+  Future<void> moveCategory({
+    required bool income,
+    required int from,
+    required int to,
+  }) {
+    final list = categoriesOf(income: income);
+    list.insert(to, list.removeAt(from));
+    var next = 0;
+    for (var i = 0; i < data.categories.length; i++) {
+      if (data.categories[i].isIncome == income) {
+        data.categories[i] = list[next++];
+      }
+    }
+    return _commit();
+  }
+
   Map<String, int> get balances {
     if (_balances != null) return _balances!;
     final result = {for (final a in data.accounts) a.id: a.initial};
@@ -313,25 +363,33 @@ class Store extends ChangeNotifier {
     return _commit();
   }
 
-  Future<void> deleteTx(Tx tx) {
-    data.txs.removeWhere((t) => t.id == tx.id);
-    if (tx.ref == TxRef.debtPayment) {
-      for (final d in data.debts) {
-        d.payments.removeWhere((p) => p.txId == tx.id);
-      }
+  Future<void> deleteTx(Tx tx) => deleteTxs([tx]);
+
+  /// Borra varios movimientos de una vez.
+  Future<void> deleteTxs(List<Tx> txs) {
+    final ids = {for (final t in txs) t.id};
+    data.txs.removeWhere((t) => ids.contains(t.id));
+    for (final d in data.debts) {
+      d.payments.removeWhere((p) => ids.contains(p.txId));
     }
     return _commit();
   }
 
   /// Deshace [deleteTx].
-  Future<void> restoreTx(Tx tx) {
-    if (tx.ref == TxRef.debtPayment) {
-      final debt = data.debts.where((d) => d.id == tx.refId).firstOrNull;
-      debt?.payments.add(
-        Entry(id: newId(), amount: tx.amount, date: tx.date, txId: tx.id),
-      );
+  Future<void> restoreTx(Tx tx) => restoreTxs([tx]);
+
+  Future<void> restoreTxs(List<Tx> txs) {
+    for (final tx in txs) {
+      if (tx.ref == TxRef.debtPayment) {
+        final debt = data.debts.where((d) => d.id == tx.refId).firstOrNull;
+        debt?.payments.add(
+          Entry(id: newId(), amount: tx.amount, date: tx.date, txId: tx.id),
+        );
+      }
+      data.txs.removeWhere((t) => t.id == tx.id);
+      data.txs.add(tx);
     }
-    return saveTx(tx);
+    return _commit();
   }
 
   // --------------------------------------------------------------- billeteras

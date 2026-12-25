@@ -8,6 +8,7 @@ import '../util/app_icons.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/selection.dart';
 import '../widgets/motion.dart';
 import '../widgets/ledger.dart';
 import 'accounts.dart';
@@ -134,10 +135,10 @@ class HomeScreen extends StatelessWidget {
           actions: [if (recent.isNotEmpty) ('Ver todos', onSeeAll)],
           children: [
             for (final t in recent)
-              TxTile(
+              SelectableTx(
                 t,
                 showDate: true,
-                onTap: () => openTxForm(context, tx: t),
+                scope: () => store.data.txs.take(5).map((t) => t.id),
               ),
             if (recent.isEmpty)
               const EmptyState(

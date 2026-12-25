@@ -11,6 +11,7 @@ import 'package:mi_plata/data/storage_io.dart';
 import 'package:mi_plata/data/store.dart';
 import 'package:mi_plata/data/updates.dart';
 import 'package:mi_plata/util/format.dart';
+import 'package:mi_plata/util/icons.dart';
 
 import 'package:mi_plata/util/author.dart';
 
@@ -489,5 +490,81 @@ void main() {
       final tags = xml.replaceAll(RegExp('<!--.*?-->', dotAll: true), '');
       expect(tags, isNot(contains('<bitmap')), reason: folder);
     }
+  });
+
+  group('categorías y selección', () {
+    test('ocultar y ordenar se guarda, sin perder historial', () async {
+      final s = await demoStore();
+      final before = s.categoriesOf(income: false).map((c) => c.id).toList();
+      final incomes = s.categoriesOf(income: true).map((c) => c.id).toList();
+
+      await s.moveCategory(income: false, from: 2, to: 0);
+      final after = s.categoriesOf(income: false).map((c) => c.id).toList();
+      expect(after.first, before[2]);
+      expect(after.toSet(), before.toSet());
+      expect(s.categoriesOf(income: true).map((c) => c.id), incomes);
+
+      final agro = s.category('agro')!;
+      await s.toggleCategory(agro);
+      expect(
+        s.visibleCategories(income: false).map((c) => c.id),
+        isNot(contains('agro')),
+      );
+      expect(
+        s.visibleCategories(income: false, keep: 'agro').map((c) => c.id),
+        contains('agro'),
+      );
+      expect(Category.fromJson(agro.toJson()).hidden, true);
+
+      final other = s.category('other_expense')!;
+      await s.toggleCategory(other);
+      expect(other.hidden, false);
+    });
+
+    test('restablecer devuelve las de la app sin perder historial', () async {
+      final s = await demoStore();
+      final original = s.categoriesOf(income: false).map((c) => c.id).toList();
+      await s.saveCategory(
+        Category(
+          id: 'mia',
+          name: 'Panadería',
+          isIncome: false,
+          icon: 'bread',
+          color: 0,
+        ),
+      );
+      final tx = s.data.txs.firstWhere((t) => t.type == TxType.expense);
+      tx.categoryId = 'mia';
+      await s.moveCategory(income: false, from: 3, to: 0);
+      await s.toggleCategory(s.category('bodega')!);
+      s.category('agro')!.name = 'Otro nombre';
+      await s.deleteCategory(s.category('mipyme')!);
+
+      await s.resetCategories();
+
+      expect(s.visibleCategories(income: false).map((c) => c.id), original);
+      expect(s.category('agro')!.name, 'Agro');
+      expect(s.category('mia')!.hidden, true);
+      expect(tx.categoryId, 'mia');
+    });
+
+    test('borrar varios movimientos y deshacer', () async {
+      final s = await demoStore();
+      final all = [...s.data.txs];
+      int total() =>
+          s.data.accounts.fold(0, (sum, a) => sum + s.balanceOf(a.id));
+      final before = total();
+      await s.deleteTxs(all.take(3).toList());
+      expect(s.data.txs.length, all.length - 3);
+      await s.restoreTxs(all.take(3).toList());
+      expect(s.data.txs.length, all.length);
+      expect(total(), before);
+    });
+
+    test('cada icono para elegir está en un solo grupo', () {
+      final grouped = [for (final g in iconGroups.values) ...g];
+      expect(grouped.length, grouped.toSet().length);
+      expect(grouped.toSet(), categoryIcons.keys.toSet());
+    });
   });
 }

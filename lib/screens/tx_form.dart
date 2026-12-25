@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import 'categories.dart';
 import '../widgets/motion.dart';
 import '../widgets/ledger.dart';
 import '../util/app_icons.dart';
@@ -250,29 +251,21 @@ class _TxFormScreenState extends State<TxFormScreen> {
     );
   });
 
-  /// Categorías ordenadas por las que más se usan.
-  List<Category> get _categories {
-    final uses = <String, int>{};
-    for (final t in _store.data.txs.take(200)) {
-      if (t.categoryId != null) {
-        uses[t.categoryId!] = (uses[t.categoryId!] ?? 0) + 1;
-      }
-    }
-    final list = _store.categoriesOf(income: _type == TxType.income);
-    final order = {for (final (i, c) in list.indexed) c.id: i};
-    return list..sort((a, b) {
-      final byUse = (uses[b.id] ?? 0).compareTo(uses[a.id] ?? 0);
-      return byUse != 0 ? byUse : order[a.id]!.compareTo(order[b.id]!);
-    });
-  }
+  /// En el orden elegido en la pantalla de categorías.
+  List<Category> get _categories => _store.visibleCategories(
+    income: _type == TxType.income,
+    keep: _categoryId,
+  );
 
   Future<void> _pickCategory() async {
     FocusScope.of(context).unfocus();
+    const create = '+', arrange = '*';
+    final income = _type == TxType.income;
     final id = await showSheet<String>(
       context,
       Builder(
         builder: (context) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SheetTitle('Categoría'),
             LayoutBuilder(
@@ -290,11 +283,45 @@ class _TxFormScreenState extends State<TxFormScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 14),
+            Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(context, create),
+                    icon: const Icon(AppIcons.plus, size: 18),
+                    label: const Text('Nueva'),
+                  ),
+                ),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(context, arrange),
+                    icon: const Icon(AppIcons.slidersHorizontal, size: 18),
+                    label: const Text('Organizar'),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
-    if (id != null) setState(() => _categoryId = id);
+    if (id == null || !mounted) return;
+    if (id == arrange) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => CategoriesScreen(income: income),
+        ),
+      );
+      if (mounted) setState(() {});
+      return;
+    }
+    final chosen = id == create
+        ? await editCategory(context, income: income)
+        : id;
+    if (chosen != null && mounted) setState(() => _categoryId = chosen);
   }
 
   Future<void> _pickAccount(

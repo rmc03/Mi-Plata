@@ -126,6 +126,7 @@ class Category {
     required this.isIncome,
     required this.icon,
     required this.color,
+    this.hidden = false,
   });
 
   factory Category.fromJson(Map<String, dynamic> j) => Category(
@@ -134,6 +135,7 @@ class Category {
     isIncome: j['isIncome'] as bool,
     icon: j['icon'] as String,
     color: _int(j['color']),
+    hidden: j['hidden'] as bool? ?? false,
   );
 
   final String id;
@@ -142,12 +144,16 @@ class Category {
   String icon;
   int color;
 
+  /// Ya no se ofrece al anotar, pero su historial se conserva.
+  bool hidden;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'isIncome': isIncome,
     'icon': icon,
     'color': color,
+    if (hidden) 'hidden': true,
   };
 }
 

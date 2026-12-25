@@ -160,7 +160,10 @@ class _RecurringFormState extends State<_RecurringForm> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final categories = _store.categoriesOf(income: _isIncome);
+    final categories = _store.visibleCategories(
+      income: _isIncome,
+      keep: _categoryId,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
