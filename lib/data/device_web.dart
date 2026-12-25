@@ -35,6 +35,11 @@ abstract final class Device {
 
   static Future<void> vibrate(String kind) async {}
 
+  /// El navegador no deja bajar nada con la página suspendida.
+  static Future<void> downloadRates(String? url) async {}
+
+  static Future<String?> downloadedRates() async => null;
+
   /// El icono de la pestaña. El de la app ya instalada no se puede cambiar.
   static Future<void> setIcon(String palette) async {
     final link = document.querySelector('link[rel="icon"]');

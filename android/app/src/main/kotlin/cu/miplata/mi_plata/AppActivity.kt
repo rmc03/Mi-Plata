@@ -41,6 +41,11 @@ class AppActivity : FlutterActivity() {
                         Reminders.sync(this, call.arguments as String)
                         result.success(null)
                     }
+                    "ratesSchedule" -> {
+                        RatesJob.schedule(this, call.arguments as String?)
+                        result.success(null)
+                    }
+                    "ratesCached" -> result.success(RatesJob.cached(this))
                     "allowed" -> result.success(allowed())
                     "request" -> request(call.arguments as Boolean, result)
                     "settings" -> {

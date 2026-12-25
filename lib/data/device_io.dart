@@ -46,6 +46,13 @@ abstract final class Device {
 
   static Future<void> vibrate(String kind) => _call('vibrate', kind);
 
+  /// Deja a Android bajando las tasas de [url] aunque la app no esté a la vista,
+  /// o lo quita con null. En Windows la app sigue corriendo al minimizarla.
+  static Future<void> downloadRates(String? url) => _call('ratesSchedule', url);
+
+  /// Las que bajó así, como las dio el servidor.
+  static Future<String?> downloadedRates() => _call<String>('ratesCached');
+
   /// Pone el icono del color del tema. En Windows el acceso directo no cambia.
   static Future<void> setIcon(String palette) => _call('icon', palette);
 

@@ -10,7 +10,8 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Tasas de elTOQUE:** con internet trae las del mercado informal, dice cuánto
   subieron o bajaron desde ayer y las pone solas (se puede apagar). Sin internet
   quedan las últimas. En el Resumen, toca una moneda para ver a cómo está o
-  despliega todas.
+  despliega todas. Si la conexión falla, reintenta sola; en Android también las
+  baja con la app minimizada.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
   comisiones.

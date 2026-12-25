@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Avisos de pagos, también después de reiniciar, y vibración. -->
-    <!-- Solo para «Buscar actualizaciones», en Acerca de. -->
+    <!-- Las tasas de elTOQUE y «Buscar actualizaciones», en Acerca de. Lo del
+         estado de la red es para que la tarea de las tasas espere conexión. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
@@ -85,6 +87,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
+        <!-- Baja las tasas en segundo plano (RatesJob.kt). -->
+        <service
+            android:name=".RatesJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver android:name=".AlarmReceiver" android:exported="false"/>
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>
