@@ -49,13 +49,9 @@
     .button.main:hover { filter: brightness(1.08); }
     .button.small { min-height: 38px; padding: 0 14px; font-size: 14px; }
 
-    /* Fondo compartido por toda la página: la trama de un billete y dos
-       rosetas que se quedan quietas mientras el contenido pasa por encima. */
-    .fondo { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-    .fondo::before, .fondo::after { content: ""; position: absolute; aspect-ratio: 1; background: url(img/fondo.svg) center / contain no-repeat; }
-    .fondo::before { width: min(1000px, 190vw); top: -18%; right: -34%; opacity: .15; }
-    .fondo::after { width: min(720px, 140vw); bottom: -22%; left: -26%; opacity: .12; }
-    .fondo i { position: absolute; inset: 0; background: url(img/ondas.svg) repeat; opacity: .085; }
+    /* Las ondas de la parte superior de la app: se quedan arriba mientras el
+       contenido pasa por encima. */
+    .fondo { position: fixed; top: 0; left: 0; right: 0; height: clamp(330px, 42vw, 520px); z-index: -1; pointer-events: none; background: url(img/ondas.svg) 0 0 / 100% 100% no-repeat; opacity: .17; }
     .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
     .hero .lead { margin: 20px 0 30px; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -112,7 +108,7 @@
   </style>
 </head>
 <body>
-<div class="fondo" aria-hidden="true"><i></i></div>
+<div class="fondo" aria-hidden="true"></div>
 <nav aria-label="Principal">
   <div class="wrap">
     <a class="brand" href="#inicio"><img src="img/icono.png" alt="" width="32" height="32">Mi Plata</a>
