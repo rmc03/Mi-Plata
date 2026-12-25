@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/ticket_menu.dart';
 import '../widgets/ledger.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
@@ -209,21 +210,22 @@ class _RecurringFormState extends State<_RecurringForm> {
           currency: _store.account(_accountId)?.currency ?? 'CUP',
           error: _amountError,
         ),
-        DropdownButtonFormField<String>(
-          dropdownColor: context.colors.surfaceContainerLow,
-          key: ValueKey(_isIncome),
-          initialValue: categories.any((c) => c.id == _categoryId)
-              ? _categoryId
-              : null,
-          decoration: InputDecoration(
-            labelText: 'Categoría',
-            errorText: _categoryError,
-          ),
-          items: [
+        MenuButton<String>(
+          caption: 'Categoría',
+          label: _store.category(_categoryId)?.name ?? 'Elegir',
+          icon: _categoryId == null
+              ? null
+              : iconFor(_store.category(_categoryId)?.icon),
+          error: _categoryError,
+          selected: _categoryId,
+          options: [
             for (final c in categories)
-              DropdownMenuItem(value: c.id, child: Text(c.name)),
+              MenuOption(c.id, c.name, icon: iconFor(c.icon)),
           ],
-          onChanged: (v) => _categoryId = v,
+          onSelected: (v) => setState(() {
+            _categoryId = v;
+            _categoryError = null;
+          }),
         ),
         Wrap(
           spacing: 8,

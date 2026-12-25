@@ -6,7 +6,9 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
+import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/ticket_menu.dart';
 import '../widgets/ledger.dart';
 import 'home.dart';
 import 'rates.dart';
@@ -222,7 +224,7 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '$bills billetes',
+                            bills == 1 ? '1 billete' : '$bills billetes',
                             style: TextStyle(color: context.muted),
                           ),
                           FittedBox(
@@ -238,8 +240,21 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                       ),
                     ),
                     if (accounts.isNotEmpty && total > 0)
-                      PopupMenuButton<Account>(
+                      MenuButton<Account>(
                         tooltip: 'Guardar en billetera',
+                        label: 'Guardar en billetera',
+                        options: [
+                          for (final a in accounts)
+                            MenuOption(
+                              a,
+                              a.name,
+                              icon: accountIcon(a.kind),
+                              detail: shown(
+                                context,
+                                money(store.balanceOf(a.id), a.currency),
+                              ),
+                            ),
+                        ],
                         onSelected: (a) async {
                           final messenger = ScaffoldMessenger.of(context);
                           final ok = await confirm(
@@ -258,11 +273,6 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                             ),
                           );
                         },
-                        itemBuilder: (_) => [
-                          for (final a in accounts)
-                            PopupMenuItem(value: a, child: Text(a.name)),
-                        ],
-                        child: const Chip(label: Text('Guardar en billetera')),
                       ),
                   ],
                 ),

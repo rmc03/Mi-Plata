@@ -5,7 +5,10 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
+import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/ledger.dart';
+import '../widgets/ticket_menu.dart';
 import '../widgets/selection.dart';
 import 'tx_form.dart';
 import '../util/app_icons.dart';
@@ -41,6 +44,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
   var _filter = _Filter.all;
   String? _accountId;
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
 
   /// Lo que se ve ahora, para «Todos».
   var _visible = const <String>[];
@@ -55,6 +59,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -68,6 +73,34 @@ class _MovementsScreenState extends State<MovementsScreen> {
       number(t.amount).replaceAll(',', ''),
     ].join(' ').toLowerCase();
     return text.contains(query);
+  }
+
+  /// El filtro de billetera: cada una con lo que tiene.
+  Widget _wallets(BuildContext context, Store store) {
+    final account = store.account(_accountId);
+    return MenuButton<String>(
+      tooltip: 'Filtrar por billetera',
+      label: account?.name ?? 'Billetera',
+      icon: account == null ? AppIcons.listFilter : accountIcon(account.kind),
+      active: account != null,
+      selected: _accountId ?? '',
+      onSelected: (id) => _change(() => _accountId = id.isEmpty ? null : id),
+      options: [
+        MenuOption(
+          '',
+          'Todas',
+          icon: AppIcons.wallet,
+          detail: shown(context, money(store.netWorth('CUP') ?? 0, 'CUP')),
+        ),
+        for (final a in store.data.accounts)
+          MenuOption(
+            a.id,
+            a.name,
+            icon: accountIcon(a.kind),
+            detail: shown(context, money(store.balanceOf(a.id), a.currency)),
+          ),
+      ],
+    );
   }
 
   @override
@@ -122,58 +155,73 @@ class _MovementsScreenState extends State<MovementsScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: TextField(
-            controller: _search,
-            onChanged: (_) => _change(() {}),
-            decoration: InputDecoration(
-              hintText: 'Buscar por nota, categoría o monto',
-              prefixIcon: const Icon(AppIcons.search, size: 20),
-              suffixIcon: query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Limpiar búsqueda',
-                      icon: const Icon(AppIcons.x),
-                      onPressed: () => _change(_search.clear),
-                    ),
-              isDense: true,
+          child: ListenableBuilder(
+            listenable: _searchFocus,
+            builder: (context, field) => Framed(
+              edge: _searchFocus.hasFocus ? context.colors.primary : null,
+              child: field!,
+            ),
+            child: TextField(
+              controller: _search,
+              focusNode: _searchFocus,
+              onChanged: (_) => _change(() {}),
+              decoration: InputDecoration(
+                hintText: 'Buscar nota, categoría o monto',
+                hintStyle: TextStyle(fontSize: 14, color: context.muted),
+                prefixIcon: Icon(
+                  AppIcons.search,
+                  size: 20,
+                  color: context.colors.primary,
+                ),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Limpiar búsqueda',
+                        icon: const Icon(AppIcons.x, size: 20),
+                        onPressed: () => _change(_search.clear),
+                      ),
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
             ),
           ),
         ),
-        if (query.isEmpty)
-          MonthSelector(
-            label: monthName(_month),
-            onPrevious: () => _change(() => _month = addMonths(_month, -1)),
-            onNext: () => _change(() => _month = addMonths(_month, 1)),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Text('${filtered.length} resultados en todo el historial'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Framed(
+            child: query.isEmpty
+                ? Column(
+                    children: [
+                      _Month(
+                        label: monthName(_month),
+                        onPrevious: () =>
+                            _change(() => _month = addMonths(_month, -1)),
+                        onNext: () =>
+                            _change(() => _month = addMonths(_month, 1)),
+                      ),
+                      Divider(height: 1, color: context.line),
+                      _Totals(store.monthStats(_month)),
+                    ],
+                  )
+                : Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Center(
+                      child: Text(
+                        '${filtered.length} resultados en todo el historial',
+                      ),
+                    ),
+                  ),
           ),
-        if (query.isEmpty) _Totals(store.monthStats(_month)),
+        ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             spacing: 8,
             children: [
-              PopupMenuButton<String>(
-                tooltip: 'Filtrar por billetera',
-                onSelected: (id) =>
-                    _change(() => _accountId = id.isEmpty ? null : id),
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: '',
-                    child: Text('Todas las billeteras'),
-                  ),
-                  for (final a in store.data.accounts)
-                    PopupMenuItem(value: a.id, child: Text(a.name)),
-                ],
-                child: Chip(
-                  avatar: const Icon(AppIcons.listFilter, size: 18),
-                  label: Text(store.account(_accountId)?.name ?? 'Billetera'),
-                ),
-              ),
+              _wallets(context, store),
               for (final f in _Filter.values)
                 ChoiceChip(
                   label: Text(f.label),
@@ -264,6 +312,42 @@ class _MovementsScreenState extends State<MovementsScreen> {
   }
 }
 
+/// El mes que se está viendo, dentro del marco de los totales.
+class _Month extends StatelessWidget {
+  const _Month({
+    required this.label,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final String label;
+  final VoidCallback onPrevious, onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget arrow(String tooltip, IconData icon, VoidCallback onPressed) =>
+        IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          visualDensity: VisualDensity.compact,
+          icon: Icon(icon, size: 20, color: context.colors.primary),
+        );
+    return Row(
+      children: [
+        arrow('Anterior', AppIcons.chevronLeft, onPrevious),
+        Expanded(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+        ),
+        arrow('Siguiente', AppIcons.chevronRight, onNext),
+      ],
+    );
+  }
+}
+
 /// Ingresos, gastos y neto del mes elegido.
 class _Totals extends StatelessWidget {
   const _Totals(this.stats);
@@ -273,30 +357,44 @@ class _Totals extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget cell(String label, int value, {String sign = '', Color? color}) =>
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Amount(
-                  value,
-                  sign: sign,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: color),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(color: context.muted, fontSize: 12),
                 ),
-              ),
-            ],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Amount(
+                    value,
+                    sign: sign,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
+    final rule = SizedBox(
+      height: 30,
+      child: VerticalDivider(width: 1, color: context.line),
+    );
 
     final net = stats.balance;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        spacing: 8,
         children: [
           cell('Ingresos', stats.income, sign: '+', color: context.incomeColor),
+          rule,
           cell('Gastos', stats.expense, sign: '−'),
+          rule,
           cell(
             'Neto',
             net.abs(),

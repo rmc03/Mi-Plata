@@ -134,6 +134,30 @@ void main() {
     expect(store.data.txs.length, total);
   });
 
+  testWidgets('el menú de billeteras filtra los movimientos', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, nav('Movimientos'));
+    final all = tester.widgetList(find.byType(TxTile)).length;
+
+    await tap(tester, find.byTooltip('Filtrar por billetera'));
+    expect(find.text('Todas'), findsOneWidget);
+    // Atrás cierra el menú sin cambiar nada.
+    await back(tester);
+    expect(find.text('Todas'), findsNothing);
+    expect(tester.widgetList(find.byType(TxTile)).length, all);
+
+    await tap(tester, find.byTooltip('Filtrar por billetera'));
+    await tap(tester, find.text('Tarjeta CUP').last);
+    final shown = tester.widgetList<TxTile>(find.byType(TxTile)).toList();
+    expect(shown, isNotEmpty);
+    for (final tile in shown) {
+      expect([tile.tx.accountId, tile.tx.toAccountId], contains('card'));
+    }
+  });
+
   testWidgets('crear una categoría desde el selector al anotar', (
     tester,
   ) async {

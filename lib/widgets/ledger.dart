@@ -247,3 +247,33 @@ class Segments<T> extends StatelessWidget {
     ],
   );
 }
+
+/// Un bloque sólido con el doble filete: lo que va sobre las ondas y tiene que
+/// leerse sin que se le transparenten.
+class Framed extends StatelessWidget {
+  const Framed({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(4),
+    this.edge,
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  /// Color del marco exterior, para señalar el foco.
+  final Color? edge;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: Banknote(
+        inner: edge ?? scheme.outline,
+        side: BorderSide(color: edge ?? scheme.outline),
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
