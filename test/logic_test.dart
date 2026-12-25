@@ -695,4 +695,80 @@ void main() {
       expect(grouped.toSet(), categoryIcons.keys.toSet());
     });
   });
+
+  group('descuento al pagar', () {
+    Recurring nauta() => Recurring(
+      id: 'n',
+      name: 'Nauta Hogar',
+      isIncome: false,
+      amount: 138000,
+      accountId: 'card',
+      categoryId: 'phone',
+      frequency: Frequency.monthly,
+      nextDate: today,
+    );
+
+    Future<Store> withCard() async {
+      final s = emptyStore();
+      await s.saveAccount(
+        account(
+          'card',
+          'Tarjeta',
+          'CUP',
+          initial: 1200000,
+          kind: AccountKind.card,
+        ),
+      );
+      return s;
+    }
+
+    test('el porciento se recupera del dinero sin decimales sobrantes', () {
+      expect(discountOf(138000, 10), 13800);
+      expect(percentOf(13800, 138000), 10);
+      // 99.99 al 10 % redondea el descuento, no el porciento.
+      expect(discountOf(9999, 10), 1000);
+      expect(percentOf(1000, 9999), 10);
+      expect(percentOf(250, 10000), 2.5);
+      expect(percentOf(0, 10000), 0);
+    });
+
+    test('solo sale lo pagado y el porciento se recuerda', () async {
+      final s = await withCard();
+      final r = nauta();
+      await s.saveRecurring(r);
+      await s.registerRecurring(r, discount: 10);
+
+      final paid = s.data.txs.single;
+      expect(paid.amount, 124200);
+      expect(paid.discount, 13800);
+      expect(s.balanceOf('card'), 1200000 - 124200);
+      expect(r.discount, 10);
+      expect(r.amount, 138000, reason: 'la factura no cambia');
+      expect(r.expected, 124200);
+      expect(Tx.fromJson(paid.toJson()).discount, 13800);
+      expect(Recurring.fromJson(r.toJson()).discount, 10);
+    });
+
+    test('una factura distinta ese mes no cambia la de siempre', () async {
+      final s = await withCard();
+      final r = nauta();
+      await s.saveRecurring(r);
+      await s.registerRecurring(r, amount: 10000, discount: 10);
+      expect(s.data.txs.single.amount, 9000);
+      expect(r.amount, 138000);
+    });
+
+    test('lo pendiente se calcula con el descuento', () async {
+      final s = await withCard();
+      await s.saveRecurring(nauta()..discount = 10);
+      expect(s.freeMoney.fixed, 124200);
+    });
+
+    test('lo de antes se lee sin descuento', () {
+      final r = Recurring.fromJson(nauta().toJson());
+      expect(r.discount, 0);
+      expect(r.expected, 138000);
+      expect(Tx.fromJson(tx(TxType.expense, 100, 'card').toJson()).discount, 0);
+    });
+  });
 }

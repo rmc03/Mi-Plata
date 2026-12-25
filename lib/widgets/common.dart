@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import 'motion.dart';
 import 'ledger.dart';
+import 'discount.dart';
 import '../util/icons.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
@@ -425,6 +426,15 @@ class TxTile extends StatelessWidget {
                 if (second != null)
                   Text(
                     shown(context, second),
+                    style: TextStyle(color: context.muted, fontSize: 12),
+                  ),
+                if (tx.discount > 0)
+                  Text(
+                    shown(
+                      context,
+                      '−${percentText(percentOf(tx.discount, tx.amount + tx.discount))} % '
+                      'de ${number(tx.amount + tx.discount)}',
+                    ),
                     style: TextStyle(color: context.muted, fontSize: 12),
                   ),
               ],

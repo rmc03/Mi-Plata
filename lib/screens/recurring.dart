@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/discount.dart';
 import '../widgets/ticket_menu.dart';
 import '../widgets/ledger.dart';
 import '../widgets/motion.dart';
@@ -106,24 +107,7 @@ class RecurringScreen extends StatelessWidget {
                         ),
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () async {
-                              final messenger = ScaffoldMessenger.of(context);
-                              final navigator = Navigator.of(context);
-                              Haptics.play(Haptic.success);
-                              await store.registerRecurring(r);
-                              messenger.showSnackBar(
-                                SnackBar(content: Text('${r.name} anotado')),
-                              );
-                              if (!navigator.mounted) return;
-                              await offerPlan(
-                                navigator.context,
-                                type: r.isIncome
-                                    ? TxType.income
-                                    : TxType.expense,
-                                amount: r.amount,
-                                accountId: r.accountId,
-                              );
-                            },
+                            onPressed: () => _register(context, r),
                             child: FittedBox(
                               child: Text(r.isIncome ? 'Ya cobré' : 'Ya pagué'),
                             ),
@@ -137,6 +121,131 @@ class RecurringScreen extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Anota el pago o el cobro. Si el pago sale por transferencia, antes pregunta
+/// si tuvo descuento.
+Future<void> _register(BuildContext context, Recurring r) async {
+  final store = context.read<Store>();
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  final account = store.account(r.accountId);
+  if (account == null) return;
+
+  ({int bill, double discount})? paid;
+  if (!r.isIncome && account.kind.takesDiscount) {
+    paid = await showSheet(context, _PaySheet(r, account));
+    if (paid == null) return;
+  }
+  final net = paid == null
+      ? null
+      : paid.bill - discountOf(paid.bill, paid.discount);
+  Haptics.play(Haptic.success);
+  await store.registerRecurring(
+    r,
+    amount: paid?.bill,
+    discount: paid?.discount,
+  );
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        net == null || store.settings.hideBalances
+            ? '${r.name} anotado'
+            : '${r.name} anotado: ${money(net, account.currency)}',
+      ),
+    ),
+  );
+  if (!navigator.mounted) return;
+  await offerPlan(
+    navigator.context,
+    type: r.isIncome ? TxType.income : TxType.expense,
+    amount: r.amount,
+    accountId: r.accountId,
+  );
+}
+
+/// Antes de anotar: la factura, el descuento y lo que de verdad sale.
+class _PaySheet extends StatefulWidget {
+  const _PaySheet(this.item, this.account);
+  final Recurring item;
+  final Account account;
+
+  @override
+  State<_PaySheet> createState() => _PaySheetState();
+}
+
+class _PaySheetState extends State<_PaySheet> {
+  late final _bill = TextEditingController(
+    text: number(widget.item.amount).replaceAll(',', ''),
+  );
+  late final _discount = DiscountInput(widget.item.discount);
+  var _triedToSave = false;
+
+  @override
+  void dispose() {
+    _bill.dispose();
+    _discount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final account = widget.account;
+    final bill = parseCents(_bill.text) ?? 0;
+    final off = _discount.isValid ? discountOf(bill, _discount.percent) : 0;
+    String cash(int cents) => money(cents, account.currency);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        const SheetTitle('Anotar pago'),
+        Text(
+          '${widget.item.name} · ${account.name}',
+          style: TextStyle(color: context.muted),
+        ),
+        MoneyField(
+          controller: _bill,
+          currency: account.currency,
+          label: 'Factura',
+          error: _triedToSave && bill <= 0 ? 'Escribe un monto' : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        DiscountPicker(
+          input: _discount,
+          onChanged: () => setState(() {}),
+          error: _triedToSave && !_discount.isValid ? 'Entre 0 y 100' : null,
+        ),
+        Column(
+          children: [
+            if (off > 0)
+              LedgerLine(
+                'Descuento ${percentText(_discount.percent)} %',
+                '−${cash(off)}',
+                color: context.incomeColor,
+              ),
+            LedgerLine(
+              'Te quedarán en ${account.name}',
+              cash(store.balanceOf(account.id) - (bill - off)),
+            ),
+          ],
+        ),
+        NetAmount(cash(bill - off)),
+        FilledButton(
+          onPressed: () {
+            if (bill <= 0 || !_discount.isValid) {
+              Haptics.play(Haptic.error);
+              setState(() => _triedToSave = true);
+              return;
+            }
+            Navigator.pop(context, (bill: bill, discount: _discount.percent));
+          },
+          child: Text('Anotar ${cash(bill - off)}'),
+        ),
+      ],
     );
   }
 }
@@ -316,6 +425,11 @@ class _RecurringFormState extends State<_RecurringForm> {
               Haptics.play(Haptic.error);
               return;
             }
+            // El descuento de la última vez solo vale si sigue saliendo por
+            // transferencia.
+            final transfer =
+                !_isIncome &&
+                (_store.account(_accountId)?.kind.takesDiscount ?? false);
             Navigator.pop(context);
             await _store.saveRecurring(
               Recurring(
@@ -331,6 +445,7 @@ class _RecurringFormState extends State<_RecurringForm> {
                 anchorDay: item?.nextDate == _next ? item?.anchorDay : null,
                 every: custom ? every : 1,
                 unit: _unit,
+                discount: transfer ? item?.discount ?? 0 : 0,
               ),
             );
           },

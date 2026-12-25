@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/discount.dart';
 import 'categories.dart';
 import '../widgets/motion.dart';
 import '../widgets/ledger.dart';
@@ -117,7 +118,9 @@ class _TxFormScreenState extends State<TxFormScreen> {
   late final Store _store = context.read<Store>();
   late TxType _type = widget.tx?.type ?? widget.initialType;
   late final _amount = TextEditingController(
-    text: switch (widget.tx?.amount ?? widget.amount) {
+    text: switch (widget.tx == null
+        ? widget.amount
+        : widget.tx!.amount + widget.tx!.discount) {
       null => '',
       final cents => number(cents).replaceAll(',', ''),
     },
@@ -143,6 +146,14 @@ class _TxFormScreenState extends State<TxFormScreen> {
         ? ''
         : rateText(widget.tx!.rate!).replaceAll(',', ''),
   );
+  late final _discount = DiscountInput(
+    widget.tx == null
+        ? 0
+        : percentOf(
+            widget.tx!.discount,
+            widget.tx!.amount + widget.tx!.discount,
+          ),
+  );
   var _rateEdited = false;
   var _triedToSave = false;
 
@@ -162,6 +173,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
     _received.dispose();
     _rate.dispose();
     _amount.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -172,6 +184,17 @@ class _TxFormScreenState extends State<TxFormScreen> {
 
   Account? get _from => _store.account(_accountId);
   Account? get _to => _store.account(_toId);
+
+  /// Se pregunta en los gastos por transferencia, y siempre en el que ya tiene
+  /// un descuento, para poder verlo o quitarlo.
+  bool get _asksDiscount =>
+      _type == TxType.expense &&
+      ((_from?.kind.takesDiscount ?? false) || (widget.tx?.discount ?? 0) > 0);
+
+  /// Lo que se descuenta del monto escrito, en centavos.
+  int get _off => _asksDiscount && _discount.isValid
+      ? discountOf(_cents, _discount.percent)
+      : 0;
 
   bool get _isExchange =>
       _isTransfer && _to != null && _to!.currency != _from?.currency;
@@ -196,6 +219,9 @@ class _TxFormScreenState extends State<TxFormScreen> {
     }
     if (_cents <= 0) return 'Escribe el monto';
     if (_from == null) return 'Elige una billetera';
+    if (_asksDiscount && !_discount.isValid) {
+      return 'Escribe el porciento del descuento';
+    }
     if (_isTransfer) {
       if (_to == null) return 'Elige la billetera de destino';
       if (_to!.id == _from!.id) return 'Elige dos billeteras distintas';
@@ -232,7 +258,8 @@ class _TxFormScreenState extends State<TxFormScreen> {
     final tx = Tx(
       id: widget.tx?.id ?? newId(),
       type: _type,
-      amount: _cents,
+      amount: _cents - _off,
+      discount: _off,
       accountId: _from!.id,
       currency: _from!.currency,
       date: _date,
@@ -242,6 +269,9 @@ class _TxFormScreenState extends State<TxFormScreen> {
       toCurrency: _isTransfer ? _to!.currency : null,
       rate: rate,
       note: _note.text.trim(),
+      recurringId: widget.tx?.recurringId,
+      ref: widget.tx?.ref,
+      refId: widget.tx?.refId,
     );
     final navigator = Navigator.of(context);
     navigator.pop();
@@ -685,6 +715,34 @@ class _TxFormScreenState extends State<TxFormScreen> {
                     ),
                   ),
                   Reveal(
+                    visible: _asksDiscount,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8,
+                          children: [
+                            DiscountPicker(
+                              input: _discount,
+                              onChanged: () => setState(() {}),
+                              error: _triedToSave && !_discount.isValid
+                                  ? 'Entre 0 y 100'
+                                  : null,
+                            ),
+                            if (_off > 0) ...[
+                              Text(
+                                'Te ahorras ${money(_off, currency)}',
+                                style: TextStyle(color: context.incomeColor),
+                              ),
+                              NetAmount(money(amount - _off, currency)),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Reveal(
                     visible: _isTransfer && _to != null,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
@@ -724,6 +782,8 @@ class _TxFormScreenState extends State<TxFormScreen> {
                 child: FilledButton(
                   onPressed: _save,
                   child: Text(switch (_type) {
+                    TxType.expense when _off > 0 =>
+                      'Guardar ${money(_cents - _off, currency)}',
                     TxType.expense => 'Guardar gasto',
                     TxType.income => 'Guardar ingreso',
                     _ => 'Guardar transferencia',

@@ -10,6 +10,8 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
   comisiones.
+- **Descuentos:** al pagar por transferencia pregunta si tuvo descuento y anota
+  lo que de verdad salió de la cuenta.
 - **Informes:** por mes o año, por categoría y evolución de ingresos y gastos.
 - **Planificación:** presupuestos, metas de ahorro, deudas y pagos fijos.
 - **Herramientas:** convertidor y contador de billetes.

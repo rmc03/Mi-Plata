@@ -42,6 +42,9 @@ enum AccountKind {
   const AccountKind(this.label);
   final String label;
 
+  /// Se paga por transferencia, que es donde hacen descuento.
+  bool get takesDiscount => this == card || this == bank || this == wallet;
+
   /// Su dinero se mueve por transferencia.
   bool get isTransfer => this == card || this == bank;
 }
@@ -92,6 +95,21 @@ int _int(Object? v) => (v as num).toInt();
 int? _intOrNull(Object? v) => v == null ? null : _int(v);
 T _enum<T extends Enum>(List<T> values, Object? name, T fallback) =>
     values.firstWhere((e) => e.name == name, orElse: () => fallback);
+
+/// Lo que quita un descuento del [percent] % sobre [amount] centavos.
+int discountOf(int amount, double percent) => (amount * percent / 100).round();
+
+/// El porciento que dio [discount] sobre [amount], sin los decimales que solo
+/// vienen del redondeo.
+double percentOf(int discount, int amount) {
+  if (discount <= 0 || amount <= 0) return 0;
+  final exact = discount * 100 / amount;
+  for (var decimals = 0; decimals <= 2; decimals++) {
+    final percent = double.parse(exact.toStringAsFixed(decimals));
+    if (discountOf(amount, percent) == discount) return percent;
+  }
+  return exact;
+}
 
 class Account {
   Account({
@@ -188,6 +206,7 @@ class Tx {
     this.ref,
     this.refId,
     this.recurringId,
+    this.discount = 0,
   });
 
   factory Tx.fromJson(Map<String, dynamic> j) => Tx(
@@ -208,6 +227,7 @@ class Tx {
         : _enum(TxRef.values, j['ref'], TxRef.adjustment),
     refId: j['refId'] as String?,
     recurringId: j['recurringId'] as String?,
+    discount: _int(j['discount'] ?? 0),
   );
 
   final String id;
@@ -230,6 +250,10 @@ class Tx {
   /// El pago fijo que lo anotó.
   String? recurringId;
 
+  /// Lo que te descontaron al pagar, en centavos. [amount] es lo que salió de
+  /// verdad.
+  int discount;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type.name,
@@ -246,6 +270,7 @@ class Tx {
     'ref': ?ref?.name,
     'refId': ?refId,
     'recurringId': ?recurringId,
+    if (discount > 0) 'discount': discount,
   };
 }
 
@@ -397,6 +422,7 @@ class Recurring {
     int? anchorDay,
     this.every = 1,
     this.unit = RepeatUnit.days,
+    this.discount = 0,
   }) : anchorDay = anchorDay ?? nextDate.day;
 
   factory Recurring.fromJson(Map<String, dynamic> j) => Recurring(
@@ -411,6 +437,7 @@ class Recurring {
     anchorDay: _intOrNull(j['anchorDay']),
     every: (_intOrNull(j['every']) ?? 1).clamp(1, 999),
     unit: _enum(RepeatUnit.values, j['unit'], RepeatUnit.days),
+    discount: (j['discount'] as num? ?? 0).toDouble(),
   );
 
   final String id;
@@ -428,6 +455,12 @@ class Recurring {
   /// Solo con [Frequency.custom]: cada cuántas [unit].
   int every;
   RepeatUnit unit;
+
+  /// El porciento de descuento de la última vez que se pagó, para proponerlo.
+  double discount;
+
+  /// Lo que se espera que salga (o entre): la factura menos ese descuento.
+  int get expected => amount - discountOf(amount, discount);
 
   /// Cómo se repite, en palabras.
   String get repeatLabel => frequency != Frequency.custom
@@ -475,6 +508,7 @@ class Recurring {
     'frequency': frequency.name,
     'nextDate': nextDate.toIso8601String(),
     'anchorDay': anchorDay,
+    if (discount > 0) 'discount': discount,
     if (frequency == Frequency.custom) ...{'every': every, 'unit': unit.name},
   };
 }

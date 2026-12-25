@@ -587,15 +587,21 @@ class Store extends ChangeNotifier {
     return _commit();
   }
 
-  /// Anota el pago de hoy y pasa a la próxima fecha.
-  Future<void> registerRecurring(Recurring r) {
+  /// Anota el pago de hoy y pasa a la próxima fecha. [amount] es la factura de
+  /// esta vez si no es la de siempre; [discount], el porciento que te quitaron,
+  /// que se recuerda para la próxima. Sin él no se pregunta ni se descuenta.
+  Future<void> registerRecurring(Recurring r, {int? amount, double? discount}) {
     final a = account(r.accountId);
     if (a == null) return Future.value();
+    final bill = amount ?? r.amount;
+    final off = discountOf(bill, discount ?? 0);
+    if (discount != null) r.discount = discount;
     data.txs.add(
       Tx(
         id: newId(),
         type: r.isIncome ? TxType.income : TxType.expense,
-        amount: r.amount,
+        amount: bill - off,
+        discount: off,
         accountId: a.id,
         currency: a.currency,
         rate: rateOf(a.currency),

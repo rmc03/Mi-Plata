@@ -231,7 +231,7 @@ extension Planning on Store {
     final plan = activePlan;
     return FreeMoney(
       cash: cash,
-      fixed: pendingPayments(until).fold(0, (sum, p) => sum + p.item.amount),
+      fixed: pendingPayments(until).fold(0, (sum, p) => sum + p.item.expected),
       parts: plan == null
           ? 0
           : plan.parts
@@ -314,8 +314,8 @@ extension Planning on Store {
           incomes += r.amount;
           incomeOn[day] = (incomeOn[day] ?? 0) + r.amount;
         } else {
-          fixed += r.amount;
-          paymentOn[day] = (paymentOn[day] ?? 0) + r.amount;
+          fixed += r.expected;
+          paymentOn[day] = (paymentOn[day] ?? 0) + r.expected;
           if (day <= lastDay) payments.add(day);
         }
       }

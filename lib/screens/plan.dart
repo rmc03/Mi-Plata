@@ -261,7 +261,7 @@ class _PlanScreenState extends State<PlanScreen> {
     context.watch<Store>();
     final payments = _store.pendingPayments(_until);
     final fixed =
-        _editing?.fixed ?? payments.fold<int>(0, (s, p) => s + p.item.amount);
+        _editing?.fixed ?? payments.fold<int>(0, (s, p) => s + p.item.expected);
     final names = {for (final p in payments) p.item.name}.join(', ');
     final draft = Plan(
       date: _editing?.date ?? _store.now(),

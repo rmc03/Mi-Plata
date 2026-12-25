@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
 import 'package:mi_plata/data/mood.dart';
 import 'package:mi_plata/data/planning.dart';
+import 'package:mi_plata/data/store.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
 import 'package:mi_plata/util/haptics.dart';
@@ -319,7 +320,11 @@ void main() {
       await open('Presupuestos', [fab, find.text('Transporte')]);
       await open('Metas de ahorro', [fab, find.text('Panel solar y batería')]);
       await open('Deudas', [fab, find.text('Yusniel')]);
-      await open('Pagos fijos', [fab, find.text('Internet Nauta Hogar')]);
+      await open('Pagos fijos', [
+        fab,
+        find.text('Internet Nauta Hogar'),
+        find.text('Ya pagué'),
+      ]);
       await open('Billeteras', [fab, find.text('Efectivo CUP')]);
       await open('Categorías', [fab, find.text('Comida')]);
     });
@@ -876,6 +881,115 @@ void main() {
     expect(find.text('Gastos'), findsNothing);
     expect(find.text('Por día'), findsNothing);
     expect(Settings.fromJson(store.settings.toJson()).showDaily, isFalse);
+  });
+
+  Recurring nautaDe(Store store) =>
+      store.data.recurring.firstWhere((r) => r.id == 'r1');
+
+  testWidgets('al pagar por transferencia pregunta el descuento', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+    final before = store.balanceOf('card');
+
+    await tap(tester, find.text('Ya pagué'));
+    expect(find.text('¿Tuvo descuento?'), findsOneWidget);
+    // La primera vez no se descuenta nada sin elegirlo.
+    expect(find.text('Anotar 1,500 CUP'), findsOneWidget);
+    await tap(tester, find.text('10 %'));
+    await tap(tester, find.text('Anotar 1,350 CUP'));
+
+    expect(store.balanceOf('card'), before - 135000);
+    expect(nautaDe(store).discount, 10);
+    expect(
+      find.text('Internet Nauta Hogar anotado: 1,350 CUP'),
+      findsOneWidget,
+    );
+
+    // El mes siguiente ya viene elegido.
+    await tap(tester, find.text('Ya pagué'));
+    expect(find.text('Anotar 1,350 CUP'), findsOneWidget);
+  });
+
+  testWidgets('cerrar la pregunta no anota nada', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+    final count = store.data.txs.length;
+    final next = nautaDe(store).nextDate;
+
+    await tap(tester, find.text('Ya pagué'));
+    await back(tester);
+    expect(store.data.txs.length, count);
+    expect(nautaDe(store).nextDate, next);
+  });
+
+  testWidgets('en efectivo se anota sin preguntar', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await store.saveRecurring(nautaDe(store)..accountId = 'cash');
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+    final before = store.balanceOf('cash');
+
+    await tap(tester, find.text('Ya pagué'));
+    expect(find.text('¿Tuvo descuento?'), findsNothing);
+    expect(store.balanceOf('cash'), before - 150000);
+  });
+
+  testWidgets('un gasto a mano con descuento se puede corregir', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    final before = store.balanceOf('card');
+
+    await tap(tester, add);
+    await tester.enterText(find.byKey(const Key('amount')), '360');
+    await tap(tester, find.text('Categoría'));
+    await tap(tester, find.text('Móvil y datos'));
+    await tap(tester, find.text('Cuenta'));
+    await tap(tester, find.text('Tarjeta CUP'));
+    await tap(tester, find.text('10 %'));
+    await tap(tester, find.text('Guardar 324 CUP'));
+
+    Tx saved() => store.data.txs.firstWhere((t) => t.discount > 0);
+    expect(saved().amount, 32400);
+    expect(saved().discount, 3600);
+    expect(store.balanceOf('card'), before - 32400);
+
+    // Al editarlo se ve la factura y el porciento; guardar no lo cambia.
+    await tap(tester, nav('Movimientos'));
+    await reveal(tester, find.text('−10 % de 360'));
+    await tap(tester, find.text('−10 % de 360'));
+    expect(find.widgetWithText(TextField, '360'), findsOneWidget);
+    await tap(tester, find.text('Guardar 324 CUP'));
+    expect(saved().amount, 32400);
+
+    // Con otro porciento, y luego sin ninguno.
+    await tap(tester, find.text('−10 % de 360'));
+    await tap(tester, find.text('Otro'));
+    await tap(tester, find.text('Guardar gasto'));
+    expect(find.text('Escribe el porciento del descuento'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('percent')), '2,5');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Guardar 351 CUP'));
+    expect(saved().discount, 900);
+
+    await tap(tester, find.text('−2.5 % de 360'));
+    await tap(tester, find.text('No'));
+    await tap(tester, find.text('Guardar gasto'));
+    expect(store.data.txs.where((t) => t.discount > 0), isEmpty);
+    expect(store.balanceOf('card'), before - 36000);
   });
 }
 
