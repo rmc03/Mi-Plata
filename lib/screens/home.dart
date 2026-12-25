@@ -240,33 +240,44 @@ class _Face extends StatelessWidget {
     // El verde se hace más vivo según sube el dinero.
     final dark = Theme.of(context).brightness == Brightness.dark;
     Color green(int onDark, int onLight) => Color(dark ? onDark : onLight);
-    final (icon, color, label) = switch (mood) {
-      Mood.bad => (AppIcons.faceCry, context.expenseColor, 'Muy mal'),
-      Mood.low => (AppIcons.faceSad, context.expenseColor, 'Mal'),
-      Mood.neutral => (AppIcons.faceNeutral, context.muted, 'Regular'),
-      Mood.happy => (AppIcons.faceSmile, green(0xFF9DB8A6, 0xFF648571), 'Bien'),
+    // Las que llevan dibujos dentro van más grandes para que se entiendan.
+    final (icon, size, color, label) = switch (mood) {
+      Mood.bad => (AppIcons.faceCry, 24.0, context.expenseColor, 'Muy mal'),
+      Mood.low => (AppIcons.faceSad, 24.0, context.expenseColor, 'Mal'),
+      Mood.neutral => (AppIcons.faceNeutral, 24.0, context.muted, 'Regular'),
+      Mood.happy => (
+        AppIcons.faceSmile,
+        24.0,
+        green(0xFF9DB8A6, 0xFF648571),
+        'Bien',
+      ),
       Mood.great => (
-        AppIcons.faceHappy,
+        AppIcons.faceMoney,
+        27.0,
         green(0xFF79C794, 0xFF2F7D50),
         'Muy bien',
       ),
       Mood.top => (
-        AppIcons.faceRelieved,
+        AppIcons.faceRich,
+        32.0,
         green(0xFF45DB80, 0xFF007A30),
         'Excelente',
       ),
     };
-    return AnimatedSwitcher(
-      duration: motionOf(context, const Duration(milliseconds: 300)),
-      switchInCurve: Curves.easeOutBack,
-      transitionBuilder: (child, animation) =>
-          ScaleTransition(scale: animation, child: child),
-      child: Icon(
-        icon,
-        key: ValueKey(mood),
-        size: 24,
-        color: color,
-        semanticLabel: label,
+    return SizedBox(
+      height: 32,
+      child: AnimatedSwitcher(
+        duration: motionOf(context, const Duration(milliseconds: 300)),
+        switchInCurve: Curves.easeOutBack,
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: Icon(
+          icon,
+          key: ValueKey(mood),
+          size: size,
+          color: color,
+          semanticLabel: label,
+        ),
       ),
     );
   }

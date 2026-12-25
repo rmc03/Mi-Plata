@@ -9,6 +9,8 @@ Uso:  pip install fonttools skia-pathops
       python3 tool/iconos.py <ruta a hugeicons>/lib/styles/stroke_rounded.dart
 
 Para añadir un icono, agrega "nombre": "strokeRounded..." a tool/iconos.json.
+Los dibujados para la app van en tool/iconos_propios.json, con el mismo formato
+de [etiqueta, atributos] y la misma caja de 24 x 24.
 """
 import ast
 import json
@@ -54,10 +56,15 @@ def shape(tag, attrs):
     return path
 
 
-def outline(source, name):
-    """El dibujo del icono como una sola silueta rellena."""
+def outline(source, drawing):
+    """El dibujo del icono como una sola silueta rellena.
+
+    [drawing] es el nombre en Hugeicons, o la lista de un icono propio.
+    """
+    if not isinstance(drawing, list):
+        drawing = elements(source, drawing)
     parts = []
-    for tag, attrs in elements(source, name):
+    for tag, attrs in drawing:
         if attrs.get("fill") not in (None, "none"):
             parts.append(shape(tag, attrs))
         if attrs.get("stroke") not in (None, "none"):
@@ -79,7 +86,9 @@ def outline(source, name):
 
 def main():
     source = Path(sys.argv[1]).read_text(encoding="utf-8")
-    icons = json.loads((ROOT / "tool/iconos.json").read_text(encoding="utf-8"))
+    icons = {}
+    for name in ("iconos.json", "iconos_propios.json"):
+        icons |= json.loads((ROOT / "tool" / name).read_text(encoding="utf-8"))
 
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     cmap = {}
