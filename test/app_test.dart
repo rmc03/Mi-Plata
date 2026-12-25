@@ -13,6 +13,7 @@ import 'package:mi_plata/theme.dart';
 import 'package:mi_plata/util/author.dart';
 import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
+import 'package:mi_plata/data/planning.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
 import 'package:mi_plata/util/haptics.dart';
@@ -279,8 +280,12 @@ void main() {
         await tap(tester, nav(tab));
         await scrollAll();
       }
+      await tap(tester, find.text('Proyección'));
+      await scrollAll();
       await tap(tester, nav('Más'));
       for (final entry in [
+        '¿Me da?',
+        'Reparto',
         'Presupuestos',
         'Metas de ahorro',
         'Deudas',
@@ -335,6 +340,8 @@ void main() {
       await tap(tester, nav(tab));
     }
     for (final entry in [
+      '¿Me da?',
+      'Reparto',
       'Presupuestos',
       'Metas de ahorro',
       'Deudas',
@@ -522,12 +529,68 @@ void main() {
     expect(gas.repeatLabel, 'Cada 3 semanas');
   });
 
+  testWidgets('¿Me da? responde antes de comprar', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, find.widgetWithText(ActionTile, '¿Me da?'));
+    expect(find.text('Hoy'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('precio')), '100');
+    await tester.pumpAndSettle();
+    expect(find.text('Sí da'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('precio')), '99999999');
+    await tester.pumpAndSettle();
+    expect(find.text('Todavía no'), findsOneWidget);
+    await tap(tester, find.text('Crear una meta'));
+    expect(find.text('Nueva meta'), findsOneWidget);
+  });
+
+  testWidgets('al anotar un cobro se puede repartir', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Efectivo CUP'));
+    await tap(tester, find.widgetWithText(ActionTile, 'Ingreso'));
+    await tester.enterText(find.byKey(const Key('amount')), '60000');
+    await tap(tester, find.text('Categoría'));
+    await tap(tester, find.text('Salario'));
+    await tap(tester, find.text('Guardar ingreso'));
+
+    expect(find.text('¿Repartirlo ahora?'), findsOneWidget);
+    await tap(tester, find.text('Repartir'));
+    await tap(tester, find.text('Comida'));
+    await tester.enterText(find.byType(TextField).last, '25000');
+    await tap(tester, find.text('Aceptar'));
+    await tap(tester, find.text('Confirmar reparto'));
+
+    expect(store.activePlan!.total, 6000000);
+    expect(store.activePlan!.parts.single.amount, 2500000);
+    await back(tester);
+    await reveal(tester, find.text('Reparto'));
+    expect(find.text('quedan 25,000 de 25,000'), findsOneWidget);
+  });
+
+  testWidgets('Informes enseña cómo termina el mes', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, nav('Informes'));
+    await tap(tester, find.text('Proyección'));
+    await reveal(tester, find.text('De dónde sale'));
+    expect(find.text('Dinero hoy'), findsOneWidget);
+  });
+
   testWidgets('una billetera tiene atajos, su mes y lo último', (tester) async {
     usePhone(tester);
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Efectivo CUP').first);
+    await tap(tester, find.text('Efectivo CUP'));
 
     for (final action in ['Gasto', 'Ingreso', 'Pasar', 'Contar']) {
       expect(find.widgetWithText(ActionTile, action), findsOneWidget);
@@ -717,24 +780,21 @@ void main() {
     expect(icons.last, 'tradicion');
   });
 
-  testWidgets('las cifras del mes van en columna con los botones', (
-    tester,
-  ) async {
+  testWidgets('las cifras del mes se reparten el ancho', (tester) async {
     usePhone(tester);
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
     double x(String text) => tester.getCenter(find.text(text)).dx;
 
-    expect(x('Ingresos'), closeTo(x('Cambiar'), 1.5));
-    expect(x('Gastos'), closeTo(x('Convertir'), 1.5));
-    expect(x('Por día'), closeTo(x('Contar'), 1.5));
+    expect(x('Gastos'), closeTo(180, 1.5));
+    expect((x('Ingresos') + x('Por día')) / 2, closeTo(180, 1.5));
 
     // Con dos, quedan centradas y algo más separadas.
     final apart = x('Gastos') - x('Ingresos');
     await store.updateSettings((s) => s.showDaily = false);
     await tester.pumpAndSettle();
-    expect((x('Ingresos') + x('Gastos')) / 2, closeTo(x('Convertir'), 1.5));
+    expect((x('Ingresos') + x('Gastos')) / 2, closeTo(180, 1.5));
     expect(x('Gastos') - x('Ingresos'), greaterThan(apart + 30));
   });
 

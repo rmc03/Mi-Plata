@@ -163,6 +163,19 @@ List<Reminder> plannedReminders(Store store) {
       }
     }
 
+    for (final w in store.data.wishes) {
+      final thing = w.name.isEmpty ? 'la compra' : '«${w.name}»';
+      list.add(
+        Reminder(
+          'w:${w.id}',
+          at(dayOf(w.date), hour),
+          'deudas',
+          '¿Ya da para $thing?',
+          'Hoy toca cobro. Revisa «¿Me da?» antes de comprar.',
+        ),
+      );
+    }
+
     // Un respaldo al mes; sin ninguno, desde mañana.
     if (store.data.txs.isNotEmpty) {
       final last = settings.lastBackup;

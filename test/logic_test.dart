@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mi_plata/data/models.dart';
+import 'package:mi_plata/data/planning.dart';
 import 'package:mi_plata/data/mood.dart';
 import 'package:mi_plata/data/reminder.dart';
 import 'package:mi_plata/data/reminders.dart';

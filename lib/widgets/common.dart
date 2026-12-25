@@ -1091,3 +1091,103 @@ class ActionTile extends StatelessWidget {
     );
   }
 }
+
+/// Un renglón de una cuenta: el concepto, quizá con una nota, y la cifra.
+class LedgerLine extends StatelessWidget {
+  const LedgerLine(
+    this.label,
+    this.value, {
+    super.key,
+    this.detail,
+    this.color,
+  });
+
+  final String label;
+
+  /// Ya escrito; se oculta si las cantidades están ocultas.
+  final String value;
+  final String? detail;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 42),
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.line)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label),
+              if (detail != null)
+                Text(
+                  detail!,
+                  style: TextStyle(color: context.muted, fontSize: 12),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          shown(context, value),
+          style: TextStyle(fontWeight: FontWeight.w700, color: color),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Una respuesta que se ve de un vistazo.
+class Verdict extends StatelessWidget {
+  const Verdict({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.text,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Framed(
+    padding: const EdgeInsets.all(14),
+    child: Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: color, width: 2),
+          ),
+          child: Icon(icon, color: color, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(text, style: const TextStyle(fontSize: 13)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}

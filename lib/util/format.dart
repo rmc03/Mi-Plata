@@ -80,6 +80,9 @@ String capitalize(String s) =>
 String monthName(DateTime d) =>
     capitalize(DateFormat.yMMMM('es').format(d).replaceAll(' de ', ' '));
 
+/// El mes a secas, en minúsculas.
+String bareMonth(DateTime d) => DateFormat('MMMM', 'es').format(d);
+
 String shortMonth(DateTime d) =>
     capitalize(DateFormat.MMM('es').format(d).replaceAll('.', ''));
 

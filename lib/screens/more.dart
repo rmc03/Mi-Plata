@@ -7,7 +7,9 @@ import '../widgets/common.dart';
 import 'about.dart';
 import 'accounts.dart';
 import 'backup.dart';
+import 'afford.dart';
 import 'budgets.dart';
+import 'plan.dart';
 import 'categories.dart';
 import 'debts.dart';
 import 'goals.dart';
@@ -56,6 +58,18 @@ class MoreScreen extends StatelessWidget {
           style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         group('Planificar', [
+          item(
+            AppIcons.help,
+            '¿Me da?',
+            'Antes de comprar algo',
+            () => const AffordScreen(),
+          ),
+          item(
+            AppIcons.split,
+            'Reparto',
+            'Dale destino a tu dinero',
+            () => const PlanScreen(),
+          ),
           item(
             AppIcons.gauge,
             'Presupuestos',

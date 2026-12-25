@@ -284,30 +284,6 @@ class Store extends ChangeNotifier {
     return best;
   }
 
-  /// Pesos que se pueden gastar cada día hasta el próximo cobro (o hasta fin
-  /// de mes si no hay ingresos fijos). Solo cuenta las billeteras en CUP, sin
-  /// el saldo del móvil, que no sirve para comprar.
-  ({int perDay, int days, bool payday}) get dailyAllowance {
-    final today = now();
-    final payday = nextPayday;
-    final until = payday ?? DateTime(today.year, today.month + 1);
-    // En UTC para que el horario de verano no reste un día.
-    final days = DateTime.utc(
-      until.year,
-      until.month,
-      until.day,
-    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
-    final cup = totalOf([
-      for (final a in data.accounts)
-        if (a.currency == 'CUP' && a.kind != AccountKind.mobile) a,
-    ]);
-    return (
-      perDay: cup <= 0 ? 0 : cup ~/ days,
-      days: days,
-      payday: payday != null,
-    );
-  }
-
   /// Cuánto vale en CUP el saldo de cada moneda, solo lo positivo y con tasa.
   Map<String, int> get composition => {
     for (final e in balanceByCurrency.entries)
@@ -493,6 +469,8 @@ class Store extends ChangeNotifier {
       if (r.categoryId == category.id) r.categoryId = fallback;
     }
     data.budgets.remove(category.id);
+    data.plan?.parts.removeWhere((p) => p.categoryId == category.id);
+    data.planParts.removeWhere((p) => p.categoryId == category.id);
     data.categories.removeWhere((c) => c.id == category.id);
     return _commit();
   }
@@ -624,6 +602,7 @@ class Store extends ChangeNotifier {
         categoryId: r.categoryId,
         date: now(),
         note: r.name,
+        recurringId: r.id,
       ),
     );
     r.nextDate = r.following();
@@ -632,6 +611,49 @@ class Store extends ChangeNotifier {
 
   Future<void> skipRecurring(Recurring r) {
     r.nextDate = r.following();
+    return _commit();
+  }
+
+  // ------------------------------------------------------------------ reparto
+
+  /// Guarda el reparto y pone en las metas lo que cambió respecto a él mismo.
+  /// [remember] deja sus partes para proponerlas la próxima vez.
+  Future<void> savePlan(Plan plan, {required bool remember}) {
+    final old = data.plan?.date == plan.date ? data.plan : null;
+    Map<String, int> toGoals(Plan? p) {
+      final result = <String, int>{};
+      for (final part in p?.parts ?? const <PlanPart>[]) {
+        final id = part.goalId;
+        if (id != null) result[id] = (result[id] ?? 0) + part.amount;
+      }
+      return result;
+    }
+
+    final before = toGoals(old), after = toGoals(plan);
+    for (final goal in data.goals) {
+      var change = (after[goal.id] ?? 0) - (before[goal.id] ?? 0);
+      if (change < -goal.saved) change = -goal.saved;
+      if (change != 0) {
+        goal.entries.add(Entry(id: newId(), amount: change, date: now()));
+      }
+    }
+    data.plan = plan;
+    data.planParts = remember
+        ? [for (final p in plan.parts) PlanPart.fromJson(p.toJson())]
+        : [];
+    return _commit();
+  }
+
+  /// Deja de seguir el reparto. Lo que ya fue a una meta se queda en ella.
+  Future<void> removePlan() {
+    data.plan = null;
+    return _commit();
+  }
+
+  Future<void> addWish(Wish wish) {
+    data.wishes
+      ..removeWhere((w) => w.date.isBefore(dayOf(now())))
+      ..add(wish);
     return _commit();
   }
 

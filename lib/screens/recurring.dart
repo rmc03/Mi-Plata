@@ -13,6 +13,7 @@ import '../widgets/ledger.dart';
 import '../widgets/motion.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
+import 'plan.dart';
 
 class RecurringScreen extends StatelessWidget {
   const RecurringScreen({super.key});
@@ -107,10 +108,20 @@ class RecurringScreen extends StatelessWidget {
                           child: OutlinedButton(
                             onPressed: () async {
                               final messenger = ScaffoldMessenger.of(context);
+                              final navigator = Navigator.of(context);
                               Haptics.play(Haptic.success);
                               await store.registerRecurring(r);
                               messenger.showSnackBar(
                                 SnackBar(content: Text('${r.name} anotado')),
+                              );
+                              if (!navigator.mounted) return;
+                              await offerPlan(
+                                navigator.context,
+                                type: r.isIncome
+                                    ? TxType.income
+                                    : TxType.expense,
+                                amount: r.amount,
+                                accountId: r.accountId,
                               );
                             },
                             child: FittedBox(

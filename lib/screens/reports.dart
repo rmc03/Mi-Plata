@@ -11,6 +11,7 @@ import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/ledger.dart';
+import 'outlook.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -22,6 +23,7 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   var _yearly = false;
   var _showIncome = false;
+  var _ahead = false;
   var _offset = 0;
 
   /// null: todo convertido a CUP.
@@ -73,203 +75,213 @@ class _ReportsScreenState extends State<ReportsScreen> {
           'Informes',
           style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Segments<bool>(
-          options: const [(false, 'Por mes'), (true, 'Por año')],
-          value: _yearly,
-          onChanged: (yearly) => setState(() {
-            _yearly = yearly;
-            _offset = 0;
-          }),
+          options: const [(false, 'Historial'), (true, 'Proyección')],
+          value: _ahead,
+          onChanged: (ahead) => setState(() => _ahead = ahead),
         ),
-        MonthSelector(
-          label: _yearly ? '${from.year}' : monthName(from),
-          onPrevious: () => setState(() => _offset--),
-          onNext: _offset >= 0 ? null : () => setState(() => _offset++),
-        ),
-        if (used.any((c) => c != 'CUP'))
-          Wrap(
-            spacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('Todo en CUP'),
-                selected: filter == null,
-                onSelected: (_) => setState(() => _currency = null),
-              ),
-              for (final c in used)
-                ChoiceChip(
-                  label: Text('Solo $c'),
-                  selected: filter == c,
-                  onSelected: (_) => setState(() => _currency = c),
-                ),
-            ],
+        if (_ahead)
+          const ProjectionView()
+        else ...[
+          const SizedBox(height: 10),
+          Segments<bool>(
+            options: const [(false, 'Por mes'), (true, 'Por año')],
+            value: _yearly,
+            onChanged: (yearly) => setState(() {
+              _yearly = yearly;
+              _offset = 0;
+            }),
           ),
-        const SizedBox(height: 10),
-        Row(
-          spacing: 10,
-          children: [
-            _Summary('Ingresos', stats.income, code, context.incomeColor),
-            _Summary('Gastos', stats.expense, code, context.expenseColor),
-          ],
-        ),
-        const SizedBox(height: 10),
-        AppCard(
-          child: Column(
-            children: [
-              _line(
-                stats.balance >= 0 ? 'Sobrante' : 'Déficit',
-                DoubleRule(
-                  color: context.colors.outline,
-                  child: Amount(
-                    stats.balance.abs(),
-                    currency: code,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: stats.balance >= 0
-                          ? context.incomeColor
-                          : context.expenseColor,
-                    ),
-                  ),
-                ),
-              ),
-              if (stats.income > 0 && stats.balance > 0)
-                _line(
-                  'Ahorro de ingresos',
-                  Text(
-                    shown(
-                      context,
-                      '${(stats.balance * 100 / stats.income).round()} %',
-                    ),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              _line(
-                'Gasto promedio diario',
-                Amount(
-                  (stats.expense / days).round(),
-                  currency: code,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
+          MonthSelector(
+            label: _yearly ? '${from.year}' : monthName(from),
+            onPrevious: () => setState(() => _offset--),
+            onNext: _offset >= 0 ? null : () => setState(() => _offset++),
           ),
-        ),
-        if (stats.unconverted > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '⚠ ${stats.unconverted} movimientos sin tasa no están incluidos.',
-              style: TextStyle(color: context.warningColor),
-            ),
-          ),
-        Section(
-          title: 'Por categoría',
-          trailing: SizedBox(
-            width: 172,
-            child: Segments<bool>(
-              ruled: false,
-              options: const [(false, 'Gastos'), (true, 'Ingresos')],
-              value: _showIncome,
-              onChanged: (v) => setState(() => _showIncome = v),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Resize(
-            child: Column(
+          if (used.any((c) => c != 'CUP'))
+            Wrap(
+              spacing: 8,
               children: [
-                Amount(
-                  total,
-                  currency: code,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                  ),
+                ChoiceChip(
+                  label: const Text('Todo en CUP'),
+                  selected: filter == null,
+                  onSelected: (_) => setState(() => _currency = null),
                 ),
-                const SizedBox(height: 8),
-                if (entries.isEmpty)
-                  Text(
-                    'Sin datos en este período',
-                    style: TextStyle(color: context.muted),
-                  ),
-                for (final e in entries)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    child: Row(
-                      children: [
-                        IconBubble(
-                          iconFor(store.category(e.key)?.icon),
-                          size: 36,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      store.category(e.key)?.name ?? 'Otros',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  Amount(
-                                    e.value,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: 46,
-                                    child: Text(
-                                      '${(e.value * 100 / total).round()} %',
-                                      textAlign: TextAlign.end,
-                                      style: TextStyle(
-                                        color: context.muted,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              ProgressBar(
-                                // Relativa a la mayor, para comparar mejor.
-                                e.value / entries.first.value,
-                                context.muted,
-                                height: 5,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                for (final c in used)
+                  ChoiceChip(
+                    label: Text('Solo $c'),
+                    selected: filter == c,
+                    onSelected: (_) => setState(() => _currency = c),
                   ),
               ],
             ),
-          ),
-        ),
-        Section(
-          title: _yearly ? 'Mes a mes' : 'Últimos 6 meses',
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: BarsChart(
-            key: ValueKey('$_yearly$_offset$filter'),
-            currency: code,
-            groups: [
-              for (final m in bars)
-                () {
-                  final s = store.monthStats(m, currency: filter);
-                  return BarGroup(
-                    '${shortMonth(m)} ${m.year}',
-                    s.income,
-                    s.expense,
-                  );
-                }(),
+          const SizedBox(height: 10),
+          Row(
+            spacing: 10,
+            children: [
+              _Summary('Ingresos', stats.income, code, context.incomeColor),
+              _Summary('Gastos', stats.expense, code, context.expenseColor),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          AppCard(
+            child: Column(
+              children: [
+                _line(
+                  stats.balance >= 0 ? 'Sobrante' : 'Déficit',
+                  DoubleRule(
+                    color: context.colors.outline,
+                    child: Amount(
+                      stats.balance.abs(),
+                      currency: code,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: stats.balance >= 0
+                            ? context.incomeColor
+                            : context.expenseColor,
+                      ),
+                    ),
+                  ),
+                ),
+                if (stats.income > 0 && stats.balance > 0)
+                  _line(
+                    'Ahorro de ingresos',
+                    Text(
+                      shown(
+                        context,
+                        '${(stats.balance * 100 / stats.income).round()} %',
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                _line(
+                  'Gasto promedio diario',
+                  Amount(
+                    (stats.expense / days).round(),
+                    currency: code,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (stats.unconverted > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '⚠ ${stats.unconverted} movimientos sin tasa no están incluidos.',
+                style: TextStyle(color: context.warningColor),
+              ),
+            ),
+          Section(
+            title: 'Por categoría',
+            trailing: SizedBox(
+              width: 172,
+              child: Segments<bool>(
+                ruled: false,
+                options: const [(false, 'Gastos'), (true, 'Ingresos')],
+                value: _showIncome,
+                onChanged: (v) => setState(() => _showIncome = v),
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Resize(
+              child: Column(
+                children: [
+                  Amount(
+                    total,
+                    currency: code,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (entries.isEmpty)
+                    Text(
+                      'Sin datos en este período',
+                      style: TextStyle(color: context.muted),
+                    ),
+                  for (final e in entries)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        children: [
+                          IconBubble(
+                            iconFor(store.category(e.key)?.icon),
+                            size: 36,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        store.category(e.key)?.name ?? 'Otros',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Amount(
+                                      e.value,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 46,
+                                      child: Text(
+                                        '${(e.value * 100 / total).round()} %',
+                                        textAlign: TextAlign.end,
+                                        style: TextStyle(
+                                          color: context.muted,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                ProgressBar(
+                                  // Relativa a la mayor, para comparar mejor.
+                                  e.value / entries.first.value,
+                                  context.muted,
+                                  height: 5,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Section(
+            title: _yearly ? 'Mes a mes' : 'Últimos 6 meses',
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: BarsChart(
+              key: ValueKey('$_yearly$_offset$filter'),
+              currency: code,
+              groups: [
+                for (final m in bars)
+                  () {
+                    final s = store.monthStats(m, currency: filter);
+                    return BarGroup(
+                      '${shortMonth(m)} ${m.year}',
+                      s.income,
+                      s.expense,
+                    );
+                  }(),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

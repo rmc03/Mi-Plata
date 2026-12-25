@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../data/models.dart';
 import '../data/mood.dart';
+import '../data/planning.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
@@ -13,8 +14,11 @@ import '../widgets/ledger.dart';
 import '../widgets/selection.dart';
 import '../widgets/motion.dart';
 import 'accounts.dart';
+import 'afford.dart';
 import 'backup.dart';
 import 'budgets.dart';
+import 'outlook.dart';
+import 'plan.dart';
 import 'rates.dart';
 import 'recurring.dart';
 import 'tools.dart';
@@ -79,6 +83,8 @@ class HomeScreen extends StatelessWidget {
             children: _alerts(context, store),
           ),
         ),
+        const Resize(child: PlanBlock()),
+        const OutlookCard(),
         const SizedBox(height: 10),
         Row(
           spacing: _gap,
@@ -99,6 +105,11 @@ class HomeScreen extends StatelessWidget {
               AppIcons.banknote,
               'Contar',
               () => push(context, const CashCounterScreen()),
+            ),
+            ActionTile(
+              AppIcons.help,
+              '¿Me da?',
+              () => push(context, const AffordScreen()),
             ),
           ],
         ),
@@ -496,8 +507,9 @@ class _MonthFlow extends StatelessWidget {
           daily.perDay ~/ 100 * 100,
           '',
           context.colors.onSurface,
-          'Lo que puedes gastar cada día: tus pesos entre $left '
-              '${daily.payday ? 'para el cobro' : 'del mes'}.',
+          'Lo que puedes gastar cada día entre $left '
+              '${daily.payday ? 'para el cobro' : 'del mes'}, sin tocar los '
+              'pagos fijos ni lo ahorrado.',
         ),
     ];
 
@@ -507,8 +519,8 @@ class _MonthFlow extends StatelessWidget {
         padding: const EdgeInsets.only(top: 14),
         child: AppCard(
           padding: EdgeInsets.zero,
-          // Cada cifra mide lo mismo que un botón de abajo, así que las tres
-          // quedan en columna con ellos y, si falta alguna, se centran.
+          // Cada cifra ocupa un tercio; si falta alguna, las otras se
+          // centran.
           child: LayoutBuilder(
             builder: (context, box) => Row(
               mainAxisAlignment: MainAxisAlignment.center,

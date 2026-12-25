@@ -14,12 +14,15 @@ import '../widgets/motion.dart';
 import '../widgets/ledger.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
+import 'plan.dart';
 
 Future<void> openTxForm(
   BuildContext context, {
   Tx? tx,
   TxType type = TxType.expense,
   String? accountId,
+  int? amount,
+  String note = '',
 }) {
   // Los préstamos y ajustes no se editan: solo se pueden borrar.
   if (tx != null && (tx.type == TxType.moneyIn || tx.type == TxType.moneyOut)) {
@@ -29,8 +32,13 @@ Future<void> openTxForm(
     context,
     MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) =>
-          TxFormScreen(tx: tx, initialType: type, accountId: accountId),
+      builder: (_) => TxFormScreen(
+        tx: tx,
+        initialType: type,
+        accountId: accountId,
+        amount: amount,
+        note: note,
+      ),
     ),
   );
 }
@@ -89,11 +97,17 @@ class TxFormScreen extends StatefulWidget {
     this.tx,
     this.initialType = TxType.expense,
     this.accountId,
+    this.amount,
+    this.note = '',
   });
 
   final Tx? tx;
   final TxType initialType;
   final String? accountId;
+
+  /// Lo que ya se sabe de un movimiento nuevo.
+  final int? amount;
+  final String note;
 
   @override
   State<TxFormScreen> createState() => _TxFormScreenState();
@@ -103,15 +117,18 @@ class _TxFormScreenState extends State<TxFormScreen> {
   late final Store _store = context.read<Store>();
   late TxType _type = widget.tx?.type ?? widget.initialType;
   late final _amount = TextEditingController(
-    text: widget.tx == null
-        ? ''
-        : number(widget.tx!.amount).replaceAll(',', ''),
+    text: switch (widget.tx?.amount ?? widget.amount) {
+      null => '',
+      final cents => number(cents).replaceAll(',', ''),
+    },
   );
   late String? _accountId = widget.tx?.accountId ?? _defaultAccount();
   late String? _toId = widget.tx?.toAccountId;
   late String? _categoryId = widget.tx?.categoryId;
   late DateTime _date = widget.tx?.date ?? _store.now();
-  late final _note = TextEditingController(text: widget.tx?.note);
+  late final _note = TextEditingController(
+    text: widget.tx?.note ?? widget.note,
+  );
   // Si llegó lo mismo que salió se deja vacío, para que siga al monto.
   late final _received = TextEditingController(
     text:
@@ -226,10 +243,20 @@ class _TxFormScreenState extends State<TxFormScreen> {
       rate: rate,
       note: _note.text.trim(),
     );
-    Navigator.pop(context);
+    final navigator = Navigator.of(context);
+    navigator.pop();
     // El movimiento ya cuenta en los totales antes de terminar de guardarse.
     final saving = _store.saveTx(tx);
     Haptics.play(_overBudget(tx) ? Haptic.warning : Haptic.success);
+    // Un cobro nuevo es el momento de repartirlo.
+    if (widget.tx == null) {
+      offerPlan(
+        navigator.context,
+        type: tx.type,
+        amount: tx.amount,
+        accountId: tx.accountId,
+      );
+    }
     await saving;
   }
 

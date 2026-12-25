@@ -20,6 +20,17 @@ int? _monthlyNeed(Goal g, DateTime now) {
   return (left / (months < 1 ? 1 : months)).ceil();
 }
 
+/// Una meta nueva, con lo que ya se sabe de ella.
+Future<void> openGoalForm(
+  BuildContext context, {
+  String name = '',
+  int? target,
+  DateTime? deadline,
+}) => showSheet<void>(
+  context,
+  _GoalForm(null, name: name, target: target, deadline: deadline),
+);
+
 class GoalsScreen extends StatelessWidget {
   const GoalsScreen({super.key});
 
@@ -197,24 +208,34 @@ class _GoalDetail extends StatelessWidget {
 }
 
 class _GoalForm extends StatefulWidget {
-  const _GoalForm(this.goal);
+  const _GoalForm(this.goal, {this.name = '', this.target, this.deadline});
   final Goal? goal;
+
+  /// Para una meta nueva que ya trae datos.
+  final String name;
+  final int? target;
+  final DateTime? deadline;
 
   @override
   State<_GoalForm> createState() => _GoalFormState();
 }
 
 class _GoalFormState extends State<_GoalForm> {
-  late final _name = TextEditingController(text: widget.goal?.name);
+  late final _name = TextEditingController(
+    text: widget.goal?.name ?? widget.name,
+  );
   late final _target = TextEditingController(
-    text: widget.goal == null
-        ? ''
-        : number(widget.goal!.target).replaceAll(',', ''),
+    text: switch (widget.goal?.target ?? widget.target) {
+      null => '',
+      final cents => number(cents).replaceAll(',', ''),
+    },
   );
   late var _currency = widget.goal?.currency ?? 'CUP';
   late var _icon = widget.goal?.icon ?? 'savings';
   late final _color = widget.goal?.color ?? palette.first;
-  late DateTime? _deadline = widget.goal?.deadline;
+  late DateTime? _deadline = widget.goal == null
+      ? widget.deadline
+      : widget.goal!.deadline;
   String? _nameError, _targetError;
 
   @override

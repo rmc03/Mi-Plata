@@ -187,6 +187,7 @@ class Tx {
     this.note = '',
     this.ref,
     this.refId,
+    this.recurringId,
   });
 
   factory Tx.fromJson(Map<String, dynamic> j) => Tx(
@@ -206,6 +207,7 @@ class Tx {
         ? null
         : _enum(TxRef.values, j['ref'], TxRef.adjustment),
     refId: j['refId'] as String?,
+    recurringId: j['recurringId'] as String?,
   );
 
   final String id;
@@ -225,6 +227,9 @@ class Tx {
   TxRef? ref;
   String? refId;
 
+  /// El pago fijo que lo anotó.
+  String? recurringId;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type.name,
@@ -240,6 +245,7 @@ class Tx {
     if (note.isNotEmpty) 'note': note,
     'ref': ?ref?.name,
     'refId': ?refId,
+    'recurringId': ?recurringId,
   };
 }
 
@@ -473,6 +479,98 @@ class Recurring {
   };
 }
 
+/// Una parte del reparto: comida u otra categoría, o ahorro.
+class PlanPart {
+  PlanPart({this.categoryId, this.goalId, required this.amount});
+
+  factory PlanPart.fromJson(Map<String, dynamic> j) => PlanPart(
+    categoryId: j['categoryId'] as String?,
+    goalId: j['goalId'] as String?,
+    amount: _int(j['amount']),
+  );
+
+  /// Sin categoría es ahorro.
+  final String? categoryId;
+
+  /// La meta a la que va el ahorro, si va a una.
+  final String? goalId;
+
+  /// En centavos de CUP.
+  int amount;
+
+  bool get isSavings => categoryId == null;
+
+  Map<String, dynamic> toJson() => {
+    'categoryId': ?categoryId,
+    'goalId': ?goalId,
+    'amount': amount,
+  };
+}
+
+/// Cómo se repartió un cobro, hasta que llegue el siguiente.
+class Plan {
+  Plan({
+    required this.date,
+    required this.until,
+    required this.total,
+    required this.fixed,
+    required this.parts,
+  });
+
+  factory Plan.fromJson(Map<String, dynamic> j) => Plan(
+    date: _date(j['date']),
+    until: _date(j['until']),
+    total: _int(j['total']),
+    fixed: _int(j['fixed']),
+    parts: _list(j['parts'], PlanPart.fromJson),
+  );
+
+  final DateTime date;
+
+  /// Día en que deja de valer.
+  final DateTime until;
+
+  /// Lo repartido y lo separado para pagos fijos, en centavos de CUP.
+  final int total;
+  final int fixed;
+  final List<PlanPart> parts;
+
+  /// Lo que no tiene destino.
+  int get free =>
+      total - fixed - parts.fold<int>(0, (sum, p) => sum + p.amount);
+
+  Map<String, dynamic> toJson() => {
+    'date': date.toIso8601String(),
+    'until': until.toIso8601String(),
+    'total': total,
+    'fixed': fixed,
+    'parts': [for (final p in parts) p.toJson()],
+  };
+}
+
+/// Algo que se quiere comprar y todavía no alcanza.
+class Wish {
+  Wish({required this.id, required this.name, required this.date});
+
+  factory Wish.fromJson(Map<String, dynamic> j) => Wish(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    date: _date(j['date']),
+  );
+
+  final String id;
+  final String name;
+
+  /// Cuándo avisar: el día del cobro.
+  final DateTime date;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'date': date.toIso8601String(),
+  };
+}
+
 class Rate {
   Rate(this.value, this.updated);
 
@@ -512,6 +610,8 @@ class Settings {
     this.showIncome = true,
     this.showExpense = true,
     this.showDaily = true,
+    this.showOutlook = true,
+    this.offerPlan = true,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -536,6 +636,8 @@ class Settings {
     showIncome: j['showIncome'] as bool? ?? true,
     showExpense: j['showExpense'] as bool? ?? true,
     showDaily: j['showDaily'] as bool? ?? true,
+    showOutlook: j['showOutlook'] as bool? ?? true,
+    offerPlan: j['offerPlan'] as bool? ?? true,
   );
 
   String name;
@@ -575,6 +677,12 @@ class Settings {
   bool showExpense;
   bool showDaily;
 
+  /// La tarjeta con el cierre previsto del mes.
+  bool showOutlook;
+
+  /// Ofrecer el reparto al anotar un cobro.
+  bool offerPlan;
+
   bool get hasPin => pinHash != null;
 
   Map<String, dynamic> toJson() => {
@@ -599,6 +707,8 @@ class Settings {
     'showIncome': showIncome,
     'showExpense': showExpense,
     'showDaily': showDaily,
+    'showOutlook': showOutlook,
+    'offerPlan': offerPlan,
   };
 }
 
@@ -617,7 +727,12 @@ class AppData {
     List<Debt>? debts,
     List<Recurring>? recurring,
     Map<String, Rate>? rates,
-  }) : settings = settings ?? Settings(),
+    this.plan,
+    List<PlanPart>? planParts,
+    List<Wish>? wishes,
+  }) : planParts = planParts ?? [],
+       wishes = wishes ?? [],
+       settings = settings ?? Settings(),
        accounts = accounts ?? [],
        categories = categories ?? [],
        txs = txs ?? [],
@@ -655,6 +770,11 @@ class AppData {
         for (final e in (j['rates'] as Map<String, dynamic>? ?? {}).entries)
           e.key: Rate.fromJson(e.value as Map<String, dynamic>),
       },
+      plan: j['plan'] == null
+          ? null
+          : Plan.fromJson(j['plan'] as Map<String, dynamic>),
+      planParts: _list(j['planParts'], PlanPart.fromJson),
+      wishes: _list(j['wishes'], Wish.fromJson),
     );
     if (_int(j['schema']) < 2) data._separarZelle();
     return data;
@@ -699,6 +819,13 @@ class AppData {
   final List<Recurring> recurring;
   final Map<String, Rate> rates;
 
+  /// El reparto en curso.
+  Plan? plan;
+
+  /// Las partes que se vuelven a proponer.
+  List<PlanPart> planParts;
+  final List<Wish> wishes;
+
   Map<String, dynamic> toJson() => {
     'app': 'mi_plata',
     'schema': schema,
@@ -710,6 +837,9 @@ class AppData {
     'goals': [for (final e in goals) e.toJson()],
     'debts': [for (final e in debts) e.toJson()],
     'recurring': [for (final e in recurring) e.toJson()],
+    'plan': ?plan?.toJson(),
+    'planParts': [for (final p in planParts) p.toJson()],
+    'wishes': [for (final w in wishes) w.toJson()],
     'rates': {for (final e in rates.entries) e.key: e.value.toJson()},
   };
 }

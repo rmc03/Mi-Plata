@@ -104,7 +104,22 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (v) =>
                       store.updateSettings((s) => s.showDaily = v),
                 ),
+                SwitchListTile(
+                  title: const Text('Cierre del mes'),
+                  subtitle: const Text('Con cuánto se llega a fin de mes'),
+                  value: settings.showOutlook,
+                  onChanged: (v) =>
+                      store.updateSettings((s) => s.showOutlook = v),
+                ),
               ],
+            ),
+          ),
+          Section(
+            title: 'Reparto',
+            child: SwitchListTile(
+              title: const Text('Proponerlo al cobrar'),
+              value: settings.offerPlan,
+              onChanged: (v) => store.updateSettings((s) => s.offerPlan = v),
             ),
           ),
           Padding(
