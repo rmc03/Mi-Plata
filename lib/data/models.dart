@@ -649,6 +649,7 @@ class Settings {
     this.showOutlook = true,
     this.offerPlan = true,
     this.autoRates = true,
+    this.ratesOpen = false,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -676,6 +677,7 @@ class Settings {
     showOutlook: j['showOutlook'] as bool? ?? true,
     offerPlan: j['offerPlan'] as bool? ?? true,
     autoRates: j['autoRates'] as bool? ?? true,
+    ratesOpen: j['ratesOpen'] as bool? ?? false,
   );
 
   String name;
@@ -724,6 +726,9 @@ class Settings {
   /// Traer las tasas de elTOQUE y ponerlas solas.
   bool autoRates;
 
+  /// Las tasas del Resumen desplegadas.
+  bool ratesOpen;
+
   bool get hasPin => pinHash != null;
 
   Map<String, dynamic> toJson() => {
@@ -751,6 +756,7 @@ class Settings {
     'showOutlook': showOutlook,
     'offerPlan': offerPlan,
     'autoRates': autoRates,
+    'ratesOpen': ratesOpen,
   };
 }
 

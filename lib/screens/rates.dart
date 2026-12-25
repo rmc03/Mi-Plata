@@ -5,9 +5,9 @@ import '../data/models.dart';
 import '../data/rates_feed.dart';
 import '../data/store.dart';
 import '../theme.dart';
-import '../util/app_icons.dart';
 import '../util/format.dart';
 import '../widgets/common.dart';
+import '../widgets/rate_change.dart';
 
 class RatesScreen extends StatefulWidget {
   const RatesScreen({super.key, this.fetch = fetchRates});
@@ -138,7 +138,7 @@ class _RatesScreenState extends State<RatesScreen> {
                     value: value(c.code),
                     onTap: () => _edit(c.code),
                     trailing: auto
-                        ? _Change(feed!.changeOf(c.code))
+                        ? RateChange(feed!.changeOf(c.code))
                         : Text(rateText(feed!.rateOf(c.code)!), style: muted),
                   ),
               ],
@@ -260,49 +260,6 @@ class _RateRow extends StatelessWidget {
             Expanded(flex: 4, child: fit(trailing, Alignment.centerRight)),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Cuánto se movió: flecha y cifra, para no depender solo del color. La flecha
-/// es un icono porque la letra de la app no trae las de texto.
-class _Change extends StatelessWidget {
-  const _Change(this.change);
-
-  final double? change;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = change;
-    final (text, label, color) = switch (c) {
-      null => ('—', 'sin dato de ayer', context.muted),
-      0 => ('= igual', 'igual que ayer', context.muted),
-      > 0 => (rateText(c), 'subió ${rateText(c)}', context.warningColor),
-      _ => (rateText(-c), 'bajó ${rateText(-c)}', context.downColor),
-    };
-    return Semantics(
-      label: label,
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 2,
-        children: [
-          if (c != null && c != 0)
-            // Hacia arriba a la derecha; girada, hacia abajo.
-            RotatedBox(
-              quarterTurns: c > 0 ? 0 : 1,
-              child: Icon(AppIcons.arrowUpRight, size: 16, color: color),
-            ),
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-          ),
-        ],
       ),
     );
   }

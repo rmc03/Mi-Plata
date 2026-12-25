@@ -271,7 +271,12 @@ void main() {
     ) async {
       usePhone(tester, size: const Size(320, 600));
       final store = await demoStore();
-      await store.updateSettings((s) => s.theme = theme);
+      await store.updateSettings((s) {
+        s.theme = theme;
+        // Con las tasas desplegadas, que es cuando más ocupa.
+        s.ratesOpen = true;
+        s.displayCurrency = 'USD';
+      });
       await tester.pumpWidget(MiPlataApp(store: store));
       await tester.pumpAndSettle();
 
@@ -390,11 +395,71 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
   });
 
+  testWidgets('el Resumen dice a cómo está cada moneda y se despliega', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await store.applyFeed(
+      RateFeed(
+        takenAt: today,
+        days: {
+          '2026-12-22': {'USD': 980, 'EUR': 1050, 'USDT': 990},
+          '2026-12-23': {'USD': 985, 'EUR': 1040, 'USDT': 990},
+        },
+      ),
+    );
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    // Plegado: solo las monedas, con su flecha si se movieron.
+    expect(find.text('985 CUP'), findsNothing);
+    expect(moved('subió'), findsOneWidget);
+    expect(moved('bajó'), findsOneWidget);
+    expect(find.text('Ver todas'), findsNothing);
+    // La que no tiene tasa no sale.
+    expect(find.text('MXN'), findsNothing);
+
+    // Tocar una pone el total en ella y dice a cómo está.
+    await tap(tester, find.text('USD'));
+    expect(store.settings.displayCurrency, 'USD');
+    expect(find.text('985 CUP'), findsOneWidget);
+    await tap(tester, find.text('EUR'));
+    expect(find.text('985 CUP'), findsNothing);
+    expect(find.text('1,040 CUP'), findsOneWidget);
+
+    // La flecha despliega todas, y la app se acuerda.
+    await tap(tester, find.byTooltip('Ver las tasas'));
+    expect(store.settings.ratesOpen, true);
+    expect(moved('subió 5'), findsOneWidget);
+    expect(moved('bajó 10'), findsOneWidget);
+    expect(moved('igual que ayer'), findsOneWidget);
+    expect(find.textContaining('elTOQUE, hoy'), findsOneWidget);
+    await tap(tester, find.text('Ver todas'));
+    expect(find.byType(RatesScreen), findsOneWidget);
+    await back(tester);
+
+    // Se recoge poco a poco, no de golpe.
+    await tester.ensureVisible(find.byTooltip('Ocultar las tasas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ocultar las tasas'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Ver todas'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Ver todas'), findsNothing);
+    expect(store.settings.ratesOpen, false);
+  });
+
   testWidgets('con letra grande no se desborda nada', (tester) async {
     usePhone(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 1.4;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final store = await demoStore();
+    await store.updateSettings((v) {
+      v.ratesOpen = true;
+      v.displayCurrency = 'USD';
+    });
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
 

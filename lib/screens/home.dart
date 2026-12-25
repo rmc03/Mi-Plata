@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/ledger.dart';
 import '../widgets/selection.dart';
 import '../widgets/motion.dart';
+import '../widgets/rate_strip.dart';
 import 'accounts.dart';
 import 'afford.dart';
 import 'backup.dart';
@@ -117,7 +118,9 @@ class HomeScreen extends StatelessWidget {
         _Panel(
           title: 'Cuentas',
           actions: [
-            ('Tasas', () => push(context, const RatesScreen())),
+            // Con tasas, se llega a ellas desde la fila de monedas.
+            if (Currency.all.skip(1).every((c) => store.rateOf(c.code) == null))
+              ('Tasas', () => push(context, const RatesScreen())),
             ('Administrar', () => push(context, const AccountsScreen())),
           ],
           children: [
@@ -295,11 +298,16 @@ class _Balance extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
     final missing = store.missingRates;
-    final currencies = <String>{
+    final rated = [
+      for (final c in Currency.all.skip(1))
+        if (store.rateOf(c.code) != null) c.code,
+    ];
+    // Primero las que pone elTOQUE.
+    final currencies = [
       'CUP',
-      for (final c in ['USD', 'EUR', 'Clásica'])
-        if (store.rateOf(c) != null) c,
-    }.toList();
+      ...rated.where(store.isAutoRate),
+      ...rated.where((c) => !store.isAutoRate(c)),
+    ];
     final currency = currencies.contains(store.settings.displayCurrency)
         ? store.settings.displayCurrency
         : 'CUP';
@@ -351,19 +359,10 @@ class _Balance extends StatelessWidget {
           if (currencies.length > 1)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Wrap(
-                spacing: 6,
-                children: [
-                  for (final c in currencies)
-                    ChoiceChip(
-                      label: Text(c),
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      selected: c == currency,
-                      onSelected: (_) =>
-                          store.updateSettings((s) => s.displayCurrency = c),
-                    ),
-                ],
+              child: RateStrip(
+                codes: currencies,
+                selected: currency,
+                onSeeAll: () => push(context, const RatesScreen()),
               ),
             ),
           Reveal(

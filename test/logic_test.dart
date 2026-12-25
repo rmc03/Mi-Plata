@@ -672,8 +672,10 @@ void main() {
       final s = emptyStore();
       await s.applyFeed(feed(today, days));
       await s.setAutoRates(false);
+      await s.updateSettings((v) => v.ratesOpen = true);
       final back = Store.parseBackup(s.exportJson());
       expect(back.settings.autoRates, false);
+      expect(back.settings.ratesOpen, true);
       expect(back.feed!.changeOf('EUR'), -10);
       expect(back.feed!.takenAt, today);
     });
