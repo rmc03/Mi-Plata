@@ -117,7 +117,8 @@ class SettingsScreen extends StatelessWidget {
           Section(
             title: 'Reparto',
             child: SwitchListTile(
-              title: const Text('Proponerlo al cobrar'),
+              title: const Text('Botón «Repartir» al cobrar'),
+              subtitle: const Text('En el aviso de abajo, que se va solo'),
               value: settings.offerPlan,
               onChanged: (v) => store.updateSettings((s) => s.offerPlan = v),
             ),

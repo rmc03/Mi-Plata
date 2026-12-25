@@ -148,21 +148,21 @@ Future<void> _register(BuildContext context, Recurring r) async {
     amount: paid?.bill,
     discount: paid?.discount,
   );
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        net == null || store.settings.hideBalances
-            ? '${r.name} anotado'
-            : '${r.name} anotado: ${money(net, account.currency)}',
-      ),
+  // Un cobro muestra lo que entró; un pago, lo que salió si hubo descuento.
+  final moved = r.isIncome ? r.amount : net;
+  announce(
+    messenger,
+    moved == null || store.settings.hideBalances
+        ? '${r.name} anotado'
+        : '${r.name} anotado: ${r.isIncome ? '+' : ''}'
+              '${money(moved, account.currency)}',
+    splitAction(
+      store,
+      navigator,
+      type: r.isIncome ? TxType.income : TxType.expense,
+      amount: r.amount,
+      accountId: r.accountId,
     ),
-  );
-  if (!navigator.mounted) return;
-  await offerPlan(
-    navigator.context,
-    type: r.isIncome ? TxType.income : TxType.expense,
-    amount: r.amount,
-    accountId: r.accountId,
   );
 }
 

@@ -720,7 +720,7 @@ class Settings {
   /// La tarjeta con el cierre previsto del mes.
   bool showOutlook;
 
-  /// Ofrecer el reparto al anotar un cobro.
+  /// El botón «Repartir» en el aviso al anotar un cobro.
   bool offerPlan;
 
   /// Traer las tasas de elTOQUE y ponerlas solas.

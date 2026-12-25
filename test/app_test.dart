@@ -714,6 +714,71 @@ void main() {
     expect(find.text('Nueva meta'), findsOneWidget);
   });
 
+  Future<void> saveIncome(WidgetTester tester) async {
+    await tap(tester, find.text('Efectivo CUP'));
+    await tap(tester, find.widgetWithText(ActionTile, 'Ingreso'));
+    await tester.enterText(find.byKey(const Key('amount')), '100');
+    await tap(tester, find.text('Categoría'));
+    await tap(tester, find.text('Salario'));
+    await tap(tester, find.text('Guardar ingreso'));
+  }
+
+  testWidgets('el aviso para repartir se va solo si no se toca', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await saveIncome(tester);
+    expect(find.widgetWithText(SnackBarAction, 'Repartir'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(store.activePlan, isNull);
+  });
+
+  testWidgets('apagado en Ajustes, un cobro no ofrece repartir', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await store.updateSettings((s) => s.offerPlan = false);
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await saveIncome(tester);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('al marcar un cobro fijo el aviso trae Repartir', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await store.saveRecurring(
+      Recurring(
+        id: 'pay',
+        name: 'Sueldo',
+        isIncome: true,
+        amount: 600000,
+        accountId: 'cash',
+        categoryId: 'salary',
+        frequency: Frequency.monthly,
+        nextDate: DateTime(2026, 12, 23),
+      ),
+    );
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Pagos fijos'));
+    await tap(tester, find.text('Ya cobré'));
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Sueldo anotado: +6,000 CUP'), findsOneWidget);
+    await tap(tester, find.widgetWithText(SnackBarAction, 'Repartir'));
+    expect(find.text('Repartir 6,000 CUP'), findsOneWidget);
+  });
+
   testWidgets('al anotar un cobro se puede repartir', (tester) async {
     usePhone(tester);
     final store = await demoStore();
@@ -726,8 +791,10 @@ void main() {
     await tap(tester, find.text('Salario'));
     await tap(tester, find.text('Guardar ingreso'));
 
-    expect(find.text('¿Repartirlo ahora?'), findsOneWidget);
-    await tap(tester, find.text('Repartir'));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Ingreso anotado: +60,000 CUP'), findsOneWidget);
+    await tap(tester, find.widgetWithText(SnackBarAction, 'Repartir'));
+    expect(find.text('Repartir 60,000 CUP'), findsOneWidget);
     await tap(tester, find.text('Comida'));
     await tester.enterText(find.byType(TextField).last, '25000');
     await tap(tester, find.text('Aceptar'));

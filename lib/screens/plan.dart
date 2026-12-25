@@ -10,82 +10,50 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../util/haptics.dart';
 import '../widgets/common.dart';
-import '../widgets/ledger.dart';
 import '../widgets/ticket_menu.dart';
 
-/// Al anotar un cobro en pesos, ofrece repartirlo. No insiste mientras haya un
-/// reparto en curso.
-Future<void> offerPlan(
-  BuildContext context, {
+/// El botón «Repartir» del aviso de un cobro, o null si no toca: solo en pesos,
+/// sin un reparto en curso y si no se apagó en Ajustes. Nada se abre solo.
+SnackBarAction? splitAction(
+  Store store,
+  NavigatorState navigator, {
   required TxType type,
   required int amount,
   required String accountId,
-}) async {
-  final store = context.read<Store>();
+}) {
   if (type != TxType.income ||
       !store.settings.offerPlan ||
       store.activePlan != null ||
       !store.isCash(accountId)) {
-    return;
+    return null;
   }
-  final navigator = Navigator.of(context);
-  final yes = await showSheet<bool>(context, _Offer(amount));
-  if (yes != true) return;
-  await navigator.push(
-    MaterialPageRoute<void>(builder: (_) => PlanScreen(total: amount)),
+  return SnackBarAction(
+    label: 'Repartir',
+    onPressed: () {
+      if (!navigator.mounted) return;
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => PlanScreen(total: amount)),
+      );
+    },
   );
 }
 
-class _Offer extends StatelessWidget {
-  const _Offer(this.amount);
-  final int amount;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        'Cobro anotado',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: context.muted, fontSize: 13),
+/// El aviso de que algo quedó anotado. Se va solo; con botón, dura más.
+void announce(
+  ScaffoldMessengerState messenger,
+  String text, [
+  SnackBarAction? action,
+]) {
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        action: action,
+        persist: false,
+        duration: Duration(seconds: action == null ? 4 : 7),
       ),
-      Center(
-        child: DoubleRule(
-          child: Text(
-            shown(context, '+${money(amount, 'CUP')}'),
-            style: TextStyle(
-              color: context.incomeColor,
-              fontSize: 30,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 18),
-      const Text(
-        '¿Repartirlo ahora?',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        'Primero lo que no puede faltar; el resto queda libre.',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: context.muted, fontSize: 13),
-      ),
-      const SizedBox(height: 16),
-      FilledButton.icon(
-        onPressed: () => Navigator.pop(context, true),
-        icon: const Icon(AppIcons.split),
-        label: const Text('Repartir'),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton(
-        onPressed: () => Navigator.pop(context, false),
-        child: const Text('Ahora no'),
-      ),
-    ],
-  );
+    );
 }
 
 /// Los tonos de las partes, de los pagos fijos a lo libre.

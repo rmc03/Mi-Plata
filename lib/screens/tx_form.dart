@@ -274,18 +274,29 @@ class _TxFormScreenState extends State<TxFormScreen> {
       refId: widget.tx?.refId,
     );
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     navigator.pop();
     // El movimiento ya cuenta en los totales antes de terminar de guardarse.
     final saving = _store.saveTx(tx);
     Haptics.play(_overBudget(tx) ? Haptic.warning : Haptic.success);
-    // Un cobro nuevo es el momento de repartirlo.
+    // Un cobro nuevo se puede repartir desde el aviso, sin preguntar nada.
     if (widget.tx == null) {
-      offerPlan(
-        navigator.context,
+      final split = splitAction(
+        _store,
+        navigator,
         type: tx.type,
         amount: tx.amount,
         accountId: tx.accountId,
       );
+      if (split != null) {
+        announce(
+          messenger,
+          _store.settings.hideBalances
+              ? 'Ingreso anotado'
+              : 'Ingreso anotado: +${money(tx.amount, tx.currency)}',
+          split,
+        );
+      }
     }
     await saving;
   }
