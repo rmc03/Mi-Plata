@@ -264,13 +264,13 @@ class _Face extends StatelessWidget {
       ),
       Mood.great => (
         AppIcons.faceMoney,
-        27.0,
+        25.0,
         green(0xFF79C794, 0xFF2F7D50),
         'Muy bien',
       ),
       Mood.top => (
         AppIcons.faceRich,
-        32.0,
+        26.0,
         green(0xFF45DB80, 0xFF007A30),
         'Excelente',
       ),
