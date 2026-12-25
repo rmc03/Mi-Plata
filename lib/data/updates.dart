@@ -1,5 +1,4 @@
-/// Pregunta a GitHub si hay una versión más nueva. Es lo único que usa
-/// internet, y solo cuando se pide.
+/// Pregunta a GitHub si hay una versión más nueva, solo cuando se pide.
 library;
 
 import 'package:http/http.dart' as http;

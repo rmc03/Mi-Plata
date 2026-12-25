@@ -9,12 +9,14 @@ import 'package:mi_plata/util/app_icons.dart';
 import 'package:mi_plata/data/device.dart';
 import 'package:mi_plata/screens/accounts.dart';
 import 'package:mi_plata/screens/install_guide.dart';
+import 'package:mi_plata/screens/rates.dart';
 import 'package:mi_plata/theme.dart';
 import 'package:mi_plata/util/author.dart';
 import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
 import 'package:mi_plata/data/mood.dart';
 import 'package:mi_plata/data/planning.dart';
+import 'package:mi_plata/data/rates_feed.dart';
 import 'package:mi_plata/data/store.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
@@ -60,6 +62,11 @@ Finder nav(String label) =>
     find.descendant(of: find.byType(AppNavBar), matching: find.text(label));
 
 Finder get add => find.byTooltip('Anotar movimiento');
+
+/// La flecha de una tasa, por lo que le dice a quien no la ve.
+Finder moved(String label) => find.byWidgetPredicate(
+  (w) => w is Semantics && w.properties.label == label,
+);
 
 void main() {
   setUpAll(setUpFonts);
@@ -329,6 +336,59 @@ void main() {
       await open('Categorías', [fab, find.text('Comida')]);
     });
   }
+
+  testWidgets('las tasas de elTOQUE se traen y dicen si subieron', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = emptyStore();
+    await store.setRate('CAD', 600);
+    var online = false;
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: store,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: RatesScreen(
+            fetch: () async {
+              if (!online) throw const RatesException('sin_clave');
+              return RateFeed(
+                takenAt: today,
+                days: {
+                  '2026-12-22': {'USD': 980, 'EUR': 1050, 'USDT': 990},
+                  '2026-12-23': {'USD': 985, 'EUR': 1040, 'USDT': 990},
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Sin datos se buscan al entrar, y se dice por qué no llegan.
+    expect(find.textContaining('todavía no tiene la clave'), findsOneWidget);
+    expect(find.text('Aún sin datos de elTOQUE'), findsOneWidget);
+
+    online = true;
+    await tap(tester, find.text('Actualizar'));
+    expect(find.textContaining('Actualizado hoy'), findsOneWidget);
+    expect(moved('subió 5'), findsOneWidget);
+    expect(moved('bajó 10'), findsOneWidget);
+    expect(find.text('= igual'), findsOneWidget);
+    expect(find.text('985 CUP'), findsOneWidget);
+    expect(store.rateOf('CAD'), 600);
+
+    // Las que pone elTOQUE no se escriben a mano.
+    await tap(tester, find.text('985 CUP'));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.textContaining('La pone elTOQUE'), findsOneWidget);
+
+    await tap(tester, find.text('Poner solas las de elTOQUE'));
+    expect(store.settings.autoRates, false);
+    expect(moved('subió 5'), findsNothing);
+    await tap(tester, find.text('985 CUP'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
 
   testWidgets('con letra grande no se desborda nada', (tester) async {
     usePhone(tester);

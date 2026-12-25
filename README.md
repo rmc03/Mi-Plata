@@ -7,6 +7,9 @@ Funciona sin internet y los datos se quedan en el teléfono.
 
 - **Varias monedas:** CUP, USD, EUR, Zelle, Clásica, USDT, CAD y MXN, con la tasa que tú
   pongas. Cada movimiento guarda la tasa de su día.
+- **Tasas de elTOQUE:** con internet trae las del mercado informal, dice cuánto
+  subieron o bajaron desde ayer y las pone solas (se puede apagar). Sin internet
+  quedan las últimas.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
   comisiones.
@@ -89,6 +92,7 @@ flutter run
 | `lib/widgets` | Componentes y gráficos |
 | `lib/util` | Formato de números y fechas |
 | `test` | Pruebas de la lógica y de la interfaz |
+| `worker` | El Cloudflare Worker de las tasas |
 
 La tipografía es Figtree (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de
 Hugeicons (licencia MIT, ver `assets/fonts/LICENSE-Hugeicons.txt`); para añadir

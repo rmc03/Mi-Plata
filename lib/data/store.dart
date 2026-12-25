@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import 'models.dart';
+import 'rates_feed.dart';
 import 'seed.dart';
 import 'storage.dart';
 
@@ -674,6 +675,37 @@ class Store extends ChangeNotifier {
   Future<void> updateSettings(void Function(Settings s) change) {
     change(data.settings);
     return _commit();
+  }
+
+  /// Guarda lo traído de elTOQUE y, si así se quiere, pone sus tasas. Los
+  /// movimientos ya anotados conservan la de su día.
+  Future<void> applyFeed(RateFeed feed) {
+    final old = data.feed;
+    if (old != null && feed.takenAt.isBefore(old.takenAt)) {
+      return Future.value();
+    }
+    data.feed = feed;
+    if (data.settings.autoRates) _useFeed();
+    return _commit();
+  }
+
+  Future<void> setAutoRates(bool value) {
+    data.settings.autoRates = value;
+    if (value) _useFeed();
+    return _commit();
+  }
+
+  /// La pone elTOQUE: no se escribe a mano.
+  bool isAutoRate(String currency) =>
+      settings.autoRates && data.feed?.rateOf(currency) != null;
+
+  void _useFeed() {
+    final feed = data.feed;
+    if (feed == null) return;
+    for (final c in Currency.all.skip(1)) {
+      final value = feed.rateOf(c.code);
+      if (value != null) data.rates[c.code] = Rate(value, feed.takenAt);
+    }
   }
 
   static String _hash(String pin, String salt) {

@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mi_plata/data/models.dart';
 import 'package:mi_plata/data/planning.dart';
+import 'package:mi_plata/data/rates_feed.dart';
 import 'package:mi_plata/data/mood.dart';
 import 'package:mi_plata/data/reminder.dart';
 import 'package:mi_plata/data/reminders.dart';
@@ -598,6 +601,101 @@ void main() {
       // Quien después vuelva a ponerla en dólares, se queda así.
       final now = AppData.fromJson(saved(AppData.schema));
       expect(now.accounts.map((a) => a.currency), ['USD', 'USD']);
+    });
+  });
+
+  group('tasas de elTOQUE', () {
+    RateFeed feed(DateTime taken, Map<String, Map<String, double>> days) =>
+        RateFeed(takenAt: taken, days: days);
+    final days = {
+      '2026-12-22': {'USD': 980.0, 'EUR': 1050.0},
+      '2026-12-23': {'USD': 985.0, 'EUR': 1040.0, 'MLC': 700.0},
+    };
+
+    test('lee la respuesta del Worker y compara con el día anterior', () {
+      final read = RateFeed.fromJson({
+        'actualizada': '2026-12-23T14:05:00.000Z',
+        'historial': [
+          {
+            'dia': '2026-12-23',
+            'tasas': {'USD': 985, 'USDT': 990.5},
+          },
+          {
+            'dia': '2026-12-22',
+            'tasas': {'USD': 980, 'USDT': 990.5},
+          },
+        ],
+      });
+      expect(read.rateOf('USD'), 985);
+      expect(read.changeOf('USD'), 5);
+      expect(read.changeOf('USDT'), 0);
+      expect(read.changeOf('CAD'), null);
+      // Sin el día de ayer no se inventa la comparación.
+      final gap = feed(today, {
+        '2026-12-20': {'USD': 900},
+        '2026-12-23': {'USD': 985},
+      });
+      expect(gap.changeOf('USD'), null);
+    });
+
+    test('pone solas sus tasas sin tocar las demás', () async {
+      final s = emptyStore();
+      await s.setRate('USD', 400);
+      await s.setRate('CAD', 600);
+      await s.applyFeed(feed(today, days));
+      expect(s.rateOf('USD'), 985);
+      expect(s.rateOf('EUR'), 1040);
+      expect(s.rateOf('CAD'), 600);
+      expect(s.isAutoRate('USD'), true);
+      expect(s.isAutoRate('CAD'), false);
+      // Una más vieja que la guardada no la pisa.
+      await s.applyFeed(
+        feed(today.subtract(const Duration(days: 1)), {
+          '2026-12-22': {'USD': 1},
+        }),
+      );
+      expect(s.rateOf('USD'), 985);
+    });
+
+    test('apagado respeta las tuyas y al encender las cambia', () async {
+      final s = emptyStore();
+      await s.setRate('USD', 400);
+      await s.setAutoRates(false);
+      await s.applyFeed(feed(today, days));
+      expect(s.rateOf('USD'), 400);
+      expect(s.data.feed!.rateOf('USD'), 985);
+      await s.setAutoRates(true);
+      expect(s.rateOf('USD'), 985);
+    });
+
+    test('se guardan en el respaldo', () async {
+      final s = emptyStore();
+      await s.applyFeed(feed(today, days));
+      await s.setAutoRates(false);
+      final back = Store.parseBackup(s.exportJson());
+      expect(back.settings.autoRates, false);
+      expect(back.feed!.changeOf('EUR'), -10);
+      expect(back.feed!.takenAt, today);
+    });
+
+    test('dice por qué no las trae', () async {
+      Future<RatesException> failure(http.Client client) async {
+        try {
+          await fetchRates(client: client);
+        } on RatesException catch (e) {
+          return e;
+        }
+        throw StateError('debía fallar');
+      }
+
+      final noKey = await failure(
+        MockClient((_) async => http.Response('{"error":"sin_clave"}', 503)),
+      );
+      expect(noKey.message, contains('todavía no tiene la clave'));
+      final offline = await failure(
+        MockClient((_) async => throw http.ClientException('sin red')),
+      );
+      expect(offline.message, contains('Revisa tu internet'));
     });
   });
 

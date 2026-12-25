@@ -247,6 +247,10 @@ extension AppColors on BuildContext {
       isDark ? const Color(0xFFD9897C) : const Color(0xFF9B3B2F);
   Color get warningColor =>
       isDark ? const Color(0xFFCBA45E) : const Color(0xFF82570F);
+
+  /// Una tasa que baja. La que sube va con [warningColor].
+  Color get downColor =>
+      isDark ? const Color(0xFF93ACD4) : const Color(0xFF22406F);
   Color get muted => colors.onSurfaceVariant;
 
   /// Color de los bordes y separadores.

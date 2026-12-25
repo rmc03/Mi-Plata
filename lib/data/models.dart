@@ -1,6 +1,8 @@
 /// Modelos de datos. Todo el dinero se guarda como enteros en centavos.
 library;
 
+import 'rates_feed.dart';
+
 int _idCounter = 0;
 
 String newId() {
@@ -646,6 +648,7 @@ class Settings {
     this.showDaily = true,
     this.showOutlook = true,
     this.offerPlan = true,
+    this.autoRates = true,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -672,6 +675,7 @@ class Settings {
     showDaily: j['showDaily'] as bool? ?? true,
     showOutlook: j['showOutlook'] as bool? ?? true,
     offerPlan: j['offerPlan'] as bool? ?? true,
+    autoRates: j['autoRates'] as bool? ?? true,
   );
 
   String name;
@@ -717,6 +721,9 @@ class Settings {
   /// Ofrecer el reparto al anotar un cobro.
   bool offerPlan;
 
+  /// Traer las tasas de elTOQUE y ponerlas solas.
+  bool autoRates;
+
   bool get hasPin => pinHash != null;
 
   Map<String, dynamic> toJson() => {
@@ -743,6 +750,7 @@ class Settings {
     'showDaily': showDaily,
     'showOutlook': showOutlook,
     'offerPlan': offerPlan,
+    'autoRates': autoRates,
   };
 }
 
@@ -761,6 +769,7 @@ class AppData {
     List<Debt>? debts,
     List<Recurring>? recurring,
     Map<String, Rate>? rates,
+    this.feed,
     this.plan,
     List<PlanPart>? planParts,
     List<Wish>? wishes,
@@ -804,6 +813,7 @@ class AppData {
         for (final e in (j['rates'] as Map<String, dynamic>? ?? {}).entries)
           e.key: Rate.fromJson(e.value as Map<String, dynamic>),
       },
+      feed: RateFeed.tryFromJson(j['feed']),
       plan: j['plan'] == null
           ? null
           : Plan.fromJson(j['plan'] as Map<String, dynamic>),
@@ -853,6 +863,9 @@ class AppData {
   final List<Recurring> recurring;
   final Map<String, Rate> rates;
 
+  /// Lo último que se trajo de elTOQUE.
+  RateFeed? feed;
+
   /// El reparto en curso.
   Plan? plan;
 
@@ -875,5 +888,6 @@ class AppData {
     'planParts': [for (final p in planParts) p.toJson()],
     'wishes': [for (final w in wishes) w.toJson()],
     'rates': {for (final e in rates.entries) e.key: e.value.toJson()},
+    'feed': ?feed?.toJson(),
   };
 }
