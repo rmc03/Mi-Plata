@@ -543,7 +543,7 @@ void main() {
     expect(find.byType(AccountScreen), findsOneWidget);
   });
 
-  testWidgets('cada moneda es un billete con su signo y lo que hay', (
+  testWidgets('cada moneda es un billete con lo que hay en ella', (
     tester,
   ) async {
     usePhone(tester, size: const Size(400, 1400));
@@ -551,14 +551,14 @@ void main() {
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
 
-    Finder icon(IconData data) => find.descendant(
-      of: find.byType(MoneySelector),
-      matching: find.byIcon(data),
+    // Sin iconos: se distinguen por el color del borde.
+    expect(
+      find.descendant(
+        of: find.byType(MoneySelector),
+        matching: find.byType(Icon),
+      ),
+      findsNothing,
     );
-    expect(icon(AppIcons.layers), findsOneWidget);
-    expect(icon(AppIcons.peso), findsOneWidget);
-    expect(icon(AppIcons.dollar), findsOneWidget);
-    expect(icon(AppIcons.cardStar), findsOneWidget);
     expect(pick(number(store.balanceOf('usd'))), findsOneWidget);
 
     // Otro toque en la forma elegida vuelve a enseñar toda la moneda.
@@ -642,9 +642,8 @@ void main() {
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
-    // La Clásica no lleva el icono de las otras tarjetas, ni en su fila ni en
-    // su billete.
-    expect(find.byIcon(AppIcons.cardStar), findsNWidgets(2));
+    // La Clásica no lleva el icono de las otras tarjetas.
+    expect(find.byIcon(AppIcons.cardStar), findsOneWidget);
     const labels = ['Cambiar', 'Convertir', 'Contar', '¿Me da?'];
     for (final label in labels) {
       expect(find.text(label), findsNothing);

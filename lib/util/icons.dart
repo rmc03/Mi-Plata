@@ -211,15 +211,3 @@ IconData accountIcon(AccountKind kind, String currency) => switch (kind) {
   AccountKind.wallet => AppIcons.wallet,
   AccountKind.mobile => AppIcons.smartphone,
 };
-
-/// El signo de cada moneda; sin ninguna, todo junto.
-IconData currencyIcon(String? code) => switch (code) {
-  null => AppIcons.layers,
-  'CUP' => AppIcons.peso,
-  'USD' || 'CAD' => AppIcons.dollar,
-  'EUR' => AppIcons.euro,
-  'Zelle' => AppIcons.zap,
-  'Clásica' => AppIcons.cardStar,
-  'USDT' => AppIcons.tether,
-  _ => AppIcons.coins,
-};

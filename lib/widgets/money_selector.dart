@@ -1,5 +1,6 @@
 // El selector del Resumen: un billete por moneda, en una fila que se desliza, y
-// debajo cómo se reparte la elegida. Cada nombre lleva su icono al lado.
+// debajo cómo se reparte la elegida. Cada filtro se distingue por el color de
+// su borde.
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -10,10 +11,8 @@ import '../data/models.dart';
 import '../data/money_filter.dart';
 import '../data/store.dart';
 import '../theme.dart';
-import '../util/app_icons.dart';
 import '../util/format.dart';
 import '../util/haptics.dart';
-import '../util/icons.dart';
 import 'common.dart';
 import 'ledger.dart';
 import 'motion.dart';
@@ -31,30 +30,33 @@ Color kindColor(BuildContext context, MoneyKind? kind) => switch (kind) {
   MoneyKind.wallet || null => context.colors.primary,
 };
 
-/// La tinta de cada billete, como en los de verdad: cada uno la suya, sacada
-/// del tema.
-Color currencyColor(BuildContext context, String? code) {
-  Color mix(Color a, Color b) => Color.lerp(a, b, 0.5)!;
-  final green = context.colors.primary;
-  return switch (code) {
-    null => context.colors.onSurface,
-    'CUP' => context.cashColor,
-    'USD' => green,
-    'EUR' => context.wireColor,
-    'Clásica' => context.warningColor,
-    'USDT' => mix(green, context.wireColor),
-    'Zelle' => mix(context.wireColor, context.warningColor),
-    'CAD' => mix(context.cashColor, context.warningColor),
-    _ => mix(context.cashColor, green),
-  };
-}
-
-IconData _kindIcon(MoneyKind kind) => switch (kind) {
-  MoneyKind.cash => AppIcons.banknote,
-  MoneyKind.transfer => AppIcons.creditCard,
-  MoneyKind.wallet => AppIcons.wallet,
-  MoneyKind.mobile => AppIcons.smartphone,
+/// El tono de cada moneda, el mismo en todos los temas para reconocerla.
+const _hues = {
+  'CUP': 48.0,
+  'USD': 135.0,
+  'EUR': 222.0,
+  'Zelle': 270.0,
+  'Clásica': 24.0,
+  'USDT': 180.0,
+  'CAD': 355.0,
+  'MXN': 320.0,
 };
+
+/// La tinta de cada billete, como en los de verdad: cada uno la suya. La viveza
+/// y la claridad salen de las del tema, para que peguen en claro y en oscuro.
+/// Sin moneda, la tinta de escribir.
+Color currencyColor(BuildContext context, String? code) {
+  final hue = _hues[code];
+  if (hue == null) return context.colors.onSurface;
+  final cash = HSLColor.fromColor(context.cashColor);
+  final wire = HSLColor.fromColor(context.wireColor);
+  return HSLColor.fromAHSL(
+    1,
+    hue,
+    ((cash.saturation + wire.saturation) * 0.75).clamp(0.38, 0.58),
+    (cash.lightness + wire.lightness) / 2 + (context.isDark ? 0 : 0.05),
+  ).toColor();
+}
 
 class MoneySelector extends StatelessWidget {
   const MoneySelector({
@@ -162,8 +164,8 @@ class MoneySelector extends StatelessWidget {
   }
 }
 
-/// Una moneda dibujada como un billete: el doble filete, las líneas grabadas,
-/// el nombre con su sello y la cifra.
+/// Una moneda dibujada como un billete: el doble filete en su color, las
+/// líneas grabadas, el nombre y la cifra.
 class _Note extends StatefulWidget {
   const _Note({
     super.key,
@@ -243,13 +245,9 @@ class _NoteState extends State<_Note> {
             color: Color.lerp(paper, tinted, t),
             shape: Banknote(
               radius: 3,
-              inner: Color.lerp(
-                scheme.outline,
-                ink.withValues(alpha: 0.75),
-                t,
-              )!,
+              inner: ink.withValues(alpha: 0.26 + 0.49 * t),
               side: BorderSide(
-                color: Color.lerp(scheme.outline, ink, t)!,
+                color: ink.withValues(alpha: 0.52 + 0.48 * t),
                 width: 1 + t * 0.6,
               ),
             ),
@@ -258,7 +256,7 @@ class _NoteState extends State<_Note> {
               onTap: widget.onTap,
               onHighlightChanged: (down) => setState(() => _pressed = down),
               child: SizedBox(
-                width: 116 * (1 + (grow - 1) * 0.6),
+                width: 112 * (1 + (grow - 1) * 0.6),
                 height: 60 * grow,
                 child: CustomPaint(
                   painter: _Engraving(ink, t),
@@ -279,30 +277,15 @@ class _NoteState extends State<_Note> {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [
-            Text(
-              (widget.code ?? 'Todo').toUpperCase(),
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.2,
-                letterSpacing: 1.4,
-                fontWeight: FontWeight.w800,
-                color: Color.lerp(context.muted, ink, t),
-              ),
-            ),
-            // Al elegirlo, el sello da un saltito.
-            Transform.scale(
-              scale: 1 + 0.25 * sin(pi * t),
-              child: _Seal(currencyIcon(widget.code), ink, strength: t),
-            ),
-          ],
+      Text(
+        (widget.code ?? 'Todo').toUpperCase(),
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 11,
+          height: 1.2,
+          letterSpacing: 1.4,
+          fontWeight: FontWeight.w800,
+          color: Color.lerp(context.muted, ink, t),
         ),
       ),
       FittedBox(
@@ -319,34 +302,6 @@ class _NoteState extends State<_Note> {
         ),
       ),
     ],
-  );
-}
-
-/// El sello redondo con un signo, que va pegado a su nombre.
-class _Seal extends StatelessWidget {
-  const _Seal(this.icon, this.ink, {required this.strength});
-
-  final IconData icon;
-  final Color ink;
-
-  /// De 0 a 1: cuánto está elegido.
-  final double strength;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 20,
-    height: 20,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: ink.withValues(alpha: 0.1 + 0.12 * strength),
-      border: Border.all(color: ink.withValues(alpha: 0.4 + 0.5 * strength)),
-    ),
-    child: Icon(
-      icon,
-      size: 12.5,
-      color: Color.lerp(ink.withValues(alpha: 0.85), ink, strength),
-    ),
   );
 }
 
@@ -439,13 +394,14 @@ class _Split extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           FadeThrough(
             child: Row(
               key: ValueKey(currency),
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
               children: [
-                for (final (i, kind) in sums.keys.indexed)
+                for (final kind in sums.keys)
                   Expanded(
                     // «Transferencia» pide más sitio que «Saldo».
                     flex: 6 + kind.label.length,
@@ -453,11 +409,6 @@ class _Split extends StatelessWidget {
                       kind: kind,
                       amount: hidden ? '••••' : number(sums[kind]!),
                       selected: selected == kind,
-                      align: i == 0
-                          ? Alignment.centerLeft
-                          : i == sums.length - 1
-                          ? Alignment.centerRight
-                          : Alignment.center,
                       onTap: () => onTap(kind),
                     ),
                   ),
@@ -475,14 +426,12 @@ class _Part extends StatelessWidget {
     required this.kind,
     required this.amount,
     required this.selected,
-    required this.align,
     required this.onTap,
   });
 
   final MoneyKind kind;
   final String amount;
   final bool selected;
-  final Alignment align;
   final VoidCallback onTap;
 
   @override
@@ -492,75 +441,62 @@ class _Part extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Align(
-        alignment: align,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(3),
-          child: AnimatedContainer(
-            duration: time,
-            curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: selected ? 0.15 : 0),
-              borderRadius: BorderRadius.circular(3),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(3),
+        child: AnimatedContainer(
+          duration: time,
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: selected ? 0.15 : 0),
+            border: Border.all(
+              color: color.withValues(alpha: selected ? 1 : 0.42),
+              width: selected ? 1.6 : 1,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: align == Alignment.centerRight
-                  ? CrossAxisAlignment.end
-                  : align == Alignment.center
-                  ? CrossAxisAlignment.center
-                  : CrossAxisAlignment.start,
-              children: [
-                FittedBox(
+            borderRadius: BorderRadius.circular(3),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  kind.label,
+                  maxLines: 1,
+                  style: TextStyle(color: context.muted, fontSize: 12.5),
+                ),
+              ),
+              // La doble raya de una cuenta cerrada, bajo la elegida.
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(
+                  end: selected ? color : color.withValues(alpha: 0),
+                ),
+                duration: time,
+                builder: (context, line, child) => DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: Underline(side: BorderSide(color: line!, width: 3)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: child,
+                  ),
+                ),
+                child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
-                    children: [
-                      Text(
-                        kind.label,
-                        maxLines: 1,
-                        style: TextStyle(color: context.muted, fontSize: 12.5),
-                      ),
-                      _Seal(_kindIcon(kind), color, strength: selected ? 1 : 0),
-                    ],
-                  ),
-                ),
-                // La doble raya de una cuenta cerrada, bajo la elegida.
-                TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(
-                    end: selected ? color : color.withValues(alpha: 0),
-                  ),
-                  duration: time,
-                  builder: (context, line, child) => DecoratedBox(
-                    decoration: ShapeDecoration(
-                      shape: Underline(
-                        side: BorderSide(color: line!, width: 3),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: child,
-                    ),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      amount,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        height: 1.3,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  child: Text(
+                    amount,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
