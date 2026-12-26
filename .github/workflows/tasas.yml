@@ -4,8 +4,9 @@ name: Copiar tasas
 # cuando sin VPN no llega al Worker (lib/data/rates_feed.dart). La clave de
 # elTOQUE no pasa por aquí: el Worker solo entrega las tasas.
 #
-# GitHub puede atrasar la tarea, y la apaga si el repositorio pasa 60 días sin
-# cambios: se vuelve a encender en Actions → Copiar tasas.
+# La pide el Worker cada hora (workflow_dispatch). El horario de aquí queda de
+# reserva: GitHub lo atrasa o se lo salta, y apaga la tarea si el repositorio
+# pasa 60 días sin cambios (se enciende en Actions → Copiar tasas).
 on:
   schedule:
     # A los 17, cuando el Worker ya guardó las de la hora.

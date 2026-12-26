@@ -695,20 +695,6 @@ class _TxFormScreenState extends State<TxFormScreen> {
                             ),
                           ),
                         ),
-                        // Con muchas cifras, se ve separado en miles.
-                        Reveal(
-                          visible: amount >= 100000,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              money(amount, currency),
-                              style: TextStyle(
-                                color: context.muted,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),

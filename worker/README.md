@@ -10,6 +10,11 @@ Sin VPN no siempre se llega a `workers.dev`, así que
 `.github/workflows/tasas.yml` copia esas tasas cada hora a `tasas.json`, en la
 rama `tasas`. La app usa la copia cuando el Worker no le responde.
 
+La copia la pide el Worker después de guardar las tasas, porque el horario de
+GitHub se atrasa o se salta. Necesita el secreto `GITHUB_TOKEN`: un token de
+GitHub de grano fino (fine-grained) solo para este repositorio y solo con el
+permiso **Actions: Read and write**. Cuando caduque hay que cambiarlo.
+
 Lo que necesita en Cloudflare:
 
 - Un almacén KV enlazado como `TASAS`.
