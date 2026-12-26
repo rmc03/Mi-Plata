@@ -28,6 +28,15 @@ class MenuAction {
   final VoidCallback? onTap;
 }
 
+/// Los botones de la cabecera: más estrechos que los de siempre, para que la
+/// fecha, el ojo y los tres puntos queden a la misma distancia.
+final headerButton = IconButton.styleFrom(
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  fixedSize: const Size(36, 48),
+  minimumSize: const Size(36, 48),
+  padding: EdgeInsets.zero,
+);
+
 /// Tres puntos sin marco. Al tocarlos se acuestan y el menú crece desde ellos.
 class ActionsMenuButton extends StatefulWidget {
   const ActionsMenuButton({super.key, required this.actions});
@@ -65,6 +74,7 @@ class _ActionsMenuButtonState extends State<ActionsMenuButton> {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Más acciones',
+    style: headerButton,
     onPressed: _show,
     icon: AnimatedRotation(
       turns: _open ? 0.25 : 0,

@@ -497,6 +497,17 @@ class _AccountFormState extends State<_AccountForm> {
     super.dispose();
   }
 
+  /// El saldo del móvil es su propia moneda: va con esa forma y solo con ella.
+  void _pickKind(AccountKind kind, {required bool used}) => setState(() {
+    _kind = kind;
+    if (used) return;
+    if (kind == AccountKind.mobile) {
+      _currency = 'Saldo';
+    } else if (_currency == 'Saldo') {
+      _currency = 'CUP';
+    }
+  });
+
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
       Haptics.play(Haptic.error);
@@ -591,20 +602,35 @@ class _AccountFormState extends State<_AccountForm> {
               ChoiceChip(
                 label: Text(k.label),
                 selected: _kind == k,
-                onSelected: (_) => setState(() => _kind = k),
+                // Con historial la moneda no cambia, así que tampoco se pasa
+                // de saldo a otra forma ni al revés.
+                onSelected:
+                    !used ||
+                        k == widget.account!.kind ||
+                        (k == AccountKind.mobile) == (_currency == 'Saldo')
+                    ? (_) => _pickKind(k, used: used)
+                    : null,
               ),
           ],
         ),
-        CurrencyPicker(
-          value: _currency,
-          enabled: !used,
-          onChanged: (c) => setState(() => _currency = c),
-        ),
-        if (used)
+        if (_currency == 'Saldo')
           Text(
-            'La moneda no se puede cambiar porque ya tiene movimientos.',
+            'Se cuenta como Saldo, con la tasa que tú le pongas.',
             style: TextStyle(color: context.muted, fontSize: 12),
+          )
+        else ...[
+          CurrencyPicker(
+            value: _currency,
+            enabled: !used,
+            saldo: false,
+            onChanged: (c) => setState(() => _currency = c),
           ),
+          if (used)
+            Text(
+              'La moneda no se puede cambiar porque ya tiene movimientos.',
+              style: TextStyle(color: context.muted, fontSize: 12),
+            ),
+        ],
         MoneyField(
           controller: _initial,
           currency: _currency,

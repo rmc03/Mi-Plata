@@ -646,17 +646,34 @@ class MoneyField extends StatelessWidget {
   );
 }
 
+/// Pide a cuántos CUP se toma [currency] y lo guarda.
+Future<void> editRate(BuildContext context, String currency) async {
+  final store = context.read<Store>();
+  final current = store.rateOf(currency);
+  final value = await askAmount(
+    context,
+    title: '1 $currency equivale a',
+    currency: 'CUP',
+    initial: current == null ? null : (current * 100).round(),
+  );
+  if (value != null) await store.setRate(currency, value / 100);
+}
+
 class CurrencyPicker extends StatelessWidget {
   const CurrencyPicker({
     super.key,
     required this.value,
     required this.onChanged,
     this.enabled = true,
+    this.saldo = true,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
   final bool enabled;
+
+  /// Si se ofrece el saldo del móvil.
+  final bool saldo;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -664,11 +681,12 @@ class CurrencyPicker extends StatelessWidget {
     runSpacing: 8,
     children: [
       for (final c in Currency.all)
-        ChoiceChip(
-          label: Text(c.code),
-          selected: value == c.code,
-          onSelected: enabled ? (_) => onChanged(c.code) : null,
-        ),
+        if (saldo || c.code != 'Saldo')
+          ChoiceChip(
+            label: Text(c.code),
+            selected: value == c.code,
+            onSelected: enabled ? (_) => onChanged(c.code) : null,
+          ),
     ],
   );
 }

@@ -1,6 +1,5 @@
 // El selector del Resumen: un billete por moneda, en una fila que se desliza, y
-// debajo cómo se reparte la elegida. Cada filtro se distingue por el color de
-// su borde.
+// debajo cómo se reparte la elegida. Cada filtro se distingue por su color.
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +10,7 @@ import '../data/models.dart';
 import '../data/money_filter.dart';
 import '../data/store.dart';
 import '../theme.dart';
+import '../util/app_icons.dart';
 import '../util/format.dart';
 import '../util/haptics.dart';
 import 'common.dart';
@@ -33,13 +33,14 @@ Color kindColor(BuildContext context, MoneyKind? kind) => switch (kind) {
 /// El tono de cada moneda, el mismo en todos los temas para reconocerla.
 const _hues = {
   'CUP': 48.0,
+  'Saldo': 335.0,
   'USD': 135.0,
   'EUR': 222.0,
   'Zelle': 270.0,
   'Clásica': 24.0,
   'USDT': 180.0,
   'CAD': 355.0,
-  'MXN': 320.0,
+  'MXN': 300.0,
 };
 
 /// La tinta de cada billete, como en los de verdad: cada uno la suya. La viveza
@@ -336,8 +337,9 @@ class _Engraving extends CustomPainter {
   bool shouldRepaint(_Engraving old) => ink != old.ink || t != old.t;
 }
 
-/// Cómo se reparte una moneda: una barra por tramos y, debajo, cuánto hay en
-/// cada forma. Tocar una se queda con ella.
+/// Cómo se reparte una moneda: una línea por tramos y, debajo, cuánto hay en
+/// cada forma, en píldoras para no confundirlas con los billetes de arriba.
+/// Tocar una se queda con ella.
 class _Split extends StatelessWidget {
   const _Split({
     required this.currency,
@@ -389,23 +391,22 @@ class _Split extends StatelessWidget {
             builder: (context, data, _) => AnimatedBuilder(
               animation: entry,
               builder: (context, _) => CustomPaint(
-                size: const Size.fromHeight(7),
+                size: const Size.fromHeight(3),
                 painter: _Bar(data, Curves.easeOutCubic.transform(entry.value)),
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           FadeThrough(
             child: Row(
               key: ValueKey(currency),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
+              spacing: 8,
               children: [
                 for (final kind in sums.keys)
                   Expanded(
-                    // «Transferencia» pide más sitio que «Saldo».
-                    flex: 6 + kind.label.length,
-                    child: _Part(
+                    // «Transferencia» pide más sitio que «Efectivo».
+                    flex: 14 + kind.label.length,
+                    child: _Pill(
                       kind: kind,
                       amount: hidden ? '••••' : number(sums[kind]!),
                       selected: selected == kind,
@@ -421,8 +422,8 @@ class _Split extends StatelessWidget {
   }
 }
 
-class _Part extends StatelessWidget {
-  const _Part({
+class _Pill extends StatelessWidget {
+  const _Pill({
     required this.kind,
     required this.amount,
     required this.selected,
@@ -434,66 +435,66 @@ class _Part extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  IconData get _icon => switch (kind) {
+    MoneyKind.cash => AppIcons.banknote,
+    MoneyKind.transfer => AppIcons.creditCard,
+    MoneyKind.wallet => AppIcons.wallet,
+    MoneyKind.mobile => AppIcons.smartphone,
+  };
+
   @override
   Widget build(BuildContext context) {
     final color = kindColor(context, kind);
-    final time = motionOf(context, _pickTime);
+
+    Widget line(String text, TextStyle style) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(text, maxLines: 1, style: style),
+    );
+
     return Semantics(
       button: true,
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(3),
+        customBorder: const StadiumBorder(),
         child: AnimatedContainer(
-          duration: time,
+          duration: motionOf(context, _pickTime),
           curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: selected ? 0.15 : 0),
-            border: Border.all(
-              color: color.withValues(alpha: selected ? 1 : 0.42),
-              width: selected ? 1.6 : 1,
-            ),
-            borderRadius: BorderRadius.circular(3),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  kind.label,
-                  maxLines: 1,
-                  style: TextStyle(color: context.muted, fontSize: 12.5),
-                ),
+          constraints: const BoxConstraints(minHeight: 50),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: ShapeDecoration(
+            color: color.withValues(alpha: selected ? 0.18 : 0.06),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: color.withValues(alpha: selected ? 1 : 0.3),
+                width: selected ? 1.6 : 1,
               ),
-              // La doble raya de una cuenta cerrada, bajo la elegida.
-              TweenAnimationBuilder<Color?>(
-                tween: ColorTween(
-                  end: selected ? color : color.withValues(alpha: 0),
-                ),
-                duration: time,
-                builder: (context, line, child) => DecoratedBox(
-                  decoration: ShapeDecoration(
-                    shape: Underline(side: BorderSide(color: line!, width: 3)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: child,
-                  ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    amount,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      height: 1.3,
-                      fontWeight: FontWeight.w700,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 9,
+            children: [
+              Icon(_icon, size: 21, color: color),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    line(
+                      kind.label,
+                      TextStyle(color: context.muted, fontSize: 12),
                     ),
-                  ),
+                    line(
+                      amount,
+                      const TextStyle(
+                        fontSize: 14.5,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

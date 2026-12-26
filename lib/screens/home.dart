@@ -89,7 +89,10 @@ class HomeScreen extends StatelessWidget {
               monthName(store.now()),
               style: TextStyle(color: context.muted, fontSize: 13),
             ),
+            // Con los márgenes de cada botón, el mismo hueco que entre ellos.
+            const SizedBox(width: 16),
             IconButton(
+              style: headerButton,
               tooltip: settings.hideBalances
                   ? 'Mostrar cantidades'
                   : 'Ocultar cantidades',
@@ -313,7 +316,11 @@ class _Balance extends StatelessWidget {
       MoneyKind.transfer => 'Por transferencia ($currency)',
       MoneyKind.wallet => 'En billeteras ($currency)',
       MoneyKind.mobile => 'En saldo móvil',
-      null => currency == 'Clásica' ? 'En la Clásica' : 'En $currency',
+      null => switch (currency) {
+        'Clásica' => 'En la Clásica',
+        'Saldo' => 'En saldo móvil',
+        _ => 'En $currency',
+      },
     };
   }
 

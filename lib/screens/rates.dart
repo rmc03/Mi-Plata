@@ -62,14 +62,7 @@ class _RatesScreenState extends State<RatesScreen> {
       );
       return;
     }
-    final current = store.rateOf(currency);
-    final value = await askAmount(
-      context,
-      title: '1 $currency equivale a',
-      currency: 'CUP',
-      initial: current == null ? null : (current * 100).round(),
-    );
-    if (value != null) await store.setRate(currency, value / 100);
+    await editRate(context, currency);
   }
 
   @override
@@ -154,7 +147,9 @@ class _RatesScreenState extends State<RatesScreen> {
                     onTap: () => _edit(c.code),
                     trailing: Text(
                       store.data.rates[c.code] == null
-                          ? 'Sin definir'
+                          ? c.code == 'Saldo'
+                                ? 'Igual al CUP'
+                                : 'Sin definir'
                           : dayLabel(
                               store.data.rates[c.code]!.updated,
                               store.now(),

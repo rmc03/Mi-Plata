@@ -58,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _wallets = [
     _Wallet('Efectivo CUP', 'CUP', AccountKind.cash, palette[0], true),
     _Wallet('Tarjeta CUP', 'CUP', AccountKind.card, palette[1], true),
-    _Wallet('Saldo móvil', 'CUP', AccountKind.mobile, palette[7]),
+    _Wallet('Saldo móvil', 'Saldo', AccountKind.mobile, palette[7]),
     _Wallet('Tarjeta Clásica', 'Clásica', AccountKind.card, palette[2]),
     _Wallet('Efectivo USD', 'USD', AccountKind.cash, palette[6]),
     _Wallet('Efectivo EUR', 'EUR', AccountKind.cash, palette[5]),

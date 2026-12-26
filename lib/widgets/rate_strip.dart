@@ -35,9 +35,12 @@ class RateLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
+    // El saldo siempre tiene tasa: solo se enseña a quien lo usa.
+    final saldo = store.accounts.any((a) => a.currency == 'Saldo');
     final known = [
       for (final c in Currency.all.skip(1))
-        if (store.rateOf(c.code) != null) c.code,
+        if (store.rateOf(c.code) != null && (c.code != 'Saldo' || saldo))
+          c.code,
     ];
     // Primero las que pone elTOQUE.
     final rated = [
@@ -48,22 +51,25 @@ class RateLine extends StatelessWidget {
     double? change(String c) =>
         store.isAutoRate(c) ? store.data.feed!.changeOf(c) : null;
     final open = store.settings.ratesOpen && rated.isNotEmpty;
+    // El total no se traduce a saldo: no se piensa el dinero en él.
+    final units = [...rated.where((c) => c != 'Saldo')];
 
     var text = '';
     String? rateFor;
     VoidCallback? onTap;
     String? tooltip;
     Color color = context.muted;
+    var edits = false;
     if (currency == 'CUP') {
-      if (rated.isNotEmpty) {
+      if (units.isNotEmpty) {
         // Un toque pasa a la siguiente moneda, y la app se acuerda.
-        final unit = rated.contains(store.settings.displayCurrency)
+        final unit = units.contains(store.settings.displayCurrency)
             ? store.settings.displayCurrency
-            : rated.first;
-        final next = rated[(rated.indexOf(unit) + 1) % rated.length];
+            : units.first;
+        final next = units[(units.indexOf(unit) + 1) % units.length];
         rateFor = unit;
         text = money(store.convert(total, 'CUP', unit)!, unit);
-        if (rated.length > 1) {
+        if (units.length > 1) {
           tooltip = 'Ver en otra moneda';
           onTap = () {
             Haptics.play(Haptic.select);
@@ -74,6 +80,12 @@ class RateLine extends StatelessWidget {
     } else if (store.rateOf(currency) != null) {
       rateFor = currency;
       text = money(store.convert(total, currency, 'CUP')!, 'CUP');
+      // La que pones tú se cambia aquí mismo.
+      if (!store.isAutoRate(currency)) {
+        edits = true;
+        tooltip = 'Cambiar la tasa';
+        onTap = () => editRate(context, currency);
+      }
     } else {
       text = 'Sin tasa: no entra en el total';
       color = context.warningColor;
@@ -104,6 +116,11 @@ class RateLine extends StatelessWidget {
               ),
             ),
           ),
+          if (edits)
+            Padding(
+              padding: const EdgeInsets.only(left: 3),
+              child: Icon(AppIcons.pencil, size: 13, color: context.muted),
+            ),
           if (moved != null && moved != 0)
             Semantics(
               label: moved > 0 ? 'subió' : 'bajó',

@@ -225,8 +225,13 @@ class Store extends ChangeNotifier {
     return result;
   }
 
-  double? rateOf(String currency) =>
-      currency == 'CUP' ? 1 : data.rates[currency]?.value;
+  /// CUP por 1 unidad. El saldo del móvil, mientras no se le ponga tasa, vale
+  /// lo mismo que el CUP.
+  double? rateOf(String currency) => switch (currency) {
+    'CUP' => 1,
+    'Saldo' => data.rates[currency]?.value ?? 1,
+    _ => data.rates[currency]?.value,
+  };
 
   /// Monedas con saldo que no tienen tasa definida.
   List<String> get missingRates {

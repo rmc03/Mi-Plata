@@ -551,18 +551,19 @@ void main() {
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
 
-    // Sin iconos: se distinguen por el color del borde.
-    expect(
-      find.descendant(
-        of: find.byType(MoneySelector),
-        matching: find.byType(Icon),
-      ),
-      findsNothing,
+    // Los billetes no llevan iconos: se distinguen por el color del borde.
+    Finder icons([IconData? data]) => find.descendant(
+      of: find.byType(MoneySelector),
+      matching: data == null ? find.byType(Icon) : find.byIcon(data),
     );
+    expect(icons(), findsNothing);
     expect(pick(number(store.balanceOf('usd'))), findsOneWidget);
 
     // Otro toque en la forma elegida vuelve a enseñar toda la moneda.
     await tap(tester, pick('CUP'));
+    // Debajo, las formas sí llevan el suyo.
+    expect(icons(AppIcons.banknote), findsOneWidget);
+    expect(icons(AppIcons.creditCard), findsOneWidget);
     await tap(tester, pick('Efectivo'));
     expect(find.text('En efectivo CUP'), findsOneWidget);
     await tap(tester, pick('Efectivo'));
@@ -572,6 +573,76 @@ void main() {
     await tap(tester, find.byTooltip('Ocultar cantidades'));
     expect(pick(number(store.balanceOf('usd'))), findsNothing);
     expect(pick('••••'), findsWidgets);
+  });
+
+  testWidgets('el saldo del móvil es otro billete, con la tasa que pongas', (
+    tester,
+  ) async {
+    usePhone(tester, size: const Size(400, 1400));
+    final store = await demoStore();
+    await store.saveAccount(
+      account(
+        'movil',
+        'Mi móvil',
+        'Saldo',
+        initial: 50000,
+        kind: AccountKind.mobile,
+      ),
+    );
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    // Sin ponerle tasa, vale lo que un CUP.
+    final antes = store.netWorth('CUP')!;
+
+    await tap(tester, pick('SALDO'));
+    expect(find.text('En saldo móvil'), findsOneWidget);
+    // Es una sola cosa: no hay formas debajo.
+    expect(pick('Efectivo'), findsNothing);
+
+    // Se cambia tocando la línea de debajo del total.
+    await tap(tester, find.byTooltip('Cambiar la tasa'));
+    expect(find.text('1 Saldo equivale a'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '0.8');
+    await tap(tester, find.text('Aceptar'));
+    expect(store.rateOf('Saldo'), 0.8);
+    expect(store.netWorth('CUP'), antes - 10000);
+  });
+
+  testWidgets('una billetera de saldo móvil se guarda en Saldo', (
+    tester,
+  ) async {
+    usePhone(tester, size: const Size(400, 1400));
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, nav('Más'));
+    await tap(tester, find.text('Billeteras'));
+    await tap(tester, find.byType(FloatingActionButton));
+    await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'Cubacel');
+    // Con «Saldo móvil» no se pregunta la moneda; con otra forma no se ofrece.
+    expect(find.widgetWithText(ChoiceChip, 'Saldo'), findsNothing);
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Saldo móvil'));
+    expect(find.widgetWithText(ChoiceChip, 'CUP'), findsNothing);
+    await tap(tester, find.text('Guardar'));
+
+    final saved = store.accounts.singleWhere((a) => a.name == 'Cubacel');
+    expect((saved.kind, saved.currency), (AccountKind.mobile, 'Saldo'));
+  });
+
+  testWidgets('la fecha, el ojo y los tres puntos van a la misma distancia', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    final month = tester.getRect(find.text(monthName(today)));
+    final eye = tester.getRect(find.byIcon(AppIcons.eye));
+    // Los puntos miden 4 de ancho, centrados en su botón.
+    final dots = tester.getCenter(find.byTooltip('Más acciones')).dx - 2;
+    expect(eye.left - month.right, closeTo(dots - eye.right, 0.5));
   });
 
   testWidgets('«Dónde está» se pliega con su flecha y se recuerda', (
@@ -1152,9 +1223,10 @@ void main() {
       'Saldo móvil',
     ]);
     expect(store.groupedAccounts.map((g) => g.length), [1, 2, 1]);
-    // Todo en CUP: basta la fila de cómo se tiene, sin la de monedas.
+    // El saldo va aparte, con su billete; las formas salen al elegir CUP.
+    expect(pick('SALDO'), findsOneWidget);
+    await tap(tester, pick('CUP'));
     await tap(tester, pick('Transferencia'));
-    expect(pick('CUP'), findsNothing);
     expect(
       find.text('Por transferencia (CUP)', skipOffstage: false),
       findsOneWidget,

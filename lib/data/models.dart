@@ -20,6 +20,8 @@ class Currency {
 
   static const all = [
     cup,
+    // Lo que hay en el móvil no vale lo mismo que el peso: tiene su tasa.
+    Currency('Saldo', 'Saldo móvil'),
     Currency('USD', 'Dólar estadounidense'),
     Currency('EUR', 'Euro'),
     // En la calle no se cambia igual que el dólar en efectivo.
@@ -812,8 +814,9 @@ class AppData {
        recurring = recurring ?? [],
        rates = rates ?? {};
 
-  /// 2: Zelle pasa a ser una moneda con su propia tasa.
-  static const schema = 2;
+  /// 2: Zelle pasa a ser una moneda con su propia tasa. 3: el saldo del móvil
+  /// también.
+  static const schema = 3;
 
   factory AppData.fromJson(Map<String, dynamic> j) {
     if (j['app'] != 'mi_plata') {
@@ -848,6 +851,7 @@ class AppData {
       wishes: _list(j['wishes'], Wish.fromJson),
     );
     if (_int(j['schema']) < 2) data._separarZelle();
+    if (_int(j['schema']) < 3) data._separarSaldo();
     return data;
   }
 
@@ -875,6 +879,41 @@ class AppData {
     final usd = rates['USD'];
     if (usd != null) {
       rates.putIfAbsent('Zelle', () => Rate(usd.value, usd.updated));
+    }
+  }
+
+  /// Antes el saldo del móvil iba como CUP. Pasa a su moneda y, mientras no se
+  /// le ponga otra tasa, vale lo mismo, para que el total no cambie.
+  void _separarSaldo() {
+    // Quien miraba solo el saldo lo sigue mirando.
+    if (settings.filterKind == 'mobile') {
+      settings
+        ..filterKind = null
+        ..filterCurrency = 'Saldo';
+    }
+    final saldo = {
+      for (final a in accounts)
+        if (a.kind == AccountKind.mobile && a.currency == 'CUP') a.id,
+    };
+    if (saldo.isEmpty) return;
+    for (final a in accounts) {
+      if (saldo.contains(a.id)) a.currency = 'Saldo';
+    }
+    for (final t in txs) {
+      final from = saldo.contains(t.accountId);
+      if (from) {
+        // Valía un CUP el día que se anotó: los informes viejos no cambian.
+        t
+          ..currency = 'Saldo'
+          ..rate = 1;
+      }
+      if (t.type == TxType.transfer &&
+          (from || saldo.contains(t.toAccountId))) {
+        final to = accounts.where((a) => a.id == t.toAccountId).firstOrNull;
+        t
+          ..toCurrency = to?.currency ?? t.toCurrency
+          ..toAmount ??= t.amount;
+      }
     }
   }
 

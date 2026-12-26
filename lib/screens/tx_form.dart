@@ -204,6 +204,8 @@ class _TxFormScreenState extends State<TxFormScreen> {
     final from = _from, to = _to;
     if (from == null || to == null) return null;
     final amount = _cents;
+    // Recargar el móvil es peso por peso, valga lo que valga después el saldo.
+    if (from.currency == 'CUP' && to.currency == 'Saldo') return amount;
     return _store.convert(amount, from.currency, to.currency);
   }
 

@@ -569,6 +569,72 @@ void main() {
     expect(s.dailyAllowance.perDay, 10000);
   });
 
+  group('Saldo', () {
+    Account mobile(String currency) => account(
+      'm',
+      'Saldo móvil',
+      currency,
+      initial: 20000,
+      kind: AccountKind.mobile,
+    );
+
+    test('vale lo que un CUP hasta que le pongas otra tasa', () async {
+      final s = emptyStore();
+      await s.saveAccount(mobile('Saldo'));
+      expect(s.netWorth('CUP'), 20000);
+      expect(s.missingRates, isEmpty);
+      await s.setRate('Saldo', 0.8);
+      expect(s.netWorth('CUP'), 16000);
+    });
+
+    test('lo que iba como CUP pasa a Saldo sin cambiar las cuentas', () async {
+      final s = emptyStore();
+      await s.saveAccount(
+        account('c', 'Tarjeta', 'CUP', initial: 100000, kind: AccountKind.card),
+      );
+      await s.saveAccount(mobile('CUP'));
+      await s.saveTx(
+        tx(
+          TxType.transfer,
+          30000,
+          'c',
+          to: 'm',
+          received: 30000,
+          toCurrency: 'CUP',
+        ),
+      );
+      await s.saveTx(tx(TxType.expense, 5000, 'm', category: 'food'));
+      await s.updateSettings((v) => v.filterKind = 'mobile');
+      final total = s.netWorth('CUP');
+      final spent = s.monthStats(today).expense;
+
+      final old =
+          jsonDecode(jsonEncode(s.data.toJson())) as Map<String, dynamic>
+            ..['schema'] = 2;
+      final data = AppData.fromJson(old);
+      final after = Store(MemoryStorage(), data, clock: () => today);
+
+      expect(data.accounts.map((a) => a.currency), ['CUP', 'Saldo']);
+      final expense = data.txs.singleWhere((t) => t.type == TxType.expense);
+      expect((expense.currency, expense.rate), ('Saldo', 1));
+      final recharge = data.txs.singleWhere((t) => t.type == TxType.transfer);
+      expect(
+        (recharge.currency, recharge.toCurrency, recharge.toAmount),
+        ('CUP', 'Saldo', 30000),
+      );
+      expect(after.netWorth('CUP'), total);
+      expect(after.monthStats(today).expense, spent);
+      expect(
+        (data.settings.filterCurrency, data.settings.filterKind),
+        ('Saldo', null),
+      );
+
+      // Otra tasa después no toca los informes de lo ya gastado.
+      await after.setRate('Saldo', 0.5);
+      expect(after.monthStats(today).expense, spent);
+    });
+  });
+
   group('Zelle', () {
     test('tiene su propia tasa, aparte del dólar', () async {
       final s = emptyStore();
