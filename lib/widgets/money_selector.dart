@@ -338,8 +338,8 @@ class _Engraving extends CustomPainter {
 }
 
 /// Cómo se reparte una moneda: una línea por tramos y, debajo, cuánto hay en
-/// cada forma, en píldoras para no confundirlas con los billetes de arriba.
-/// Tocar una se queda con ella.
+/// cada forma, en recuadros lisos con su icono, para no confundirlos con los
+/// billetes de arriba. Tocar uno se queda con esa forma.
 class _Split extends StatelessWidget {
   const _Split({
     required this.currency,
@@ -406,7 +406,7 @@ class _Split extends StatelessWidget {
                   Expanded(
                     // «Transferencia» pide más sitio que «Efectivo».
                     flex: 14 + kind.label.length,
-                    child: _Pill(
+                    child: _Way(
                       kind: kind,
                       amount: hidden ? '••••' : number(sums[kind]!),
                       selected: selected == kind,
@@ -422,8 +422,8 @@ class _Split extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({
+class _Way extends StatelessWidget {
+  const _Way({
     required this.kind,
     required this.amount,
     required this.selected,
@@ -457,7 +457,7 @@ class _Pill extends StatelessWidget {
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        customBorder: const StadiumBorder(),
+        borderRadius: BorderRadius.circular(3),
         child: AnimatedContainer(
           duration: motionOf(context, _pickTime),
           curve: Curves.easeOutCubic,
@@ -465,7 +465,8 @@ class _Pill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: ShapeDecoration(
             color: color.withValues(alpha: selected ? 0.18 : 0.06),
-            shape: StadiumBorder(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(3),
               side: BorderSide(
                 color: color.withValues(alpha: selected ? 1 : 0.3),
                 width: selected ? 1.6 : 1,
