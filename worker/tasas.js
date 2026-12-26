@@ -8,7 +8,8 @@
 //
 // Después de cada hora pide a GitHub que copie las tasas a su repositorio
 // (.github/workflows/tasas.yml), para quien no llega aquí sin VPN. Para eso
-// hace falta el secreto GITHUB_TOKEN, con permiso solo de Actions en él.
+// hace falta el secreto GITHUB_TOKEN (o GITHUB-TOKEN), con permiso solo de
+// Actions en él.
 
 const API = 'https://tasas.eltoque.com/v1/trmi';
 const DAYS = 30; // días de historial
@@ -75,7 +76,8 @@ export default {
 // Pide la copia. Si falla, queda en el registro del Worker y la próxima hora se
 // vuelve a pedir.
 async function copy(env) {
-  const key = (env.GITHUB_TOKEN ?? '').trim();
+  // También con guion, que es fácil escribirlo así en el panel.
+  const key = (env.GITHUB_TOKEN ?? env['GITHUB-TOKEN'] ?? '').trim();
   if (!key) return;
   try {
     const response = await fetch(COPY, {
