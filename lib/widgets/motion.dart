@@ -130,6 +130,78 @@ class FadeThrough extends StatelessWidget {
   );
 }
 
+/// Una lista que se pliega y se despliega: abre su hueco y las filas entran una
+/// detrás de otra. Plegada no construye nada.
+class Fold extends StatefulWidget {
+  const Fold({super.key, required this.open, required this.children});
+
+  final bool open;
+  final List<Widget> children;
+
+  @override
+  State<Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<Fold> with SingleTickerProviderStateMixin {
+  late final _animation = AnimationController(
+    vsync: this,
+    value: widget.open ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(Fold old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    _animation
+      ..duration = motionOf(context, const Duration(milliseconds: 520))
+      ..reverseDuration = motionOf(context, const Duration(milliseconds: 320));
+    widget.open ? _animation.forward() : _animation.reverse();
+  }
+
+  @override
+  void dispose() {
+    _animation.dispose();
+    super.dispose();
+  }
+
+  Widget _entering(int place, Widget child) {
+    final start = place < 6 ? place * 0.07 : 0.42;
+    final turn = _animation.drive(
+      CurveTween(curve: Interval(start, start + 0.55, curve: Curves.easeOut)),
+    );
+    return FadeTransition(
+      key: child.key,
+      opacity: turn,
+      child: SlideTransition(
+        position: turn.drive(
+          Tween(begin: const Offset(0.08, 0), end: Offset.zero),
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _animation,
+    builder: (context, _) => _animation.isDismissed
+        ? const SizedBox(width: double.infinity)
+        : SizeTransition(
+            alignment: Alignment.topCenter,
+            sizeFactor: _animation.drive(
+              CurveTween(curve: Curves.easeInOutCubicEmphasized),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, child) in widget.children.indexed)
+                  _entering(i, child),
+              ],
+            ),
+          ),
+  );
+}
+
 /// Crece o se encoge con suavidad cuando cambia lo de dentro.
 class Resize extends StatelessWidget {
   const Resize({super.key, required this.child});

@@ -651,6 +651,10 @@ class Settings {
     this.offerPlan = true,
     this.autoRates = true,
     this.ratesOpen = false,
+    this.whereOpen = true,
+    this.filterCurrency,
+    this.filterKind,
+    this.filterAccount,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -679,6 +683,10 @@ class Settings {
     offerPlan: j['offerPlan'] as bool? ?? true,
     autoRates: j['autoRates'] as bool? ?? true,
     ratesOpen: j['ratesOpen'] as bool? ?? false,
+    whereOpen: j['whereOpen'] as bool? ?? true,
+    filterCurrency: j['filterCurrency'] as String?,
+    filterKind: j['filterKind'] as String?,
+    filterAccount: j['filterAccount'] as String?,
   );
 
   String name;
@@ -730,6 +738,14 @@ class Settings {
   /// Las tasas del Resumen desplegadas.
   bool ratesOpen;
 
+  /// La tarjeta «Dónde está» del Resumen desplegada.
+  bool whereOpen;
+
+  /// El filtro en que se quedó el Resumen; null, sin filtrar por eso.
+  String? filterCurrency;
+  String? filterKind;
+  String? filterAccount;
+
   bool get hasPin => pinHash != null;
 
   Map<String, dynamic> toJson() => {
@@ -758,6 +774,10 @@ class Settings {
     'offerPlan': offerPlan,
     'autoRates': autoRates,
     'ratesOpen': ratesOpen,
+    'whereOpen': whereOpen,
+    'filterCurrency': ?filterCurrency,
+    'filterKind': ?filterKind,
+    'filterAccount': ?filterAccount,
   };
 }
 

@@ -11,6 +11,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/format.dart';
+import '../util/haptics.dart';
 import '../util/icons.dart';
 import '../widgets/actions_menu.dart';
 import '../widgets/common.dart';
@@ -36,31 +37,31 @@ void push(BuildContext context, Widget screen) =>
 /// Separación entre los botones y entre las cifras que van sobre ellos.
 const _gap = 8.0;
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSeeAll});
 
   final VoidCallback onSeeAll;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  /// Qué dinero se está mirando. Al abrir la app, todo.
-  var _filter = MoneyFilter.all;
-
-  void _pick(MoneyFilter filter) => setState(() => _filter = filter);
-
-  @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
     final settings = store.settings;
+    // Qué dinero se está mirando: se queda como se dejó.
+    void pick(MoneyFilter filter) => store.updateSettings((s) {
+      s.filterCurrency = filter.currency;
+      s.filterKind = filter.kind?.name;
+      s.filterAccount = filter.accountId;
+    });
     // En el orden de las monedas; dentro de cada una, el de siempre.
     final accounts = [
       for (final c in Currency.all)
         ...store.accounts.where((a) => a.currency == c.code),
     ];
-    final filter = _filter.within(accounts);
+    final filter = MoneyFilter(
+      currency: settings.filterCurrency,
+      kind: MoneyKind.values.asNameMap()[settings.filterKind],
+      accountId: settings.filterAccount,
+    ).within(accounts);
     final picked = accounts.where(filter.matches).toList();
     final ids = {for (final a in picked) a.id};
     // La moneda en que se suma lo que se ve.
@@ -104,9 +105,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 8),
         _Balance(filter: filter, accounts: picked, currency: currency),
-        MoneySelector(accounts: accounts, filter: filter, onChanged: _pick),
+        MoneySelector(accounts: accounts, filter: filter, onChanged: pick),
         const SizedBox(height: 12),
-        _Where(accounts: accounts, filter: filter, onPick: _pick),
+        _Where(accounts: accounts, filter: filter, onPick: pick),
         _MonthFlow(
           ids: filter.isAll ? null : ids,
           unit: currency == 'CUP' ? null : currency,
@@ -120,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const Resize(child: PlanBlock()),
         const OutlookCard(),
         const SizedBox(height: 10),
-        _Recent(filter: filter, ids: ids, onSeeAll: widget.onSeeAll),
+        _Recent(filter: filter, ids: ids, onSeeAll: onSeeAll),
       ],
     );
   }
@@ -432,53 +433,164 @@ class _Where extends StatelessWidget {
     final sum = picked.fold<int>(0, (s, a) => s + worth(a));
     final one = picked.length == 1 ? picked.single : null;
 
+    final open = store.settings.whereOpen;
+
+    void toggle() {
+      Haptics.play(Haptic.select);
+      store.updateSettings((s) => s.whereOpen = !s.whereOpen);
+    }
+
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(
-            'Dónde está',
-            trailing: TextButton(
-              onPressed: () => push(context, const AccountsScreen()),
-              child: const Text('Administrar'),
+          _WhereHeader(open: open, count: picked.length, onToggle: toggle),
+          Fold(
+            open: open,
+            children: [
+              for (final a in accounts)
+                Reveal(
+                  key: ValueKey(a.id),
+                  duration: _time,
+                  visible: filter.matches(a),
+                  child: _AccountRow(
+                    a,
+                    share: sum == 0 ? 0 : worth(a) / sum,
+                    percent: picked.length > 1,
+                    // Con varias, un toque se queda con esa; con una sola, la
+                    // abre.
+                    onTap: () => one != null
+                        ? push(context, AccountScreen(a.id))
+                        : onPick(
+                            MoneyFilter(
+                              currency: a.currency,
+                              kind: MoneyKind.of(a.kind),
+                              accountId: a.id,
+                            ),
+                          ),
+                  ),
+                ),
+              if (accounts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'Aún no tienes billeteras.',
+                    style: TextStyle(color: context.muted),
+                  ),
+                ),
+              Reveal(
+                duration: _time,
+                visible: one != null,
+                child: one == null
+                    ? const SizedBox.shrink()
+                    : _AccountActions(one),
+              ),
+              const SizedBox(height: 4),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// El título de «Dónde está», con la flecha que pliega la tarjeta. Plegada dice
+/// cuántas billeteras guarda.
+class _WhereHeader extends StatelessWidget {
+  const _WhereHeader({
+    required this.open,
+    required this.count,
+    required this.onToggle,
+  });
+
+  final bool open;
+  final int count;
+  final VoidCallback onToggle;
+
+  Widget _title(BuildContext context, Duration time) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Dónde está',
+        style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      AnimatedSize(
+        duration: time,
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topLeft,
+        child: FadeThrough(
+          alignment: Alignment.centerLeft,
+          child: open
+              ? const SizedBox.shrink(key: ValueKey(0))
+              : Text(
+                  count == 1 ? '1 billetera' : '$count billeteras',
+                  key: ValueKey(count),
+                  style: TextStyle(color: context.muted, fontSize: 12),
+                ),
+        ),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final time = motionOf(context, const Duration(milliseconds: 360));
+    return AnimatedContainer(
+      duration: time,
+      margin: const EdgeInsets.only(left: 12, right: 2),
+      padding: const EdgeInsets.only(left: 4),
+      decoration: BoxDecoration(
+        // Plegada no hay nada que separar.
+        border: Border(
+          bottom: BorderSide(
+            color: context.line.withValues(alpha: open ? 1 : 0),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            // Si no caben juntos, «Administrar» baja de línea.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                InkWell(
+                  onTap: onToggle,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Align(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      alignment: Alignment.centerLeft,
+                      child: _title(context, time),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => push(context, const AccountsScreen()),
+                  child: const Text('Administrar'),
+                ),
+              ],
             ),
           ),
-          for (final a in accounts)
-            Reveal(
-              key: ValueKey(a.id),
-              duration: _time,
-              visible: filter.matches(a),
-              child: _AccountRow(
-                a,
-                share: sum == 0 ? 0 : worth(a) / sum,
-                percent: picked.length > 1,
-                // Con varias, un toque se queda con esa; con una sola, la abre.
-                onTap: () => one != null
-                    ? push(context, AccountScreen(a.id))
-                    : onPick(
-                        MoneyFilter(
-                          currency: a.currency,
-                          kind: MoneyKind.of(a.kind),
-                          accountId: a.id,
-                        ),
-                      ),
+          IconButton(
+            tooltip: open ? 'Contraer' : 'Ampliar',
+            onPressed: onToggle,
+            // «>» plegada, hacia abajo desplegada.
+            icon: AnimatedRotation(
+              turns: open ? 0.25 : 0,
+              duration: time,
+              curve: Curves.easeOutBack,
+              child: Icon(
+                AppIcons.chevronRight,
+                size: 20,
+                color: context.muted,
               ),
             ),
-          if (accounts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Aún no tienes billeteras.',
-                style: TextStyle(color: context.muted),
-              ),
-            ),
-          Reveal(
-            duration: _time,
-            visible: one != null,
-            child: one == null ? const SizedBox.shrink() : _AccountActions(one),
           ),
-          const SizedBox(height: 4),
         ],
       ),
     );

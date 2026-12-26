@@ -317,7 +317,7 @@ void main() {
         await tester.drag(list, const Offset(0, 400));
         await tester.pumpAndSettle();
       }
-      for (final option in ['CUP', 'Transferencia', 'Efectivo', 'Todo']) {
+      for (final option in ['CUP', 'Transferencia', 'Efectivo', 'TODO']) {
         await tap(tester, pick(option));
       }
       await tap(tester, find.byTooltip('Más acciones'));
@@ -534,7 +534,7 @@ void main() {
     expect(pick('Efectivo'), findsNothing);
 
     // En todo, tocar una billetera se queda con ella; después se abre.
-    await tap(tester, pick('Todo'));
+    await tap(tester, pick('TODO'));
     await tap(tester, find.text('Efectivo CUP'));
     expect(find.byType(AccountScreen), findsNothing);
     expect(find.text('Ajustar saldo'), findsOneWidget);
@@ -543,13 +543,108 @@ void main() {
     expect(find.byType(AccountScreen), findsOneWidget);
   });
 
+  testWidgets('cada moneda es un billete con su signo y lo que hay', (
+    tester,
+  ) async {
+    usePhone(tester, size: const Size(400, 1400));
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    Finder icon(IconData data) => find.descendant(
+      of: find.byType(MoneySelector),
+      matching: find.byIcon(data),
+    );
+    expect(icon(AppIcons.layers), findsOneWidget);
+    expect(icon(AppIcons.peso), findsOneWidget);
+    expect(icon(AppIcons.dollar), findsOneWidget);
+    expect(icon(AppIcons.cardStar), findsOneWidget);
+    expect(pick(number(store.balanceOf('usd'))), findsOneWidget);
+
+    // Otro toque en la forma elegida vuelve a enseñar toda la moneda.
+    await tap(tester, pick('CUP'));
+    await tap(tester, pick('Efectivo'));
+    expect(find.text('En efectivo CUP'), findsOneWidget);
+    await tap(tester, pick('Efectivo'));
+    expect(find.text('En CUP'), findsOneWidget);
+
+    // Con las cifras ocultas, los billetes tampoco las dicen.
+    await tap(tester, find.byTooltip('Ocultar cantidades'));
+    expect(pick(number(store.balanceOf('usd'))), findsNothing);
+    expect(pick('••••'), findsWidgets);
+  });
+
+  testWidgets('«Dónde está» se pliega con su flecha y se recuerda', (
+    tester,
+  ) async {
+    usePhone(tester, size: const Size(400, 1400));
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    double height() => tester.getSize(find.byType(Fold)).height;
+    final open = height();
+    expect(find.text('4 billeteras'), findsNothing);
+
+    await tester.tap(find.byTooltip('Contraer'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(height(), greaterThan(0));
+    expect(height(), lessThan(open));
+    await tester.pumpAndSettle();
+    expect(height(), 0);
+    expect(find.text('Efectivo USD'), findsNothing);
+    expect(find.text('4 billeteras'), findsOneWidget);
+    expect(store.settings.whereOpen, false);
+    expect(Settings.fromJson(store.settings.toJson()).whereOpen, false);
+
+    // Plegada, los billetes siguen filtrando.
+    await tap(tester, pick('CUP'));
+    expect(find.text('2 billeteras'), findsOneWidget);
+
+    await tap(tester, find.text('Dónde está'));
+    expect(store.settings.whereOpen, true);
+    expect(find.text('Efectivo CUP'), findsOneWidget);
+    expect(find.text('2 billeteras'), findsNothing);
+  });
+
+  testWidgets('el Resumen se abre con el filtro en que se dejó', (
+    tester,
+  ) async {
+    usePhone(tester, size: const Size(400, 1400));
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    await tap(tester, pick('CUP'));
+    await tap(tester, pick('Transferencia'));
+
+    // Lo guardado basta para volver al mismo sitio.
+    final saved = Settings.fromJson(store.settings.toJson());
+    expect(saved.filterCurrency, 'CUP');
+    expect(saved.filterKind, 'transfer');
+
+    // La app se cierra y se vuelve a abrir.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.text('Por transferencia (CUP)'), findsOneWidget);
+
+    // Si ya no queda ninguna billetera así, se suelta esa parte.
+    await store.updateSettings((s) => s.filterKind = 'wallet');
+    await tester.pumpAndSettle();
+    expect(find.text('En CUP'), findsOneWidget);
+    await tap(tester, pick('TODO'));
+    expect(store.settings.filterCurrency, isNull);
+    expect(find.text('Dinero total'), findsOneWidget);
+  });
+
   testWidgets('las acciones van tras los tres puntos', (tester) async {
     usePhone(tester);
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
-    // La Clásica no lleva el icono de las otras tarjetas.
-    expect(find.byIcon(AppIcons.cardStar), findsOneWidget);
+    // La Clásica no lleva el icono de las otras tarjetas, ni en su fila ni en
+    // su billete.
+    expect(find.byIcon(AppIcons.cardStar), findsNWidgets(2));
     const labels = ['Cambiar', 'Convertir', 'Contar', '¿Me da?'];
     for (final label in labels) {
       expect(find.text(label), findsNothing);

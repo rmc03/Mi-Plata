@@ -70,15 +70,14 @@ class _Lines extends CustomPainter {
 
 /// El borde de un billete: un marco y, un poco más adentro, un filete.
 class Banknote extends OutlinedBorder {
-  const Banknote({required this.inner, super.side});
+  const Banknote({required this.inner, this.radius = 6, super.side});
 
   final Color inner;
-
-  static const _radius = 6.0;
+  final double radius;
 
   RRect _frame(Rect rect, double inset) => RRect.fromRectAndRadius(
     rect.deflate(inset),
-    Radius.circular(_radius - inset * 0.8),
+    Radius.circular(radius > inset * 0.8 ? radius - inset * 0.8 : 0),
   );
 
   @override
@@ -110,17 +109,21 @@ class Banknote extends OutlinedBorder {
 
   @override
   Banknote copyWith({BorderSide? side}) =>
-      Banknote(inner: inner, side: side ?? this.side);
+      Banknote(inner: inner, radius: radius, side: side ?? this.side);
 
   @override
-  ShapeBorder scale(double t) => Banknote(inner: inner, side: side.scale(t));
+  ShapeBorder scale(double t) =>
+      Banknote(inner: inner, radius: radius, side: side.scale(t));
 
   @override
   bool operator ==(Object other) =>
-      other is Banknote && other.inner == inner && other.side == side;
+      other is Banknote &&
+      other.inner == inner &&
+      other.radius == radius &&
+      other.side == side;
 
   @override
-  int get hashCode => Object.hash(inner, side);
+  int get hashCode => Object.hash(inner, radius, side);
 }
 
 /// Línea de corte, como las de un boleto: arriba de lo que se pinta o, de pie,
