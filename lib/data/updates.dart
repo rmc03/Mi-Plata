@@ -1,17 +1,40 @@
-/// Pregunta a GitHub si hay una versión más nueva, solo cuando se pide.
+/// Pregunta a GitHub si hay una versión más nueva: cuando se pide y, sola, cada
+/// semana (update_sync.dart).
 library;
 
 import 'package:http/http.dart' as http;
 
 import '../util/author.dart';
+import 'models.dart';
 
 class Update {
-  const Update(this.version, this.url);
+  const Update(this.tag, this.asset);
 
-  final String version;
+  /// Como en GitHub: «v1.0.12».
+  final String tag;
 
-  /// La descarga directa del instalador de este equipo.
-  final String url;
+  /// El instalador de este equipo.
+  final String asset;
+
+  String get version => tag.replaceFirst('v', '');
+
+  /// La descarga directa.
+  String get url => '$repoUrl/releases/download/$tag/$asset';
+}
+
+/// La versión de la que hay que avisar ahora, según lo último que se vio. Null
+/// si no hay ninguna más nueva, se dejó para después o este equipo no instala.
+Update? pendingUpdate(
+  Settings settings,
+  DateTime now, {
+  required String? asset,
+  String current = appVersion,
+}) {
+  final tag = settings.updateTag;
+  if (asset == null || tag == null || !isNewer(tag, current)) return null;
+  final snooze = settings.updateSnooze;
+  if (snooze != null && now.isBefore(snooze)) return null;
+  return Update(tag, asset);
 }
 
 /// «v1.0.10» es posterior a «1.0.9». Lo que va tras «+» no cuenta.
@@ -47,11 +70,7 @@ Future<Update?> findUpdate(String asset, {String current = appVersion}) async {
       throw http.ClientException('HTTP ${response.statusCode}');
     }
     final tag = Uri.decodeComponent(found.group(1)!);
-    if (!isNewer(tag, current)) return null;
-    return Update(
-      tag.replaceFirst('v', ''),
-      '$repoUrl/releases/download/$tag/$asset',
-    );
+    return isNewer(tag, current) ? Update(tag, asset) : null;
   } finally {
     client.close();
   }

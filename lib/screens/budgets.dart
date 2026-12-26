@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/money_selector.dart' show currencyColor;
 import '../util/app_icons.dart';
 
 Color _colorFor(BuildContext context, double ratio) => ratio > 1
@@ -26,6 +27,9 @@ class BudgetsScreen extends StatelessWidget {
       context,
       title: category.name,
       currency: 'CUP',
+      label: 'Presupuesto',
+      stamp: 'CUP',
+      stampColor: currencyColor(context, 'CUP'),
       message: 'Límite al mes. Pon 0 para quitar el presupuesto.',
       initial: store.data.budgets[category.id],
       allowZero: true,

@@ -1,31 +1,15 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:provider/provider.dart';
 
 import '../data/device.dart';
+import '../data/store.dart';
 import '../data/updates.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/author.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
-
-/// Abre el enlace en el navegador; si no se puede, lo deja copiado.
-Future<void> _open(BuildContext context, String url) async {
-  final messenger = ScaffoldMessenger.of(context);
-  var opened = false;
-  try {
-    opened = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-  } catch (_) {
-    // Sin navegador que lo abra: se copia abajo.
-  }
-  if (opened) return;
-  await Clipboard.setData(ClipboardData(text: url));
-  messenger.showSnackBar(const SnackBar(content: Text('Enlace copiado')));
-}
+import '../widgets/update_notice.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -34,7 +18,7 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget link(String label, String url) => FieldRow(
       label,
-      onTap: () => _open(context, url),
+      onTap: () => openLink(context, url),
       child: Text(
         url.replaceFirst('https://', ''),
         maxLines: 1,
@@ -175,16 +159,16 @@ class _UpdateButtonState extends State<_UpdateButton> {
     if (!mounted) return;
     setState(() => _searching = false);
     if (failed) return say('No se pudo comprobar. Revisa tu conexión.');
-    if (update == null) return say('Ya tienes la última versión');
 
-    final download = await confirm(
-      context,
-      'Hay una versión nueva',
-      'Tienes la $appVersion y ya está la ${update.version}. Se instala '
-          'encima y tus datos se conservan.',
-      action: 'Descargar',
-    );
-    if (download && mounted) await _open(context, update.url);
+    // Lo que se averigua aquí vale también para el aviso del Resumen.
+    final store = context.read<Store>();
+    await store.updateSettings((s) {
+      s.updateChecked = store.now();
+      s.updateTag = update?.tag;
+    });
+    if (!mounted) return;
+    if (update == null) return say('Ya tienes la última versión');
+    await showUpdate(context, update);
   }
 
   @override
@@ -205,7 +189,7 @@ class _MiPyUtil extends StatelessWidget {
         Expanded(
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => _open(context, url),
+            onTap: () => openLink(context, url),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(

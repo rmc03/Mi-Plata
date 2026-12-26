@@ -19,6 +19,7 @@ import 'package:mi_plata/data/mood.dart';
 import 'package:mi_plata/data/planning.dart';
 import 'package:mi_plata/data/rates_feed.dart';
 import 'package:mi_plata/data/store.dart';
+import 'package:mi_plata/widgets/cheque.dart';
 import 'package:mi_plata/widgets/common.dart';
 import 'package:mi_plata/widgets/money_selector.dart';
 import 'package:mi_plata/widgets/motion.dart';
@@ -417,14 +418,14 @@ void main() {
 
     // Las que pone elTOQUE no se escriben a mano.
     await tap(tester, find.text('985 CUP'));
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ChequeDialog), findsNothing);
     expect(find.textContaining('La pone elTOQUE'), findsOneWidget);
 
     await tap(tester, find.text('Poner solas las de elTOQUE'));
     expect(store.settings.autoRates, false);
     expect(moved('subió 5'), findsNothing);
     await tap(tester, find.text('985 CUP'));
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(ChequeDialog), findsOneWidget);
   });
 
   testWidgets('el Resumen dice a cómo está cada moneda y se despliega', (
@@ -603,7 +604,10 @@ void main() {
     await tap(tester, find.byTooltip('Cambiar la tasa'));
     expect(find.text('1 Saldo equivale a'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '0.8');
-    await tap(tester, find.text('Aceptar'));
+    await tester.pumpAndSettle();
+    // Antes de guardar dice en qué se queda lo que hay.
+    expect(find.text('Tus 500 Saldo = 400 CUP'), findsOneWidget);
+    await tap(tester, find.widgetWithText(FilledButton, 'Guardar'));
     expect(store.rateOf('Saldo'), 0.8);
     expect(store.netWorth('CUP'), antes - 10000);
   });
@@ -909,6 +913,83 @@ void main() {
     );
   });
 
+  testWidgets('el aviso de versión nueva va entre el saludo y el total', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final launcher = _Launcher();
+    final real = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = launcher;
+    addTearDown(() => UrlLauncherPlatform.instance = real);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    final notice = find.text('Nueva versión disponible');
+    expect(notice, findsNothing);
+
+    await store.updateSettings((s) => s.updateTag = 'v99.0.0');
+    await tester.pumpAndSettle();
+    final y = tester.getCenter(notice).dy;
+    expect(y, greaterThan(tester.getCenter(find.text('Hola, Dani')).dy));
+    expect(y, lessThan(tester.getCenter(find.text('Dinero total')).dy));
+    // Azul, salvo en el tema azul.
+    Color color() => tester.widget<Text>(notice).style!.color!;
+    const blue = Color(0xFF93ACD4);
+    expect(color(), blue);
+    await store.updateSettings((s) => s.palette = 'azul');
+    await tester.pumpAndSettle();
+    expect(color(), isNot(blue));
+
+    // Cerrarlo sin elegir lo deja donde está.
+    await tap(tester, notice);
+    expect(find.text('99.0.0'), findsOneWidget);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    expect(store.settings.updateSnooze, isNull);
+    expect(notice, findsOneWidget);
+
+    await tap(tester, notice);
+    await tap(tester, find.text('Recordar más tarde'));
+    expect(notice, findsNothing);
+    expect(store.settings.updateSnooze, today.add(const Duration(days: 3)));
+
+    // Cumplido el plazo, vuelve.
+    await store.updateSettings((s) => s.updateSnooze = today);
+    await tester.pumpAndSettle();
+    await tap(tester, notice);
+    await tap(tester, find.text('Descargar'));
+    expect(launcher.opened.single, endsWith('/v99.0.0/MiPlata.apk'));
+    expect(notice, findsOneWidget, reason: 'aún no está instalada');
+  });
+
+  testWidgets('al ajustar el saldo se ve la diferencia antes de guardar', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    final before = store.balanceOf('cash');
+    await tap(tester, find.text('Efectivo CUP'));
+    await tap(tester, find.text('Ajustar saldo'));
+    expect(find.text('AJUSTE'), findsOneWidget);
+    expect(find.textContaining('Se anotará un ajuste'), findsOneWidget);
+
+    await tap(tester, find.widgetWithText(FilledButton, 'Guardar'));
+    expect(find.text('Escribe un monto válido'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).last,
+      '${(before - 61000) ~/ 100}',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Diferencia: −610 CUP, no cuenta como gasto'),
+      findsOneWidget,
+    );
+    await tap(tester, find.widgetWithText(FilledButton, 'Guardar'));
+    expect(store.balanceOf('cash'), before - 61000);
+  });
+
   testWidgets('Acerca de muestra el autor', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(MiPlataApp(store: await demoStore()));
@@ -916,7 +997,7 @@ void main() {
     await tap(tester, find.text('Acerca de'));
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
-    expect(find.text('Versión 1.0.11'), findsOneWidget);
+    expect(find.text('Versión 1.0.12'), findsOneWidget);
     expect(find.text('Buscar actualizaciones'), findsOneWidget);
 
     // La otra app del autor, con sus tres contactos.
@@ -1087,7 +1168,7 @@ void main() {
     expect(find.text('Repartir 60,000 CUP'), findsOneWidget);
     await tap(tester, find.text('Comida'));
     await tester.enterText(find.byType(TextField).last, '25000');
-    await tap(tester, find.text('Aceptar'));
+    await tap(tester, find.widgetWithText(FilledButton, 'Guardar'));
     await tap(tester, find.text('Confirmar reparto'));
 
     expect(store.activePlan!.total, 6000000);

@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/money_selector.dart' show currencyColor;
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
 
@@ -122,6 +123,9 @@ class _GoalDetail extends StatelessWidget {
         context,
         title: add ? 'Apartar dinero' : 'Sacar dinero',
         currency: g.currency,
+        label: 'Meta',
+        stamp: g.name,
+        stampColor: currencyColor(context, g.currency),
       );
       if (value == null) return;
       if (!add && value > g.saved) value = g.saved;

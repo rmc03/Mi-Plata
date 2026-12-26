@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
@@ -11,6 +13,8 @@ import 'discount.dart';
 import '../util/icons.dart';
 import '../util/app_icons.dart';
 import '../util/haptics.dart';
+import 'cheque.dart';
+import 'money_selector.dart' show currencyColor;
 
 /// Texto de dinero que se oculta con el modo "ocultar cantidades".
 String shown(BuildContext context, String text) =>
@@ -524,7 +528,9 @@ Future<bool> confirm(
     ) ??
     false;
 
-/// Pide un monto. Devuelve centavos, o null si se cancela.
+/// Pide un monto. Devuelve centavos, o null si se cancela. [preview] dice en
+/// el momento qué cambia con lo escrito; sin ella, o si no dice nada, debajo va
+/// [message].
 Future<int?> askAmount(
   BuildContext context, {
   required String title,
@@ -532,25 +538,47 @@ Future<int?> askAmount(
   String? message,
   int? initial,
   bool allowZero = false,
+  String label = 'Monto',
+  String? stamp,
+  Color? stampColor,
+  String? Function(int cents)? preview,
 }) => showDialog<int>(
   context: context,
-  builder: (_) => _AmountDialog(title, currency, message, initial, allowZero),
+  builder: (_) => _AmountDialog(
+    title: title,
+    currency: currency,
+    message: message,
+    initial: initial,
+    allowZero: allowZero,
+    label: label,
+    stamp: stamp,
+    stampColor: stampColor,
+    preview: preview,
+  ),
 );
 
 class _AmountDialog extends StatefulWidget {
-  const _AmountDialog(
-    this.title,
-    this.currency,
-    this.message,
-    this.initial,
-    this.allowZero,
-  );
+  const _AmountDialog({
+    required this.title,
+    required this.currency,
+    required this.message,
+    required this.initial,
+    required this.allowZero,
+    required this.label,
+    required this.stamp,
+    required this.stampColor,
+    required this.preview,
+  });
 
   final String title;
   final String currency;
   final String? message;
   final int? initial;
   final bool allowZero;
+  final String label;
+  final String? stamp;
+  final Color? stampColor;
+  final String? Function(int cents)? preview;
 
   @override
   State<_AmountDialog> createState() => _AmountDialogState();
@@ -580,34 +608,158 @@ class _AmountDialogState extends State<_AmountDialog> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+  /// La cifra, grande y centrada, con su moneda al lado.
+  Widget _figure(BuildContext context) {
+    // Con muchas cifras se achica para que quepan.
+    final size = switch (_controller.text.length) {
+      > 10 => 28.0,
+      > 8 => 34.0,
+      _ => 46.0,
+    };
+    const none = InputBorder.none;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      spacing: 8,
       children: [
-        if (widget.message != null) ...[
-          Text(widget.message!),
-          const SizedBox(height: 12),
-        ],
-        MoneyField(
-          controller: _controller,
-          currency: widget.currency,
-          autofocus: true,
-          error: _error,
-          onSubmitted: (_) => _submit(),
+        Flexible(
+          child: IntrinsicWidth(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 72),
+              child: Semantics(
+                label: 'Monto',
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  textAlign: TextAlign.center,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [amountInput],
+                  onChanged: (_) => setState(() => _error = null),
+                  onSubmitted: (_) => _submit(),
+                  style: TextStyle(
+                    fontSize: size,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                    color: context.colors.onSurface,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: '0',
+                    hintStyle: TextStyle(
+                      color: context.muted.withValues(alpha: 0.45),
+                    ),
+                    border: none,
+                    enabledBorder: none,
+                    focusedBorder: none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Text(
+          widget.currency,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: context.muted,
+          ),
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancelar'),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cents = parseCents(_controller.text);
+    final below =
+        _error ??
+        (cents == null ? null : widget.preview?.call(cents)) ??
+        widget.message;
+    return ChequeDialog(
+      label: widget.label,
+      stamp: widget.stamp,
+      stampColor: widget.stampColor,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          Text(
+            widget.title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: context.muted,
+            ),
+          ),
+          _figure(context),
+          const ChequeRule(),
+          Resize(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: AnimatedSwitcher(
+                duration: motionOf(context),
+                // Solo se funde al entrar o salir el error, no en cada tecla.
+                child: Text(
+                  below ?? '',
+                  key: ValueKey(_error != null),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: _error != null
+                        ? context.expenseColor
+                        : context.muted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-      FilledButton(onPressed: _submit, child: const Text('Aceptar')),
-    ],
-  );
+      actions: Row(
+        spacing: 10,
+        children: [
+          Expanded(
+            flex: 2,
+            child: TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: FilledButton(
+              onPressed: _submit,
+              child: const Text('Guardar'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Abre el enlace en el navegador; si no se puede, lo deja copiado.
+Future<void> openLink(BuildContext context, String url) async {
+  final messenger = ScaffoldMessenger.of(context);
+  var opened = false;
+  try {
+    opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    // Sin navegador que lo abra: se copia abajo.
+  }
+  if (opened) return;
+  await Clipboard.setData(ClipboardData(text: url));
+  messenger.showSnackBar(const SnackBar(content: Text('Enlace copiado')));
 }
 
 class MoneyField extends StatelessWidget {
@@ -650,11 +802,25 @@ class MoneyField extends StatelessWidget {
 Future<void> editRate(BuildContext context, String currency) async {
   final store = context.read<Store>();
   final current = store.rateOf(currency);
+  // Cuánto hay en esa moneda, para decir en qué se queda.
+  var held = 0;
+  for (final a in store.accounts) {
+    if (a.currency == currency) held += store.balanceOf(a.id);
+  }
+  final shown = held > 0 && !store.settings.hideBalances;
   final value = await askAmount(
     context,
     title: '1 $currency equivale a',
     currency: 'CUP',
     initial: current == null ? null : (current * 100).round(),
+    label: 'Tasa de cambio',
+    stamp: currency,
+    stampColor: currencyColor(context, currency),
+    preview: !shown
+        ? null
+        : (cents) =>
+              'Tus ${money(held, currency)} = '
+              '${money((held * cents / 100).round(), 'CUP')}',
   );
   if (value != null) await store.setRate(currency, value / 100);
 }

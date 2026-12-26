@@ -10,6 +10,7 @@ import '../util/format.dart';
 import '../util/icons.dart';
 import '../util/haptics.dart';
 import '../widgets/common.dart';
+import '../widgets/money_selector.dart' show currencyColor;
 import '../widgets/ticket_menu.dart';
 
 /// El botón «Repartir» del aviso de un cobro, o null si no toca: solo en pesos,
@@ -121,6 +122,9 @@ class _PlanScreenState extends State<PlanScreen> {
       context,
       title: _nameOf(part),
       currency: 'CUP',
+      label: 'Reparto',
+      stamp: 'CUP',
+      stampColor: currencyColor(context, 'CUP'),
       initial: part.amount == 0 ? null : part.amount,
       allowZero: true,
     );
@@ -155,6 +159,9 @@ class _PlanScreenState extends State<PlanScreen> {
       context,
       title: _store.category(id)!.name,
       currency: 'CUP',
+      label: 'Reparto',
+      stamp: 'CUP',
+      stampColor: currencyColor(context, 'CUP'),
     );
     if (value == null) return;
     setState(() {

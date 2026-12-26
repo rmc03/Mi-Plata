@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
 import '../widgets/common.dart';
+import '../widgets/money_selector.dart' show currencyColor;
 import '../widgets/ledger.dart';
 import 'home.dart';
 import 'tools.dart';
@@ -21,6 +22,7 @@ Future<void> editAccount(BuildContext context, [Account? account]) =>
 /// Pregunta cuánto hay de verdad y anota la diferencia.
 Future<void> adjustMoney(BuildContext context, Account a) async {
   final store = context.read<Store>();
+  final noted = store.balanceOf(a.id);
   final value = await askAmount(
     context,
     title: '¿Cuánto hay en realidad?',
@@ -29,6 +31,18 @@ Future<void> adjustMoney(BuildContext context, Account a) async {
         'Se anotará un ajuste por la diferencia, sin contarlo como '
         'gasto ni ingreso.',
     allowZero: true,
+    label: 'Ajuste',
+    stamp: a.name,
+    stampColor: currencyColor(context, a.currency),
+    preview: store.settings.hideBalances
+        ? null
+        : (cents) {
+            final change = cents - noted;
+            if (change == 0) return 'Sin diferencia';
+            return 'Diferencia: ${change > 0 ? '+' : '−'}'
+                '${money(change.abs(), a.currency)}, no cuenta como '
+                '${change > 0 ? 'ingreso' : 'gasto'}';
+          },
   );
   if (value != null) await store.adjustBalance(a.id, value);
 }

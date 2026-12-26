@@ -20,6 +20,7 @@ import '../widgets/selection.dart';
 import '../widgets/money_selector.dart';
 import '../widgets/motion.dart';
 import '../widgets/rate_strip.dart';
+import '../widgets/update_notice.dart';
 import 'accounts.dart';
 import 'afford.dart';
 import 'backup.dart';
@@ -107,6 +108,7 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
+        const UpdateNotice(),
         _Balance(filter: filter, accounts: picked, currency: currency),
         MoneySelector(accounts: accounts, filter: filter, onChanged: pick),
         const SizedBox(height: 12),

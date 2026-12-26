@@ -27,13 +27,16 @@ class Paper extends StatelessWidget {
   );
 }
 
+/// Las mismas líneas finas, para la cabecera de algo más pequeño.
+CustomPainter fineLines(Color color, {required double height}) =>
+    _Lines(color, height: height);
+
 /// Haces de líneas que se cruzan y se apagan hacia abajo.
 class _Lines extends CustomPainter {
-  const _Lines(this.color);
+  const _Lines(this.color, {this.height = 330});
 
   final Color color;
-
-  static const height = 330.0;
+  final double height;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -43,7 +46,7 @@ class _Lines extends CustomPainter {
       ..strokeWidth = 0.8
       ..shader = ui.Gradient.linear(
         Offset.zero,
-        const Offset(0, height),
+        Offset(0, height),
         [color, color, clear],
         [0, 0.4, 1],
       );
@@ -65,7 +68,7 @@ class _Lines extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Lines old) => color != old.color;
+  bool shouldRepaint(_Lines old) => color != old.color || height != old.height;
 }
 
 /// El borde de un billete: un marco y, un poco más adentro, un filete.

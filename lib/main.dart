@@ -8,6 +8,7 @@ import 'data/platform_storage.dart';
 import 'data/rates_sync.dart';
 import 'data/reminders.dart';
 import 'data/store.dart';
+import 'data/update_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +28,7 @@ Future<void> main() async {
     runApp(MiPlataApp(store: store));
     ReminderSync(store).start();
     RatesSync(store).start();
+    UpdateSync(store).start();
   } catch (error) {
     runApp(StartupError(error: error));
   }

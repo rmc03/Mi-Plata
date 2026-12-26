@@ -5,8 +5,8 @@ Funciona sin internet y los datos se quedan en el teléfono.
 
 ## Qué hace
 
-- **Varias monedas:** CUP, USD, EUR, Zelle, Clásica, USDT, CAD y MXN, con la tasa que tú
-  pongas. Cada movimiento guarda la tasa de su día.
+- **Varias monedas:** CUP, saldo móvil, USD, EUR, Zelle, Clásica, USDT, CAD y
+  MXN, con la tasa que tú pongas. Cada movimiento guarda la tasa de su día.
 - **Tasas de elTOQUE:** con internet trae las del mercado informal, dice cuánto
   subieron o bajaron desde ayer y las pone solas (se puede apagar). Sin internet
   quedan las últimas. En el Resumen, toca una moneda para ver a cómo está o
@@ -23,7 +23,9 @@ Funciona sin internet y los datos se quedan en el teléfono.
 - **Herramientas:** convertidor y contador de billetes.
 - **Temas:** Billete (verde), Tinta, Tabaco, Carbón o Tradición (los colores de
   MiPyUtil), en claro, oscuro o automático, desde la bienvenida o en Ajustes.
-- **Actualizaciones:** en «Acerca de» puedes buscar si hay una versión nueva.
+- **Actualizaciones:** en Android y Windows la app mira cada 7 días si hay una
+  versión nueva y lo dice en el Resumen; desde ahí se descarga o se deja para
+  después. En «Acerca de» también se puede buscar a mano.
 - **Resumen a tu gusto:** eliges qué cifras del mes se ven; cada una se explica al
   dejar el dedo encima.
 - **Avisos:** pagos fijos, deudas, metas, respaldo del mes y, si quieres, un

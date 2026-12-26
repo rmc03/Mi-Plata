@@ -657,6 +657,9 @@ class Settings {
     this.filterCurrency,
     this.filterKind,
     this.filterAccount,
+    this.updateTag,
+    this.updateChecked,
+    this.updateSnooze,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -689,6 +692,9 @@ class Settings {
     filterCurrency: j['filterCurrency'] as String?,
     filterKind: j['filterKind'] as String?,
     filterAccount: j['filterAccount'] as String?,
+    updateTag: j['updateTag'] as String?,
+    updateChecked: _dateOrNull(j['updateChecked']),
+    updateSnooze: _dateOrNull(j['updateSnooze']),
   );
 
   String name;
@@ -748,6 +754,12 @@ class Settings {
   String? filterKind;
   String? filterAccount;
 
+  /// La última versión publicada que se vio, si era más nueva que la instalada;
+  /// cuándo se preguntó, y hasta cuándo se dejó el aviso para después.
+  String? updateTag;
+  DateTime? updateChecked;
+  DateTime? updateSnooze;
+
   bool get hasPin => pinHash != null;
 
   Map<String, dynamic> toJson() => {
@@ -780,6 +792,9 @@ class Settings {
     'filterCurrency': ?filterCurrency,
     'filterKind': ?filterKind,
     'filterAccount': ?filterAccount,
+    'updateTag': ?updateTag,
+    'updateChecked': ?updateChecked?.toIso8601String(),
+    'updateSnooze': ?updateSnooze?.toIso8601String(),
   };
 }
 
