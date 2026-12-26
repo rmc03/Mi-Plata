@@ -253,7 +253,7 @@ class _CashCounterScreenState extends State<CashCounterScreen> {
                             MenuOption(
                               a,
                               a.name,
-                              icon: accountIcon(a.kind),
+                              icon: accountIcon(a.kind, a.currency),
                               detail: shown(
                                 context,
                                 money(store.balanceOf(a.id), a.currency),

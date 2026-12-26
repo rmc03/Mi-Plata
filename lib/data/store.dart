@@ -300,12 +300,19 @@ class Store extends ChangeNotifier {
     return rate == null ? null : (t.amount * rate).round();
   }
 
-  /// Ingresos y gastos entre [from] (incluido) y [to] (excluido).
-  Stats stats(DateTime from, DateTime to, {String? currency}) {
+  /// Ingresos y gastos entre [from] (incluido) y [to] (excluido). Con
+  /// [accounts], solo lo que salió o entró por esas billeteras.
+  Stats stats(
+    DateTime from,
+    DateTime to, {
+    String? currency,
+    Set<String>? accounts,
+  }) {
     final s = Stats();
     for (final t in data.txs) {
       if (t.date.isBefore(from) || !t.date.isBefore(to)) continue;
       if (currency != null && t.currency != currency) continue;
+      if (accounts != null && !accounts.contains(t.accountId)) continue;
 
       var amount = t.amount;
       late final bool isIncome;
@@ -343,8 +350,13 @@ class Store extends ChangeNotifier {
     return s;
   }
 
-  Stats monthStats(DateTime month, {String? currency}) =>
-      stats(monthStart(month), addMonths(month, 1), currency: currency);
+  Stats monthStats(DateTime month, {String? currency, Set<String>? accounts}) =>
+      stats(
+        monthStart(month),
+        addMonths(month, 1),
+        currency: currency,
+        accounts: accounts,
+      );
 
   /// Gastado este mes en una categoría, en centavos de CUP.
   int spentOn(String categoryId, DateTime month) =>

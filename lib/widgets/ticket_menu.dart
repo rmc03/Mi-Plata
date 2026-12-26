@@ -310,7 +310,7 @@ class _TicketRoute<T> extends PopupRoute<_Picked<T>> {
       final o = options[i];
       final on = o.value == selected;
       return CustomPaint(
-        foregroundPainter: i == 0 ? null : _Cut(context.line),
+        foregroundPainter: i == 0 ? null : CutLine(context.line),
         child: Semantics(
           selected: on,
           button: true,
@@ -444,23 +444,4 @@ class _Ticket extends CustomPainter {
   @override
   bool shouldRepaint(_Ticket old) =>
       tab != old.tab || panel != old.panel || fill != old.fill;
-}
-
-/// Línea de corte entre dos renglones.
-class _Cut extends CustomPainter {
-  const _Cut(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.2;
-    for (var x = 8.0; x < size.width - 8; x += 8) {
-      canvas.drawLine(Offset(x, 0), Offset(x + 4, 0), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Cut old) => color != old.color;
 }

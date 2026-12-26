@@ -693,7 +693,11 @@ class AccountPicker extends StatelessWidget {
       children: [
         for (final a in accounts)
           ChoiceChip(
-            avatar: Icon(accountIcon(a.kind), size: 18, color: context.muted),
+            avatar: Icon(
+              accountIcon(a.kind, a.currency),
+              size: 18,
+              color: context.muted,
+            ),
             showCheckmark: false,
             label: Text(a.name),
             selected: value == a.id,

@@ -4,41 +4,151 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../data/models.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/format.dart';
+import '../util/haptics.dart';
+import 'common.dart';
 import 'motion.dart';
 import 'rate_change.dart';
 
-/// Lo que tarda la raya en ir de una moneda a otra, abriendo la tasa de la
-/// nueva y cerrando la de la anterior.
-const _moveTime = Duration(milliseconds: 320);
 const _openTime = Duration(milliseconds: 450);
 const _closeTime = Duration(milliseconds: 300);
 
-/// Las monedas bajo el dinero total: al tocar una, el total pasa a ella y al
-/// lado dice a cómo está. La flecha del final despliega todas las tasas.
-class RateStrip extends StatelessWidget {
-  const RateStrip({
+/// Debajo del total: cuánto es eso en otra moneda y, al desplegar, todas las
+/// tasas.
+class RateLine extends StatelessWidget {
+  const RateLine({
     super.key,
-    required this.codes,
-    required this.selected,
+    required this.total,
+    required this.currency,
     required this.onSeeAll,
   });
 
-  /// CUP y las que tienen tasa, en el orden en que salen.
-  final List<String> codes;
-  final String selected;
+  /// El total que se está viendo, en centavos de [currency].
+  final int total;
+  final String currency;
   final VoidCallback onSeeAll;
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final open = store.settings.ratesOpen;
+    final known = [
+      for (final c in Currency.all.skip(1))
+        if (store.rateOf(c.code) != null) c.code,
+    ];
+    // Primero las que pone elTOQUE.
+    final rated = [
+      ...known.where(store.isAutoRate),
+      ...known.where((c) => !store.isAutoRate(c)),
+    ];
     // Solo se marca que subió o bajó lo que pone elTOQUE.
     double? change(String c) =>
         store.isAutoRate(c) ? store.data.feed!.changeOf(c) : null;
+    final open = store.settings.ratesOpen && rated.isNotEmpty;
+
+    var text = '';
+    String? rateFor;
+    VoidCallback? onTap;
+    String? tooltip;
+    Color color = context.muted;
+    if (currency == 'CUP') {
+      if (rated.isNotEmpty) {
+        // Un toque pasa a la siguiente moneda, y la app se acuerda.
+        final unit = rated.contains(store.settings.displayCurrency)
+            ? store.settings.displayCurrency
+            : rated.first;
+        final next = rated[(rated.indexOf(unit) + 1) % rated.length];
+        rateFor = unit;
+        text = money(store.convert(total, 'CUP', unit)!, unit);
+        if (rated.length > 1) {
+          tooltip = 'Ver en otra moneda';
+          onTap = () {
+            Haptics.play(Haptic.select);
+            store.updateSettings((s) => s.displayCurrency = next);
+          };
+        }
+      }
+    } else if (store.rateOf(currency) != null) {
+      rateFor = currency;
+      text = money(store.convert(total, currency, 'CUP')!, 'CUP');
+    } else {
+      text = 'Sin tasa: no entra en el total';
+      color = context.warningColor;
+      onTap = onSeeAll;
+    }
+    if (rateFor != null) {
+      text =
+          '≈ ${shown(context, text)} · a ${rateText(store.rateOf(rateFor)!)}';
+    }
+    final moved = rateFor == null ? null : change(rateFor);
+
+    Widget line = FadeThrough(
+      alignment: Alignment.centerLeft,
+      from: const Offset(0, 0.4),
+      child: Row(
+        // Cambia al cambiar de moneda, no de cifra.
+        key: ValueKey((currency, rateFor)),
+        mainAxisSize: MainAxisSize.min,
+        spacing: 3,
+        children: [
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          if (moved != null && moved != 0)
+            Semantics(
+              label: moved > 0 ? 'subió' : 'bajó',
+              child: RateArrow(moved, size: 13),
+            ),
+        ],
+      ),
+    );
+    line = InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          heightFactor: 1,
+          child: line,
+        ),
+      ),
+    );
+    if (tooltip != null) line = Tooltip(message: tooltip, child: line);
+
+    final toggle = rated.isEmpty
+        ? TextButton(onPressed: onSeeAll, child: const Text('Definir tasas'))
+        : Tooltip(
+            message: open ? 'Ocultar las tasas' : 'Ver las tasas',
+            child: TextButton(
+              onPressed: () {
+                Haptics.play(Haptic.select);
+                store.updateSettings((s) => s.ratesOpen = !s.ratesOpen);
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  const Text('Tasas'),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: motionOf(context, open ? _openTime : _closeTime),
+                    curve: Curves.easeOutCubic,
+                    child: const Icon(AppIcons.chevronDown, size: 16),
+                  ),
+                ],
+              ),
+            ),
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -46,255 +156,21 @@ class RateStrip extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _CurrencyTabs(
-                codes: codes,
-                selected: selected,
-                rateOf: (c) => c == 'CUP' ? null : store.rateOf(c),
-                change: change,
-                onPick: (c) =>
-                    store.updateSettings((s) => s.displayCurrency = c),
-              ),
+              child: Align(alignment: Alignment.centerLeft, child: line),
             ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: context.line)),
-              ),
-              child: IconButton(
-                tooltip: open ? 'Ocultar las tasas' : 'Ver las tasas',
-                onPressed: () =>
-                    store.updateSettings((s) => s.ratesOpen = !s.ratesOpen),
-                icon: AnimatedRotation(
-                  turns: open ? 0.5 : 0,
-                  duration: motionOf(context, open ? _openTime : _closeTime),
-                  curve: Curves.easeOutCubic,
-                  child: Icon(
-                    AppIcons.chevronDown,
-                    size: 20,
-                    color: context.colors.primary,
-                  ),
-                ),
-              ),
-            ),
+            toggle,
           ],
         ),
         _Unfold(
           open: open,
           builder: (context, step) => _AllRates(
-            codes: codes.where((c) => c != 'CUP').toList(),
+            codes: rated,
             change: change,
             step: step,
             onSeeAll: onSeeAll,
           ),
         ),
       ],
-    );
-  }
-}
-
-/// La fila de monedas. La raya se estira de una a otra y la fila se corre sola
-/// para dejar la elegida a la vista.
-class _CurrencyTabs extends StatefulWidget {
-  const _CurrencyTabs({
-    required this.codes,
-    required this.selected,
-    required this.rateOf,
-    required this.change,
-    required this.onPick,
-  });
-
-  final List<String> codes;
-  final String selected;
-  final double? Function(String code) rateOf;
-  final double? Function(String code) change;
-  final ValueChanged<String> onPick;
-
-  @override
-  State<_CurrencyTabs> createState() => _CurrencyTabsState();
-}
-
-class _CurrencyTabsState extends State<_CurrencyTabs>
-    with TickerProviderStateMixin {
-  TabController? _controller;
-
-  /// Pone la barra al día: otra moneda elegida, o más o menos monedas.
-  void _sync() {
-    final index = widget.codes.indexOf(widget.selected);
-    final duration = motionOf(context, _moveTime);
-    final old = _controller;
-    if (old == null ||
-        old.length != widget.codes.length ||
-        old.animationDuration != duration) {
-      old?.dispose();
-      _controller = TabController(
-        length: widget.codes.length,
-        initialIndex: index,
-        animationDuration: duration,
-        vsync: this,
-      );
-    } else if (old.index != index) {
-      old.animateTo(index);
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(_CurrencyTabs old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const style = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
-    return TabBar(
-      controller: _controller,
-      isScrollable: true,
-      tabAlignment: TabAlignment.start,
-      padding: EdgeInsets.zero,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-      dividerHeight: 0,
-      indicatorAnimation: TabIndicatorAnimation.elastic,
-      splashBorderRadius: BorderRadius.zero,
-      labelStyle: style,
-      unselectedLabelStyle: style,
-      onTap: (i) => widget.onPick(widget.codes[i]),
-      tabs: [
-        for (final c in widget.codes)
-          Tab(
-            height: 44,
-            child: _CurrencyTab(
-              code: c,
-              rate: widget.rateOf(c),
-              change: widget.change(c),
-              selected: c == widget.selected,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _CurrencyTab extends StatefulWidget {
-  const _CurrencyTab({
-    required this.code,
-    required this.rate,
-    required this.change,
-    required this.selected,
-  });
-
-  final String code;
-
-  /// A cuánto está en CUP; null en el propio CUP.
-  final double? rate;
-  final double? change;
-  final bool selected;
-
-  @override
-  State<_CurrencyTab> createState() => _CurrencyTabState();
-}
-
-class _CurrencyTabState extends State<_CurrencyTab>
-    with SingleTickerProviderStateMixin {
-  /// Abre el hueco de la tasa al lado del código.
-  late final _rate = AnimationController(
-    vsync: this,
-    value: widget.selected ? 1 : 0,
-  );
-
-  @override
-  void didUpdateWidget(_CurrencyTab old) {
-    super.didUpdateWidget(old);
-    if (old.selected == widget.selected) return;
-    _rate.duration = motionOf(context, _moveTime);
-    if (widget.selected) {
-      _rate.forward().then((_) => _center());
-    } else {
-      _rate.reverse();
-    }
-  }
-
-  /// Con la tasa abierta la pestaña es más ancha: se vuelve a centrar.
-  void _center() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Solo se mueve la fila, no la pantalla.
-      final row = Scrollable.maybeOf(context, axis: Axis.horizontal)?.position;
-      final box = context.findRenderObject();
-      if (row == null || box == null) return;
-      row.ensureVisible(
-        box,
-        alignment: 0.5,
-        duration: motionOf(context),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _rate.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rate = widget.rate;
-    final change = widget.change;
-    final width = _rate.drive(CurveTween(curve: Curves.easeInOutCubic));
-    // El número aparece cuando ya hay sitio, y se va antes de que se cierre.
-    final fade = _rate.drive(CurveTween(curve: const Interval(0.35, 1)));
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 28),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(widget.code),
-          if (rate != null)
-            AnimatedBuilder(
-              animation: _rate,
-              builder: (context, child) => _rate.isDismissed
-                  ? const SizedBox.shrink()
-                  : SizeTransition(
-                      axis: Axis.horizontal,
-                      // Sale de detrás del código.
-                      alignment: Alignment.centerRight,
-                      sizeFactor: width,
-                      child: FadeTransition(opacity: fade, child: child),
-                    ),
-              child: Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Text(
-                  '${rateText(rate)} CUP',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: context.muted,
-                  ),
-                ),
-              ),
-            ),
-          if (change != null && change != 0)
-            Padding(
-              padding: const EdgeInsets.only(left: 3),
-              child: Semantics(
-                label: change > 0 ? 'subió' : 'bajó',
-                child: RateArrow(change, size: 12),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

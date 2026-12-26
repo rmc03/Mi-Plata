@@ -186,7 +186,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
                   title: Text(w.name),
-                  secondary: Icon(accountIcon(w.kind), color: context.muted),
+                  secondary: Icon(
+                    accountIcon(w.kind, w.currency),
+                    color: context.muted,
+                  ),
                 ),
                 Reveal(
                   visible: w.on,

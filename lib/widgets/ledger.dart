@@ -123,6 +123,31 @@ class Banknote extends OutlinedBorder {
   int get hashCode => Object.hash(inner, side);
 }
 
+/// Línea de corte, como las de un boleto: arriba de lo que se pinta o, de pie,
+/// a su izquierda.
+class CutLine extends CustomPainter {
+  const CutLine(this.color, {this.vertical = false});
+
+  final Color color;
+  final bool vertical;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.2;
+    final length = vertical ? size.height : size.width;
+    Offset at(double d) => vertical ? Offset(0, d) : Offset(d, 0);
+    for (var d = 8.0; d < length - 8; d += 8) {
+      canvas.drawLine(at(d), at(d + 4), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(CutLine old) =>
+      color != old.color || vertical != old.vertical;
+}
+
 /// Raya solo abajo. Con un grosor de 3 o más es doble, como en contabilidad.
 class Underline extends OutlinedBorder {
   const Underline({super.side});

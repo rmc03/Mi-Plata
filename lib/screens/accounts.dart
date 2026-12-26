@@ -18,6 +18,21 @@ import '../util/haptics.dart';
 Future<void> editAccount(BuildContext context, [Account? account]) =>
     showSheet<void>(context, _AccountForm(account));
 
+/// Pregunta cuánto hay de verdad y anota la diferencia.
+Future<void> adjustMoney(BuildContext context, Account a) async {
+  final store = context.read<Store>();
+  final value = await askAmount(
+    context,
+    title: '¿Cuánto hay en realidad?',
+    currency: a.currency,
+    message:
+        'Se anotará un ajuste por la diferencia, sin contarlo como '
+        'gasto ni ingreso.',
+    allowZero: true,
+  );
+  if (value != null) await store.adjustBalance(a.id, value);
+}
+
 class AccountsScreen extends StatelessWidget {
   const AccountsScreen({super.key});
 
@@ -111,7 +126,7 @@ class _AccountLine extends StatelessWidget {
     final balance = store.balanceOf(account.id);
     return Row(
       children: [
-        IconBubble(accountIcon(account.kind)),
+        IconBubble(accountIcon(account.kind, account.currency)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -293,18 +308,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
         TextButton.icon(
-          onPressed: () async {
-            final value = await askAmount(
-              context,
-              title: '¿Cuánto hay en realidad?',
-              currency: a.currency,
-              message:
-                  'Se anotará un ajuste por la diferencia, sin contarlo como '
-                  'gasto ni ingreso.',
-              allowZero: true,
-            );
-            if (value != null) await store.adjustBalance(a.id, value);
-          },
+          onPressed: () => adjustMoney(context, a),
           icon: const Icon(AppIcons.slidersHorizontal, size: 18),
           label: const Text('Ajustar dinero'),
         ),

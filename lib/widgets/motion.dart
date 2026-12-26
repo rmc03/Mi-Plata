@@ -53,14 +53,20 @@ class SlideFadeTransitions extends PageTransitionsBuilder {
 
 /// Aparece y desaparece abriendo o cerrando su hueco.
 class Reveal extends StatelessWidget {
-  const Reveal({super.key, required this.visible, required this.child});
+  const Reveal({
+    super.key,
+    required this.visible,
+    required this.child,
+    this.duration = motionFast,
+  });
 
   final bool visible;
   final Widget child;
+  final Duration duration;
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: motionOf(context),
+    duration: motionOf(context, duration),
     switchInCurve: Curves.easeOutCubic,
     switchOutCurve: Curves.easeInCubic,
     transitionBuilder: (child, animation) => SizeTransition(
@@ -72,9 +78,55 @@ class Reveal extends StatelessWidget {
       alignment: Alignment.topCenter,
       children: [...previous, ?current],
     ),
+    // Sin claves distintas, el cambio no se animaría: serían la misma caja.
     child: visible
-        ? SizedBox(width: double.infinity, child: child)
-        : const SizedBox(width: double.infinity),
+        ? SizedBox(
+            key: const ValueKey(true),
+            width: double.infinity,
+            child: child,
+          )
+        : const SizedBox(key: ValueKey(false), width: double.infinity),
+  );
+}
+
+/// Cambia una cosa por otra sin que se monten: la vieja termina de irse antes
+/// de que asome la nueva. La nueva necesita su propia clave.
+class FadeThrough extends StatelessWidget {
+  const FadeThrough({
+    super.key,
+    required this.child,
+    this.alignment = Alignment.center,
+    this.from = Offset.zero,
+    this.layoutBuilder,
+  });
+
+  final Widget child;
+  final AlignmentGeometry alignment;
+
+  /// Desde dónde entra la nueva, en fracciones de su tamaño.
+  final Offset from;
+  final AnimatedSwitcherLayoutBuilder? layoutBuilder;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: motionOf(context, const Duration(milliseconds: 280)),
+    switchInCurve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
+    // Se recorre al revés: se apaga en el primer tercio.
+    switchOutCurve: const Interval(0.65, 1),
+    transitionBuilder: (child, animation) => FadeTransition(
+      opacity: animation,
+      child: from == Offset.zero
+          ? child
+          : SlideTransition(
+              position: animation.drive(Tween(begin: from, end: Offset.zero)),
+              child: child,
+            ),
+    ),
+    layoutBuilder:
+        layoutBuilder ??
+        (current, previous) =>
+            Stack(alignment: alignment, children: [...previous, ?current]),
+    child: child,
   );
 }
 

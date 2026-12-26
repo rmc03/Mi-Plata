@@ -202,7 +202,9 @@ const iconGroups = <String, List<String>>{
 
 IconData iconFor(String? key) => categoryIcons[key] ?? AppIcons.shapes;
 
-IconData accountIcon(AccountKind kind) => switch (kind) {
+/// La Clásica lleva su propia tarjeta, con estrella, para no confundirla.
+IconData accountIcon(AccountKind kind, String currency) => switch (kind) {
+  AccountKind.card when currency == 'Clásica' => AppIcons.cardStar,
   AccountKind.cash => AppIcons.banknote,
   AccountKind.card => AppIcons.creditCard,
   AccountKind.bank => AppIcons.landmark,

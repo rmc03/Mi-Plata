@@ -409,7 +409,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
             for (final a in accounts)
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                leading: IconBubble(accountIcon(a.kind)),
+                leading: IconBubble(accountIcon(a.kind, a.currency)),
                 title: Text(a.name),
                 subtitle: Text(
                   shown(context, money(_store.balanceOf(a.id), a.currency)),

@@ -11,6 +11,7 @@ import 'package:mi_plata/screens/accounts.dart';
 import 'package:mi_plata/screens/install_guide.dart';
 import 'package:mi_plata/screens/rates.dart';
 import 'package:mi_plata/theme.dart';
+import 'package:mi_plata/util/format.dart';
 import 'package:mi_plata/util/author.dart';
 import 'package:provider/provider.dart';
 import 'package:mi_plata/data/models.dart';
@@ -19,6 +20,8 @@ import 'package:mi_plata/data/planning.dart';
 import 'package:mi_plata/data/rates_feed.dart';
 import 'package:mi_plata/data/store.dart';
 import 'package:mi_plata/widgets/common.dart';
+import 'package:mi_plata/widgets/money_selector.dart';
+import 'package:mi_plata/widgets/motion.dart';
 import 'package:mi_plata/widgets/nav_bar.dart';
 import 'package:mi_plata/util/haptics.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -57,6 +60,25 @@ Future<void> back(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
 }
+
+/// Abre los tres puntos del Resumen y elige una acción.
+Future<void> action(WidgetTester tester, String label) async {
+  await tap(tester, find.byTooltip('Más acciones'));
+  await tap(tester, find.text(label));
+}
+
+/// Desde el Resumen: con varias billeteras, un toque se queda con una y
+/// «Movimientos» la abre.
+Future<void> openAccount(WidgetTester tester, String name) async {
+  await tap(tester, find.text(name));
+  if (find.byType(AccountScreen).evaluate().isEmpty) {
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Movimientos'));
+  }
+}
+
+/// Una opción del selector de dinero del Resumen.
+Finder pick(String label) =>
+    find.descendant(of: find.byType(MoneySelector), matching: find.text(label));
 
 Finder nav(String label) =>
     find.descendant(of: find.byType(AppNavBar), matching: find.text(label));
@@ -223,7 +245,7 @@ void main() {
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
 
-    await tap(tester, find.text('Cambiar'));
+    await action(tester, 'Cambiar');
     await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.pumpAndSettle();
     await tap(tester, find.text('Sale de'));
@@ -290,6 +312,16 @@ void main() {
       }
 
       await scrollAll();
+      for (var i = 0; i < 6; i++) {
+        final list = find.byType(Scrollable).hitTestable().first;
+        await tester.drag(list, const Offset(0, 400));
+        await tester.pumpAndSettle();
+      }
+      for (final option in ['CUP', 'Transferencia', 'Efectivo', 'Todo']) {
+        await tap(tester, pick(option));
+      }
+      await tap(tester, find.byTooltip('Más acciones'));
+      await back(tester);
       for (final tab in ['Movimientos', 'Informes']) {
         await tap(tester, nav(tab));
         await scrollAll();
@@ -412,32 +444,28 @@ void main() {
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
 
-    // Plegado: solo las monedas, con su flecha si se movieron.
-    expect(find.text('985 CUP'), findsNothing);
+    // Plegado: debajo del total, cuánto es en la primera moneda y a cómo.
+    expect(find.textContaining('USD · a 985'), findsOneWidget);
     expect(moved('subió'), findsOneWidget);
-    expect(moved('bajó'), findsOneWidget);
     expect(find.text('Ver todas'), findsNothing);
-    // La que no tiene tasa no sale.
-    expect(find.text('MXN'), findsNothing);
+    // La que no tiene billetera no sale en el selector.
+    expect(pick('EUR'), findsNothing);
 
-    // Tocar una pone el total en ella y dice a cómo está. De camino no se ven
-    // cantidades falsas, como el total en CUP contando hacia abajo en USD.
-    await tester.tap(find.text('USD'));
+    // Un toque pasa a la siguiente moneda, y la app se acuerda.
+    await tap(tester, find.textContaining('USD · a 985'));
+    expect(store.settings.displayCurrency, 'EUR');
+    expect(find.textContaining('EUR · a 1,040'), findsOneWidget);
+    expect(moved('bajó'), findsOneWidget);
+
+    // Elegir una moneda pone el total en ella. De camino no se ven cantidades
+    // falsas, como el total en CUP contando hacia abajo en USD.
+    await tester.tap(pick('USD'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 160));
     expect(find.textContaining(RegExp(r'\d,\d{3}(\.\d+)? USD$')), findsNothing);
     await tester.pumpAndSettle();
-    expect(store.settings.displayCurrency, 'USD');
-    expect(find.text('985 CUP'), findsOneWidget);
-    // Al pasar a otra, una tasa se cierra mientras la otra se abre.
-    await tester.tap(find.text('EUR'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 160));
-    expect(find.text('985 CUP'), findsOneWidget);
-    expect(find.text('1,040 CUP'), findsOneWidget);
-    await tester.pumpAndSettle();
-    expect(find.text('985 CUP'), findsNothing);
-    expect(find.text('1,040 CUP'), findsOneWidget);
+    expect(find.text('En USD'), findsOneWidget);
+    expect(find.textContaining('CUP · a 985'), findsOneWidget);
 
     // La flecha despliega todas, y la app se acuerda.
     await tap(tester, find.byTooltip('Ver las tasas'));
@@ -462,6 +490,101 @@ void main() {
     expect(store.settings.ratesOpen, false);
   });
 
+  testWidgets('el Resumen filtra por moneda y por forma de tenerlo', (
+    tester,
+  ) async {
+    usePhone(tester, size: const Size(400, 1400));
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    double height() => tester.getSize(find.byType(MoneySelector)).height;
+    String cup(String id) => money(store.balanceOf(id), 'CUP');
+
+    expect(find.text('Dinero total'), findsOneWidget);
+    expect(find.text('Ajustar saldo'), findsNothing);
+    expect(pick('Efectivo'), findsNothing);
+
+    // En CUP se despliega la segunda fila, poco a poco.
+    final closed = height();
+    await tester.tap(pick('CUP'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    final half = height();
+    await tester.pumpAndSettle();
+    expect(half, greaterThan(closed));
+    expect(half, lessThan(height()));
+    expect(find.text('En CUP'), findsOneWidget);
+    expect(find.text('Efectivo USD'), findsNothing);
+
+    // Con una sola tarjeta, sus atajos salen solos.
+    await tap(tester, pick('Transferencia'));
+    expect(find.text('Por transferencia (CUP)'), findsOneWidget);
+    expect(find.text(cup('card')), findsWidgets);
+    expect(find.text('Ajustar saldo'), findsOneWidget);
+    await tap(tester, pick('Efectivo'));
+    expect(find.text('En efectivo CUP'), findsOneWidget);
+
+    // En USD solo hay efectivo: la segunda fila se recoge.
+    await tester.tap(pick('USD'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(height(), greaterThan(closed));
+    await tester.pumpAndSettle();
+    expect(height(), closed);
+    expect(pick('Efectivo'), findsNothing);
+
+    // En todo, tocar una billetera se queda con ella; después se abre.
+    await tap(tester, pick('Todo'));
+    await tap(tester, find.text('Efectivo CUP'));
+    expect(find.byType(AccountScreen), findsNothing);
+    expect(find.text('Ajustar saldo'), findsOneWidget);
+    expect(find.text('Movimientos aquí'), findsOneWidget);
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Movimientos'));
+    expect(find.byType(AccountScreen), findsOneWidget);
+  });
+
+  testWidgets('las acciones van tras los tres puntos', (tester) async {
+    usePhone(tester);
+    final store = await demoStore();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+    // La Clásica no lleva el icono de las otras tarjetas.
+    expect(find.byIcon(AppIcons.cardStar), findsOneWidget);
+    const labels = ['Cambiar', 'Convertir', 'Contar', '¿Me da?'];
+    for (final label in labels) {
+      expect(find.text(label), findsNothing);
+    }
+    await tap(tester, find.byTooltip('Más acciones'));
+    for (final label in labels) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.tapAt(const Offset(20, 500));
+    await tester.pumpAndSettle();
+    expect(find.text('Convertir'), findsNothing);
+  });
+
+  testWidgets('lo que aparece y desaparece lo hace poco a poco', (
+    tester,
+  ) async {
+    Future<void> show(bool visible) => tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: Reveal(visible: visible, child: const SizedBox(height: 100)),
+        ),
+      ),
+    );
+    double height() => tester.getSize(find.byType(Reveal)).height;
+    await show(false);
+    for (final visible in [true, false]) {
+      await show(visible);
+      await tester.pump(const Duration(milliseconds: 110));
+      expect(height(), greaterThan(0));
+      expect(height(), lessThan(100));
+      await tester.pumpAndSettle();
+      expect(height(), visible ? 100 : 0);
+    }
+  });
+
   testWidgets('con letra grande no se desborda nada', (tester) async {
     usePhone(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 1.4;
@@ -474,7 +597,9 @@ void main() {
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
 
-    await tap(tester, find.text('Cambiar'));
+    await tap(tester, pick('CUP'));
+    await tap(tester, pick('Transferencia'));
+    await action(tester, 'Cambiar');
     await back(tester);
     await tap(tester, add);
     await back(tester);
@@ -700,7 +825,7 @@ void main() {
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.widgetWithText(ActionTile, '¿Me da?'));
+    await action(tester, '¿Me da?');
     expect(find.text('Hoy'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('precio')), '100');
@@ -715,7 +840,7 @@ void main() {
   });
 
   Future<void> saveIncome(WidgetTester tester) async {
-    await tap(tester, find.text('Efectivo CUP'));
+    await openAccount(tester, 'Efectivo CUP');
     await tap(tester, find.widgetWithText(ActionTile, 'Ingreso'));
     await tester.enterText(find.byKey(const Key('amount')), '100');
     await tap(tester, find.text('Categoría'));
@@ -784,7 +909,7 @@ void main() {
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Efectivo CUP'));
+    await openAccount(tester, 'Efectivo CUP');
     await tap(tester, find.widgetWithText(ActionTile, 'Ingreso'));
     await tester.enterText(find.byKey(const Key('amount')), '60000');
     await tap(tester, find.text('Categoría'));
@@ -823,7 +948,7 @@ void main() {
     final store = await demoStore();
     await tester.pumpWidget(MiPlataApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Efectivo CUP'));
+    await openAccount(tester, 'Efectivo CUP');
 
     for (final action in ['Gasto', 'Ingreso', 'Pasar', 'Contar']) {
       expect(find.widgetWithText(ActionTile, action), findsOneWidget);
@@ -933,9 +1058,16 @@ void main() {
       'Saldo móvil',
     ]);
     expect(store.groupedAccounts.map((g) => g.length), [1, 2, 1]);
-    await reveal(tester, find.text('Transferencia CUP'));
-    expect(find.text('2 tarjetas'), findsOneWidget);
-    expect(find.text('4,500 CUP'), findsWidgets);
+    // Todo en CUP: basta la fila de cómo se tiene, sin la de monedas.
+    await tap(tester, pick('Transferencia'));
+    expect(pick('CUP'), findsNothing);
+    expect(
+      find.text('Por transferencia (CUP)', skipOffstage: false),
+      findsOneWidget,
+    );
+    await reveal(tester, find.text('Tarjeta CUP 2'));
+    expect(find.text('BPA'), findsOneWidget);
+    expect(find.text('4,500 CUP', skipOffstage: false), findsWidgets);
   });
 
   testWidgets('se puede pasar a modo claro y la barra de estado se lee', (
@@ -1064,6 +1196,8 @@ void main() {
       ('Gastos', 'Lo que has gastado'),
       ('Por día', 'Lo que puedes gastar'),
     ]) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
       await tester.longPress(find.text(label));
       await tester.pumpAndSettle();
       expect(find.textContaining(help), findsOneWidget);
@@ -1141,6 +1275,7 @@ void main() {
 
     await back(tester);
     await tap(tester, nav('Resumen'));
+    await reveal(tester, find.textContaining('1,350 CUP'));
     expect(find.textContaining('1,350 CUP'), findsOneWidget);
 
     await tap(tester, nav('Más'));

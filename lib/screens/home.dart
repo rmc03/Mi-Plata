@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models.dart';
+import '../data/money_filter.dart';
 import '../data/mood.dart';
 import '../data/planning.dart';
 import '../data/store.dart';
@@ -9,9 +12,11 @@ import '../theme.dart';
 import '../util/app_icons.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
+import '../widgets/actions_menu.dart';
 import '../widgets/common.dart';
 import '../widgets/ledger.dart';
 import '../widgets/selection.dart';
+import '../widgets/money_selector.dart';
 import '../widgets/motion.dart';
 import '../widgets/rate_strip.dart';
 import 'accounts.dart';
@@ -31,17 +36,38 @@ void push(BuildContext context, Widget screen) =>
 /// Separación entre los botones y entre las cifras que van sobre ellos.
 const _gap = 8.0;
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onSeeAll});
 
   final VoidCallback onSeeAll;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  /// Qué dinero se está mirando. Al abrir la app, todo.
+  var _filter = MoneyFilter.all;
+
+  void _pick(MoneyFilter filter) => setState(() => _filter = filter);
+
+  @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
     final settings = store.settings;
-    final accounts = store.accounts;
-    final recent = store.data.txs.take(5).toList();
+    // En el orden de las monedas; dentro de cada una, el de siempre.
+    final accounts = [
+      for (final c in Currency.all)
+        ...store.accounts.where((a) => a.currency == c.code),
+    ];
+    final filter = _filter.within(accounts);
+    final picked = accounts.where(filter.matches).toList();
+    final ids = {for (final a in picked) a.id};
+    // La moneda en que se suma lo que se ve.
+    final currencies = {for (final a in picked) a.currency};
+    final currency = !filter.isAll && currencies.length == 1
+        ? currencies.single
+        : 'CUP';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -73,11 +99,18 @@ class HomeScreen extends StatelessWidget {
                 size: 20,
               ),
             ),
+            ActionsMenuButton(actions: _actions(context, store, picked)),
           ],
         ),
         const SizedBox(height: 8),
-        const _Balance(),
-        const _MonthFlow(),
+        _Balance(filter: filter, accounts: picked, currency: currency),
+        MoneySelector(accounts: accounts, filter: filter, onChanged: _pick),
+        const SizedBox(height: 12),
+        _Where(accounts: accounts, filter: filter, onPick: _pick),
+        _MonthFlow(
+          ids: filter.isAll ? null : ids,
+          unit: currency == 'CUP' ? null : currency,
+        ),
         Resize(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,85 +120,52 @@ class HomeScreen extends StatelessWidget {
         const Resize(child: PlanBlock()),
         const OutlookCard(),
         const SizedBox(height: 10),
-        Row(
-          spacing: _gap,
-          children: [
-            ActionTile(
-              AppIcons.arrowLeftRight,
-              'Cambiar',
-              accounts.length < 2
-                  ? null
-                  : () => openTxForm(context, type: TxType.transfer),
-            ),
-            ActionTile(
-              AppIcons.calculator,
-              'Convertir',
-              () => push(context, const ConverterScreen()),
-            ),
-            ActionTile(
-              AppIcons.banknote,
-              'Contar',
-              () => push(context, const CashCounterScreen()),
-            ),
-            ActionTile(
-              AppIcons.help,
-              '¿Me da?',
-              () => push(context, const AffordScreen()),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        _Panel(
-          title: 'Cuentas',
-          actions: [
-            // Con tasas, se llega a ellas desde la fila de monedas.
-            if (Currency.all.skip(1).every((c) => store.rateOf(c.code) == null))
-              ('Tasas', () => push(context, const RatesScreen())),
-            ('Administrar', () => push(context, const AccountsScreen())),
-          ],
-          children: [
-            for (final group in store.groupedAccounts)
-              if (group.length == 1)
-                _AccountRow(group.single)
-              else
-                Column(
-                  children: [
-                    TransferHeader(group),
-                    for (final a in group) _AccountRow(a, nested: true),
-                  ],
-                ),
-            if (accounts.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Aún no tienes billeteras.',
-                  style: TextStyle(color: context.muted),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        _Panel(
-          title: 'Últimos movimientos',
-          actions: [if (recent.isNotEmpty) ('Ver todos', onSeeAll)],
-          children: [
-            for (final t in recent)
-              SelectableTx(
-                t,
-                showDate: true,
-                scope: () => store.data.txs.take(5).map((t) => t.id),
-              ),
-            if (recent.isEmpty)
-              const EmptyState(
-                icon: AppIcons.receiptText,
-                title: 'Aún no hay movimientos',
-                message: 'Toca + para registrar tu primer gasto o ingreso.',
-              ),
-          ],
-        ),
+        _Recent(filter: filter, ids: ids, onSeeAll: widget.onSeeAll),
       ],
     );
   }
+
+  List<MenuAction> _actions(
+    BuildContext context,
+    Store store,
+    List<Account> picked,
+  ) => [
+    MenuAction(
+      icon: AppIcons.arrowLeftRight,
+      label: 'Cambiar',
+      detail: 'Transferir o cambiar moneda',
+      color: context.colors.primary,
+      onTap: store.accounts.length < 2
+          ? null
+          : () => openTxForm(
+              context,
+              type: TxType.transfer,
+              // Mirando una sola, sale de ella.
+              accountId: picked.length == 1 ? picked.single.id : null,
+            ),
+    ),
+    MenuAction(
+      icon: AppIcons.calculator,
+      label: 'Convertir',
+      detail: 'Calcular entre monedas',
+      color: context.wireColor,
+      onTap: () => push(context, const ConverterScreen()),
+    ),
+    MenuAction(
+      icon: AppIcons.banknote,
+      label: 'Contar',
+      detail: 'Contar tus billetes',
+      color: context.cashColor,
+      onTap: () => push(context, const CashCounterScreen()),
+    ),
+    MenuAction(
+      icon: AppIcons.help,
+      label: '¿Me da?',
+      detail: 'Ver si te alcanza',
+      color: context.warningColor,
+      onTap: () => push(context, const AffordScreen()),
+    ),
+  ];
 
   List<Widget> _alerts(BuildContext context, Store store) {
     Widget alert(
@@ -290,76 +290,80 @@ class _Face extends StatelessWidget {
   }
 }
 
-/// Dinero total y de qué monedas se compone.
+/// Cuánto hay de lo que se está mirando, y a cómo está en otra moneda.
 class _Balance extends StatelessWidget {
-  const _Balance();
+  const _Balance({
+    required this.filter,
+    required this.accounts,
+    required this.currency,
+  });
+
+  final MoneyFilter filter;
+
+  /// Las que entran en el filtro.
+  final List<Account> accounts;
+  final String currency;
+
+  String get _label {
+    if (filter.accountId != null) return accounts.first.name;
+    if (filter.isAll) return 'Dinero total';
+    return switch (filter.kind) {
+      MoneyKind.cash => 'En efectivo $currency',
+      MoneyKind.transfer => 'Por transferencia ($currency)',
+      MoneyKind.wallet => 'En billeteras ($currency)',
+      MoneyKind.mobile => 'En saldo móvil',
+      null => currency == 'Clásica' ? 'En la Clásica' : 'En $currency',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final missing = store.missingRates;
-    final rated = [
-      for (final c in Currency.all.skip(1))
-        if (store.rateOf(c.code) != null) c.code,
-    ];
-    // Primero las que pone elTOQUE.
-    final currencies = [
-      'CUP',
-      ...rated.where(store.isAutoRate),
-      ...rated.where((c) => !store.isAutoRate(c)),
-    ];
-    final currency = currencies.contains(store.settings.displayCurrency)
-        ? store.settings.displayCurrency
-        : 'CUP';
-    final total = store.netWorth(currency) ?? 0;
-
-    final parts = store.composition.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final sum = parts.fold<int>(0, (s, e) => s + e.value);
-    final shades = [
-      context.colors.onSurface,
-      context.muted,
-      context.colors.outline,
-      context.line,
-    ];
-    Color shade(int i) => shades[i < shades.length ? i : shades.length - 1];
+    final missing = filter.isAll ? store.missingRates : const <String>[];
+    // Sumado por monedas y convertido una vez, para no acumular redondeos.
+    final byCurrency = <String, int>{};
+    for (final a in accounts) {
+      byCurrency[a.currency] =
+          (byCurrency[a.currency] ?? 0) + store.balanceOf(a.id);
+    }
+    var total = 0;
+    for (final e in byCurrency.entries) {
+      total += store.convert(e.value, e.key, currency) ?? 0;
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            spacing: 8,
-            children: [
-              Text(
-                'Dinero total',
-                style: TextStyle(color: context.muted, fontSize: 13),
-              ),
-              // Con las cifras ocultas, la carita también las delataría.
-              if (!store.settings.hideBalances)
-                _Face(Mood.of(store.netWorth('CUP') ?? 0)),
-            ],
+          SizedBox(
+            height: max(32, MediaQuery.textScalerOf(context).scale(20)),
+            child: Row(
+              spacing: 8,
+              children: [
+                Flexible(
+                  child: FadeThrough(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _label,
+                      key: ValueKey(_label),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: context.muted, fontSize: 13),
+                    ),
+                  ),
+                ),
+                // Con las cifras ocultas, la carita también las delataría.
+                if (filter.isAll && !store.settings.hideBalances)
+                  _Face(Mood.of(store.netWorth('CUP') ?? 0)),
+              ],
+            ),
           ),
           // Al cambiar de moneda entra un total nuevo: contar del uno al otro
           // enseñaría cantidades que no son.
-          AnimatedSwitcher(
-            duration: motionOf(context),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: animation.drive(
-                  Tween(begin: const Offset(0, 0.25), end: Offset.zero),
-                ),
-                child: child,
-              ),
-            ),
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.centerLeft,
-              children: [...previous, ?current],
-            ),
+          FadeThrough(
+            alignment: Alignment.centerLeft,
+            from: const Offset(0, 0.25),
             child: FittedBox(
               key: ValueKey(currency),
               fit: BoxFit.scaleDown,
@@ -377,70 +381,270 @@ class _Balance extends StatelessWidget {
               ),
             ),
           ),
-          if (currencies.length > 1)
+          const SizedBox(height: 4),
+          RateLine(
+            total: total,
+            currency: currency,
+            onSeeAll: () => push(context, const RatesScreen()),
+          ),
+          Reveal(
+            visible: missing.isNotEmpty,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: context.warningColor,
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: () => push(context, const RatesScreen()),
+                icon: const Icon(AppIcons.triangleAlert, size: 18),
+                label: Text('Falta la tasa de ${missing.join(', ')}'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dónde está el dinero que se ve: una fila por billetera, con su parte.
+class _Where extends StatelessWidget {
+  const _Where({
+    required this.accounts,
+    required this.filter,
+    required this.onPick,
+  });
+
+  /// Todas; las que no entran en el filtro se recogen.
+  final List<Account> accounts;
+  final MoneyFilter filter;
+  final ValueChanged<MoneyFilter> onPick;
+
+  static const _time = Duration(milliseconds: 340);
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final picked = accounts.where(filter.matches).toList();
+    int worth(Account a) =>
+        max(0, store.convert(store.balanceOf(a.id), a.currency, 'CUP') ?? 0);
+    final sum = picked.fold<int>(0, (s, a) => s + worth(a));
+    final one = picked.length == 1 ? picked.single : null;
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            'Dónde está',
+            trailing: TextButton(
+              onPressed: () => push(context, const AccountsScreen()),
+              child: const Text('Administrar'),
+            ),
+          ),
+          for (final a in accounts)
+            Reveal(
+              key: ValueKey(a.id),
+              duration: _time,
+              visible: filter.matches(a),
+              child: _AccountRow(
+                a,
+                share: sum == 0 ? 0 : worth(a) / sum,
+                percent: picked.length > 1,
+                // Con varias, un toque se queda con esa; con una sola, la abre.
+                onTap: () => one != null
+                    ? push(context, AccountScreen(a.id))
+                    : onPick(
+                        MoneyFilter(
+                          currency: a.currency,
+                          kind: MoneyKind.of(a.kind),
+                          accountId: a.id,
+                        ),
+                      ),
+              ),
+            ),
+          if (accounts.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: RateStrip(
-                codes: currencies,
-                selected: currency,
-                onSeeAll: () => push(context, const RatesScreen()),
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Aún no tienes billeteras.',
+                style: TextStyle(color: context.muted),
               ),
             ),
           Reveal(
-            visible: parts.length > 1 && !store.settings.hideBalances,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 4,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 2,
-                    children: [
-                      for (final (i, e) in parts.indexed)
-                        Expanded(
-                          flex: (e.value * 1000 / sum).round().clamp(1, 1000),
-                          child: ColoredBox(color: shade(i)),
-                        ),
-                    ],
+            duration: _time,
+            visible: one != null,
+            child: one == null ? const SizedBox.shrink() : _AccountActions(one),
+          ),
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountRow extends StatelessWidget {
+  const _AccountRow(
+    this.account, {
+    required this.share,
+    required this.percent,
+    required this.onTap,
+  });
+
+  final Account account;
+
+  /// De 0 a 1: cuánto es de lo que se está viendo.
+  final double share;
+
+  /// Con una sola no hay nada que repartir.
+  final bool percent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final balance = store.balanceOf(account.id);
+    final cup = store.convert(balance, account.currency, 'CUP');
+    final hidden = store.settings.hideBalances;
+    final clasica = account.currency == 'Clásica';
+    final color = clasica
+        ? context.warningColor
+        : kindColor(context, MoneyKind.of(account.kind));
+    final small = TextStyle(color: context.muted, fontSize: 12.5);
+
+    return InkWell(
+      onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.line)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          child: Row(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: SizedBox.square(
+                  dimension: 36,
+                  child: Icon(
+                    accountIcon(account.kind, account.currency),
+                    size: 21,
+                    color: clasica ? context.warningColor : context.muted,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 4,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final (i, e) in parts.indexed)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(width: 10, height: 10, color: shade(i)),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${e.key} ${(e.value * 100 / sum).round()} %',
-                            style: TextStyle(
-                              color: context.muted,
-                              fontSize: 12,
-                            ),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            account.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                        ],
-                      ),
+                        ),
+                        Amount(
+                          balance,
+                          currency: account.currency,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: balance < 0 ? context.expenseColor : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            clasica
+                                ? 'Tarjeta Clásica'
+                                : account.kind.isTransfer
+                                ? 'Transferencia'
+                                : account.kind.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: small,
+                          ),
+                        ),
+                        Text(
+                          account.currency != 'CUP'
+                              ? cup == null
+                                    ? 'Sin tasa'
+                                    : shown(context, '≈ ${money(cup, 'CUP')}')
+                              : percent && !hidden
+                              ? share > 0 && share < 0.005
+                                    ? '<1 %'
+                                    : '${(share * 100).round()} %'
+                              : '',
+                          style: small,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ProgressBar(hidden ? 0 : share, color),
                   ],
                 ),
-              ],
-            ),
-          ),
-          if (missing.isNotEmpty)
-            TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: context.warningColor,
-                padding: EdgeInsets.zero,
               ),
-              onPressed: () => push(context, const RatesScreen()),
-              icon: const Icon(AppIcons.triangleAlert, size: 18),
-              label: Text('Falta la tasa de ${missing.join(', ')}'),
-            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lo que se hace con una billetera cuando se está mirando solo esa.
+class _AccountActions extends StatelessWidget {
+  const _AccountActions(this.account);
+  final Account account;
+
+  @override
+  Widget build(BuildContext context) {
+    final several = context.read<Store>().accounts.length > 1;
+    Widget action(String label, VoidCallback? onTap) => Expanded(
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
+        onPressed: onTap,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, style: const TextStyle(fontSize: 13)),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      child: Row(
+        spacing: 8,
+        children: [
+          action('Movimientos', () => push(context, AccountScreen(account.id))),
+          action('Ajustar saldo', () => adjustMoney(context, account)),
+          action(
+            'Transferir',
+            several
+                ? () => openTxForm(
+                    context,
+                    type: TxType.transfer,
+                    accountId: account.id,
+                  )
+                : null,
+          ),
         ],
       ),
     );
@@ -450,13 +654,20 @@ class _Balance extends StatelessWidget {
 /// Ingresos y gastos del mes y lo que se puede gastar por día.
 /// Las cifras del mes. Cada una se explica al dejar el dedo encima.
 class _MonthFlow extends StatelessWidget {
-  const _MonthFlow();
+  const _MonthFlow({required this.ids, required this.unit});
+
+  /// Las billeteras que se están mirando; null, todas.
+  final Set<String>? ids;
+
+  /// Su moneda, si no es CUP.
+  final String? unit;
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
     final settings = store.settings;
-    final month = store.monthStats(store.now());
+    final month = store.monthStats(store.now(), currency: unit, accounts: ids);
+    final coin = unit ?? 'CUP';
     final daily = store.dailyAllowance;
     final left = daily.days == 1
         ? 'el día que falta'
@@ -483,7 +694,9 @@ class _MonthFlow extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Amount(
                 value,
-                sign: sign,
+                currency: unit,
+                // Un cero no lleva signo.
+                sign: value == 0 ? '' : sign,
                 style: TextStyle(
                   color: color,
                   fontSize: 16,
@@ -503,7 +716,7 @@ class _MonthFlow extends StatelessWidget {
           month.income,
           '+',
           context.incomeColor,
-          'Lo que te ha entrado este mes, en CUP.',
+          'Lo que te ha entrado este mes, en $coin.',
         ),
       if (settings.showExpense)
         cell(
@@ -511,9 +724,10 @@ class _MonthFlow extends StatelessWidget {
           month.expense,
           '−',
           context.expenseColor,
-          'Lo que has gastado este mes, en CUP.',
+          'Lo que has gastado este mes, en $coin.',
         ),
-      if (settings.showDaily)
+      // Lo de cada día sale de todo el dinero junto.
+      if (settings.showDaily && ids == null)
         cell(
           'Por día',
           // Sin céntimos: es una orientación, no dinero exacto.
@@ -534,32 +748,108 @@ class _MonthFlow extends StatelessWidget {
           padding: EdgeInsets.zero,
           // Cada cifra ocupa un tercio; si falta alguna, las otras se
           // centran.
-          child: LayoutBuilder(
-            builder: (context, box) => Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              // Dos solas se separan un poco más.
-              spacing: cells.length == 2 ? 48 : _gap,
-              children: [
-                for (final (i, cell) in cells.indexed)
-                  SizedBox(
-                    width: (box.maxWidth - 2 * _gap) / 3,
-                    child: DecoratedBox(
-                      // Una raya entre cifra y cifra.
-                      decoration: BoxDecoration(
-                        border: Border(
-                          left: i == 0
-                              ? BorderSide.none
-                              : BorderSide(color: context.line),
+          child: FadeThrough(
+            child: LayoutBuilder(
+              // Otra moneda u otras casillas: se funden, sin contar entre sí.
+              key: ValueKey((unit, cells.length)),
+              builder: (context, box) => Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                // Dos solas se separan un poco más.
+                spacing: cells.length == 2 ? 48 : _gap,
+                children: [
+                  for (final (i, cell) in cells.indexed)
+                    SizedBox(
+                      width: (box.maxWidth - 2 * _gap) / 3,
+                      child: DecoratedBox(
+                        // Una raya entre cifra y cifra.
+                        decoration: BoxDecoration(
+                          border: Border(
+                            left: i == 0
+                                ? BorderSide.none
+                                : BorderSide(color: context.line),
+                          ),
                         ),
+                        child: cell,
                       ),
-                      child: cell,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lo último que pasó en lo que se está mirando.
+class _Recent extends StatelessWidget {
+  const _Recent({
+    required this.filter,
+    required this.ids,
+    required this.onSeeAll,
+  });
+
+  final MoneyFilter filter;
+  final Set<String> ids;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final recent =
+        (filter.isAll
+                ? store.data.txs
+                : store.data.txs.where(
+                    (t) =>
+                        ids.contains(t.accountId) ||
+                        ids.contains(t.toAccountId),
+                  ))
+            .take(5)
+            .toList();
+    final listed = [for (final t in recent) t.id];
+
+    return _Panel(
+      title: filter.isAll ? 'Últimos movimientos' : 'Movimientos aquí',
+      actions: [if (store.data.txs.isNotEmpty) ('Ver todos', onSeeAll)],
+      children: [
+        Resize(
+          child: FadeThrough(
+            // La que se va no cuenta para el alto: así crece de una vez.
+            layoutBuilder: (current, previous) => Stack(
+              children: [
+                for (final old in previous)
+                  Positioned(top: 0, left: 0, right: 0, child: old),
+                ?current,
+              ],
+            ),
+            child: Column(
+              key: ValueKey(filter),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, t) in recent.indexed) ...[
+                  if (i > 0) const Divider(indent: 16, endIndent: 16),
+                  SelectableTx(t, showDate: true, scope: () => listed),
+                ],
+                if (recent.isEmpty && filter.isAll)
+                  const EmptyState(
+                    icon: AppIcons.receiptText,
+                    title: 'Aún no hay movimientos',
+                    message: 'Toca + para registrar tu primer gasto o ingreso.',
+                  ),
+                if (recent.isEmpty && !filter.isAll)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      'Sin movimientos aquí.',
+                      style: TextStyle(color: context.muted),
                     ),
                   ),
               ],
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -600,69 +890,4 @@ class _Panel extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _AccountRow extends StatelessWidget {
-  const _AccountRow(this.account, {this.nested = false});
-  final Account account;
-
-  /// Dentro de un grupo de transferencia.
-  final bool nested;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = context.watch<Store>();
-    final balance = store.balanceOf(account.id);
-    final foreign = account.currency != 'CUP';
-    final cup = store.convert(balance, account.currency, 'CUP');
-    final rate = store.rateOf(account.currency);
-    return InkWell(
-      onTap: () => push(context, AccountScreen(account.id)),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(nested ? 30 : 14, 10, 14, 10),
-        child: Row(
-          children: [
-            IconBubble(accountIcon(account.kind), size: nested ? 32 : 40),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    account.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  Text(
-                    !foreign
-                        ? account.kind.label
-                        : rate == null
-                        ? 'Sin tasa'
-                        : shown(
-                            context,
-                            '${money(balance, account.currency)} · '
-                            'a ${rateText(rate)}',
-                          ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: context.muted, fontSize: 12.5),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Amount(
-              cup ?? balance,
-              currency: cup == null ? account.currency : 'CUP',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: balance < 0 ? context.expenseColor : null,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

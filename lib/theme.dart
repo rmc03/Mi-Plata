@@ -20,6 +20,8 @@ class Tones {
     required this.tint,
     required this.outline,
     required this.well,
+    required this.cash,
+    required this.wire,
   });
 
   /// [accent] es la tinta de lo que se toca o está elegido.
@@ -30,6 +32,28 @@ class Tones {
 
   /// Fondo de lo seleccionado, contorno fuerte y hueco.
   final Color tint, outline, well;
+
+  /// El efectivo y la transferencia, para distinguirlos de un vistazo.
+  final Color cash, wire;
+}
+
+/// Esos dos colores, dentro del tema.
+class KindColors extends ThemeExtension<KindColors> {
+  const KindColors(this.cash, this.wire);
+
+  final Color cash, wire;
+
+  @override
+  KindColors copyWith({Color? cash, Color? wire}) =>
+      KindColors(cash ?? this.cash, wire ?? this.wire);
+
+  @override
+  KindColors lerp(KindColors? other, double t) => other == null
+      ? this
+      : KindColors(
+          Color.lerp(cash, other.cash, t)!,
+          Color.lerp(wire, other.wire, t)!,
+        );
 }
 
 /// Un color para toda la app, con su versión clara y oscura.
@@ -76,6 +100,8 @@ const palettes = [
       tint: Color(0xFF262723),
       outline: Color(0xFF55574F),
       well: Color(0xFF222320),
+      cash: Color(0xFFBDB886),
+      wire: Color(0xFF93B4BA),
     ),
     light: Tones(
       background: Color(0xFFF5F3EC),
@@ -90,6 +116,8 @@ const palettes = [
       tint: Color(0xFFEAE7DD),
       outline: Color(0xFFA9A69B),
       well: Color(0xFFECE9E0),
+      cash: Color(0xFF58531F),
+      wire: Color(0xFF294E56),
     ),
   ),
   // La azul negra de la pluma.
@@ -111,6 +139,8 @@ const palettes = [
       tint: Color(0xFF25272B),
       outline: Color(0xFF52555C),
       well: Color(0xFF212327),
+      cash: Color(0xFF95BCBB),
+      wire: Color(0xFFB6AACF),
     ),
     light: Tones(
       background: Color(0xFFF4F4F1),
@@ -125,6 +155,8 @@ const palettes = [
       tint: Color(0xFFE8E8E4),
       outline: Color(0xFFA5A7AB),
       well: Color(0xFFEAEAE6),
+      cash: Color(0xFF265153),
+      wire: Color(0xFF4C3B6A),
     ),
   ),
   // El carmelita de la hoja curada.
@@ -146,6 +178,8 @@ const palettes = [
       tint: Color(0xFF2A2723),
       outline: Color(0xFF59534B),
       well: Color(0xFF24211E),
+      cash: Color(0xFFB7B28C),
+      wire: Color(0xFFCA9C8D),
     ),
     light: Tones(
       background: Color(0xFFF4F0E9),
@@ -160,6 +194,8 @@ const palettes = [
       tint: Color(0xFFEAE4D9),
       outline: Color(0xFFACA296),
       well: Color(0xFFEBE5DB),
+      cash: Color(0xFF504C1F),
+      wire: Color(0xFF723829),
     ),
   ),
   // Negro sobre blanco: el color queda para el dinero.
@@ -181,6 +217,8 @@ const palettes = [
       tint: Color(0xFF282827),
       outline: Color(0xFF575756),
       well: Color(0xFF222221),
+      cash: Color(0xFFADBEA6),
+      wire: Color(0xFFAAB7CB),
     ),
     light: Tones(
       background: Color(0xFFF5F5F3),
@@ -195,6 +233,8 @@ const palettes = [
       tint: Color(0xFFE9E9E6),
       outline: Color(0xFFA3A3A0),
       well: Color(0xFFEBEBE8),
+      cash: Color(0xFF364931),
+      wire: Color(0xFF2F415F),
     ),
   ),
   // El óxido y el ámbar del tablón de MiPyUtil.
@@ -216,6 +256,8 @@ const palettes = [
       tint: Color(0xFF2C2822),
       outline: Color(0xFF55504A),
       well: Color(0xFF24211B),
+      cash: Color(0xFFB4BE92),
+      wire: Color(0xFF93BAB5),
     ),
     light: Tones(
       background: Color(0xFFF2EDE1),
@@ -230,6 +272,8 @@ const palettes = [
       tint: Color(0xFFE9E2D3),
       outline: Color(0xFFAFACA4),
       well: Color(0xFFEBE5D6),
+      cash: Color(0xFF444D22),
+      wire: Color(0xFF234D4B),
     ),
   ),
 ];
@@ -252,6 +296,11 @@ extension AppColors on BuildContext {
   Color get downColor =>
       isDark ? const Color(0xFF93ACD4) : const Color(0xFF22406F);
   Color get muted => colors.onSurfaceVariant;
+
+  Color get cashColor =>
+      Theme.of(this).extension<KindColors>()?.cash ?? colors.primary;
+  Color get wireColor =>
+      Theme.of(this).extension<KindColors>()?.wire ?? colors.primary;
 
   /// Color de los bordes y separadores.
   Color get line => colors.outlineVariant;
@@ -324,6 +373,7 @@ ThemeData buildTheme(Brightness brightness, [AppPalette? palette]) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
+    extensions: [KindColors(tones.cash, tones.wire)],
     // El fondo de cada página lo pinta [Paper], bajo la transición.
     scaffoldBackgroundColor: Colors.transparent,
     // Si no, las pastillas pintan un rectángulo que tapa el papel.

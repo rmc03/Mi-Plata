@@ -81,7 +81,9 @@ class _MovementsScreenState extends State<MovementsScreen> {
     return MenuButton<String>(
       tooltip: 'Filtrar por billetera',
       label: account?.name ?? 'Billetera',
-      icon: account == null ? AppIcons.listFilter : accountIcon(account.kind),
+      icon: account == null
+          ? AppIcons.listFilter
+          : accountIcon(account.kind, account.currency),
       active: account != null,
       selected: _accountId ?? '',
       onSelected: (id) => _change(() => _accountId = id.isEmpty ? null : id),
@@ -96,7 +98,7 @@ class _MovementsScreenState extends State<MovementsScreen> {
           MenuOption(
             a.id,
             a.name,
-            icon: accountIcon(a.kind),
+            icon: accountIcon(a.kind, a.currency),
             detail: shown(context, money(store.balanceOf(a.id), a.currency)),
           ),
       ],
