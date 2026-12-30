@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'data/cloud_sync.dart';
 import 'data/device.dart';
 import 'data/store.dart';
 import 'screens/install_guide.dart';
@@ -15,13 +16,22 @@ import 'util/app_icons.dart';
 import 'util/haptics.dart';
 
 class MiPlataApp extends StatelessWidget {
-  const MiPlataApp({super.key, required this.store});
+  const MiPlataApp({super.key, required this.store, this.cloud});
 
   final Store store;
 
+  /// Sin él se crea uno que solo habla con el servidor cuando se le pide.
+  final CloudSync? cloud;
+
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider.value(
-    value: store,
+  Widget build(BuildContext context) => MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: store),
+      if (cloud != null)
+        ChangeNotifierProvider<CloudSync>.value(value: cloud!)
+      else
+        ChangeNotifierProvider<CloudSync>(create: (_) => CloudSync(store)),
+    ],
     child: Consumer<Store>(
       builder: (context, store, _) {
         Haptics.enabled = store.settings.vibration;

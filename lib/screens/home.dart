@@ -29,6 +29,7 @@ import 'outlook.dart';
 import 'plan.dart';
 import 'rates.dart';
 import 'recurring.dart';
+import 'shared.dart';
 import 'tools.dart';
 import 'tx_form.dart';
 
@@ -668,11 +669,21 @@ class _AccountRow extends StatelessWidget {
                       spacing: 8,
                       children: [
                         Expanded(
-                          child: Text(
-                            account.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          child: Row(
+                            spacing: 6,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  account.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (account.shareId != null) const SharedMark(),
+                            ],
                           ),
                         ),
                         Amount(

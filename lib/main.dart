@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'data/cloud_sync.dart';
 import 'data/platform_storage.dart';
 import 'data/rates_sync.dart';
 import 'data/reminders.dart';
@@ -25,7 +26,9 @@ Future<void> main() async {
   });
   try {
     final store = await Store.open(await createStorage());
-    runApp(MiPlataApp(store: store));
+    final cloud = CloudSync(store);
+    runApp(MiPlataApp(store: store, cloud: cloud));
+    cloud.start();
     ReminderSync(store).start();
     RatesSync(store).start();
     UpdateSync(store).start();

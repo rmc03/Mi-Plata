@@ -19,6 +19,7 @@ import 'rates.dart';
 import 'recurring.dart';
 import 'reminders.dart';
 import 'settings.dart';
+import 'shared.dart';
 import 'tools.dart';
 import '../util/app_icons.dart';
 
@@ -101,6 +102,12 @@ class MoreScreen extends StatelessWidget {
             'Billeteras',
             'Efectivo, tarjetas y cuentas',
             () => const AccountsScreen(),
+          ),
+          item(
+            AppIcons.users,
+            'Compartir',
+            'Billeteras con tu pareja o amistades',
+            () => const SharedScreen(),
           ),
           item(
             AppIcons.shapes,

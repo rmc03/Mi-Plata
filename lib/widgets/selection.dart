@@ -94,7 +94,15 @@ class SelectionBar extends StatelessWidget {
     final store = context.read<Store>();
     final messenger = ScaffoldMessenger.of(context);
     final ids = selection.ids;
-    final txs = store.data.txs.where((t) => ids.contains(t.id)).toList();
+    final txs = store.data.txs
+        .where((t) => ids.contains(t.id) && !store.isLocked(t))
+        .toList();
+    if (txs.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Solo puede borrarlos quien los anotó')),
+      );
+      return;
+    }
     final what = txs.length == 1 ? '1 movimiento' : '${txs.length} movimientos';
     final ok = await confirm(
       context,

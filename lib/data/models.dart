@@ -69,7 +69,8 @@ enum TxType {
 }
 
 /// Origen de un movimiento generado por otra función de la app.
-enum TxRef { debt, debtPayment, adjustment }
+/// [move]: la mitad de una transferencia que se ve en una billetera compartida.
+enum TxRef { debt, debtPayment, adjustment, move }
 
 enum Frequency {
   daily('Cada día'),
@@ -126,7 +127,11 @@ class Account {
     required this.color,
     this.initial = 0,
     this.archived = false,
-  });
+    this.shareId,
+    this.guest = false,
+    this.code,
+    List<String>? people,
+  }) : people = people ?? [];
 
   factory Account.fromJson(Map<String, dynamic> j) => Account(
     id: j['id'] as String,
@@ -136,6 +141,10 @@ class Account {
     color: _int(j['color']),
     initial: _int(j['initial'] ?? 0),
     archived: j['archived'] as bool? ?? false,
+    shareId: j['shareId'] as String?,
+    guest: j['guest'] as bool? ?? false,
+    code: j['code'] as String?,
+    people: [...?(j['people'] as List?)?.cast<String>()],
   );
 
   final String id;
@@ -146,6 +155,13 @@ class Account {
   int initial;
   bool archived;
 
+  /// El número de la billetera en el servidor, si está compartida; [guest] si
+  /// es de otra persona, [code] el de invitación y [people] con quién.
+  String? shareId;
+  bool guest;
+  String? code;
+  List<String> people;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -154,6 +170,10 @@ class Account {
     'color': color,
     'initial': initial,
     'archived': archived,
+    'shareId': ?shareId,
+    if (guest) 'guest': true,
+    'code': ?code,
+    if (people.isNotEmpty) 'people': people,
   };
 }
 
@@ -213,6 +233,7 @@ class Tx {
     this.refId,
     this.recurringId,
     this.discount = 0,
+    this.author,
   });
 
   factory Tx.fromJson(Map<String, dynamic> j) => Tx(
@@ -234,6 +255,7 @@ class Tx {
     refId: j['refId'] as String?,
     recurringId: j['recurringId'] as String?,
     discount: _int(j['discount'] ?? 0),
+    author: j['author'] as String?,
   );
 
   final String id;
@@ -260,6 +282,9 @@ class Tx {
   /// verdad.
   int discount;
 
+  /// Quién lo anotó, si fue otra persona en una billetera compartida.
+  String? author;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type.name,
@@ -277,6 +302,55 @@ class Tx {
     'refId': ?refId,
     'recurringId': ?recurringId,
     if (discount > 0) 'discount': discount,
+    'author': ?author,
+  };
+}
+
+/// La sesión para compartir y hasta dónde se ha sincronizado.
+class Cloud {
+  Cloud({
+    required this.userId,
+    required this.name,
+    required this.email,
+    required this.refreshToken,
+    Map<String, int>? cursors,
+    Map<String, String>? sent,
+  }) : cursors = cursors ?? {},
+       sent = sent ?? {};
+
+  factory Cloud.fromJson(Map<String, dynamic> j) => Cloud(
+    userId: j['userId'] as String,
+    name: j['name'] as String,
+    email: j['email'] as String,
+    refreshToken: j['refreshToken'] as String?,
+    cursors: {
+      for (final e in (j['cursors'] as Map<String, dynamic>? ?? {}).entries)
+        e.key: _int(e.value),
+    },
+    sent: {...?(j['sent'] as Map<String, dynamic>?)?.cast<String, String>()},
+  );
+
+  final String userId;
+  final String name;
+  final String email;
+
+  /// Null cuando la sesión caducó y hay que volver a entrar.
+  String? refreshToken;
+
+  /// Por billetera, el último cambio recibido.
+  final Map<String, int> cursors;
+
+  /// La huella de cada cosa tal como está en el servidor, para saber qué
+  /// cambió aquí desde entonces.
+  final Map<String, String> sent;
+
+  Map<String, dynamic> toJson() => {
+    'userId': userId,
+    'name': name,
+    'email': email,
+    'refreshToken': ?refreshToken,
+    'cursors': cursors,
+    'sent': sent,
   };
 }
 
@@ -816,6 +890,7 @@ class AppData {
     List<Recurring>? recurring,
     Map<String, Rate>? rates,
     this.feed,
+    this.cloud,
     this.plan,
     List<PlanPart>? planParts,
     List<Wish>? wishes,
@@ -861,6 +936,9 @@ class AppData {
           e.key: Rate.fromJson(e.value as Map<String, dynamic>),
       },
       feed: RateFeed.tryFromJson(j['feed']),
+      cloud: j['cloud'] == null
+          ? null
+          : Cloud.fromJson(j['cloud'] as Map<String, dynamic>),
       plan: j['plan'] == null
           ? null
           : Plan.fromJson(j['plan'] as Map<String, dynamic>),
@@ -949,6 +1027,9 @@ class AppData {
   /// Lo último que se trajo de elTOQUE.
   RateFeed? feed;
 
+  /// Null si no se ha entrado en ninguna cuenta.
+  Cloud? cloud;
+
   /// El reparto en curso.
   Plan? plan;
 
@@ -972,5 +1053,6 @@ class AppData {
     'wishes': [for (final w in wishes) w.toJson()],
     'rates': {for (final e in rates.entries) e.key: e.value.toJson()},
     'feed': ?feed?.toJson(),
+    'cloud': ?cloud?.toJson(),
   };
 }

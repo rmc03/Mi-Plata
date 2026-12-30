@@ -398,6 +398,14 @@ class Store extends ChangeNotifier {
 
   // -------------------------------------------------------------- movimientos
 
+  /// Lo que anotó otra persona en una billetera compartida solo lo cambia ella.
+  bool isLocked(Tx t) =>
+      t.author != null && account(t.accountId)?.shareId != null;
+
+  /// Guarda los cambios que se hicieron directamente sobre [data] al
+  /// sincronizar.
+  Future<void> commitSync() => _commit();
+
   Future<void> saveTx(Tx tx) {
     data.txs.removeWhere((t) => t.id == tx.id);
     data.txs.add(tx);
@@ -408,7 +416,10 @@ class Store extends ChangeNotifier {
 
   /// Borra varios movimientos de una vez.
   Future<void> deleteTxs(List<Tx> txs) {
-    final ids = {for (final t in txs) t.id};
+    final ids = {
+      for (final t in txs)
+        if (!isLocked(t)) t.id,
+    };
     data.txs.removeWhere((t) => ids.contains(t.id));
     for (final d in data.debts) {
       d.payments.removeWhere((p) => ids.contains(p.txId));
@@ -451,6 +462,8 @@ class Store extends ChangeNotifier {
   /// Borra la billetera si nunca se usó; si tiene historial la archiva, lo que
   /// solo se permite con saldo en cero. Devuelve false si no se pudo.
   Future<bool> removeAccount(String id) async {
+    // Primero hay que dejar de compartirla.
+    if (account(id)?.shareId != null) return false;
     if (accountHasHistory(id)) {
       if (balanceOf(id) != 0) return false;
       account(id)!.archived = true;
@@ -776,6 +789,8 @@ class Store extends ChangeNotifier {
     json['settings'] = data.settings.toJson()
       ..remove('pinHash')
       ..remove('pinSalt');
+    // La sesión no va en el respaldo.
+    json.remove('cloud');
     return const JsonEncoder.withIndent(' ').convert(json);
   }
 
@@ -796,6 +811,10 @@ class Store extends ChangeNotifier {
     backup.settings.pinHash = data.settings.pinHash;
     backup.settings.pinSalt = data.settings.pinSalt;
     backup.settings.onboarded = true;
+    // La sesión sigue; lo compartido se vuelve a comparar desde el principio.
+    backup.cloud = data.cloud;
+    backup.cloud?.cursors.clear();
+    backup.cloud?.sent.clear();
     if (backup.categories.isEmpty) {
       backup.categories.addAll(defaultCategories());
     }

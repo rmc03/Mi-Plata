@@ -1,7 +1,8 @@
 # Mi Plata
 
 Aplicación de finanzas personales hecha en Flutter, pensada para Cuba.
-Funciona sin internet y los datos se quedan en el teléfono.
+Funciona sin internet y los datos se quedan en el teléfono, salvo lo de las
+billeteras que decidas compartir.
 
 ## Qué hace
 
@@ -14,6 +15,9 @@ Funciona sin internet y los datos se quedan en el teléfono.
   baja con la app minimizada. Si sin VPN no llega al servidor, usa una copia
   que GitHub guarda cada hora.
 - **Billeteras:** efectivo, tarjetas, cuentas y billeteras digitales.
+- **Compartir:** con una cuenta (opcional) se comparte una billetera con un
+  código. Todos ven el saldo y anotan; cada quien cambia solo lo suyo. Sin
+  conexión se anota igual y sube después.
 - **Movimientos:** gastos, ingresos, transferencias y cambios de moneda, con
   comisiones.
 - **Descuentos:** al pagar por transferencia pregunta si tuvo descuento y anota
@@ -98,6 +102,7 @@ flutter run
 | `lib/util` | Formato de números y fechas |
 | `test` | Pruebas de la lógica y de la interfaz |
 | `worker` | El Cloudflare Worker de las tasas |
+| `nhost` | El servidor de las billeteras compartidas |
 
 La tipografía es Figtree (licencia OFL, ver `assets/fonts/OFL.txt`) y los iconos son de
 Hugeicons (licencia MIT, ver `assets/fonts/LICENSE-Hugeicons.txt`); para añadir

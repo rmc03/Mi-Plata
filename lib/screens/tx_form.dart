@@ -26,6 +26,10 @@ Future<void> openTxForm(
   int? amount,
   String note = '',
 }) {
+  // Lo de otra persona se puede ver, no cambiar.
+  if (tx != null && context.read<Store>().isLocked(tx)) {
+    return showSheet<void>(context, _TheirSheet(tx));
+  }
   // Los préstamos y ajustes no se editan: solo se pueden borrar.
   if (tx != null && (tx.type == TxType.moneyIn || tx.type == TxType.moneyOut)) {
     return showSheet<void>(context, _NeutralSheet(tx));
@@ -88,6 +92,25 @@ class _NeutralSheet extends StatelessWidget {
         },
         icon: const Icon(AppIcons.trash2),
         label: const Text('Eliminar movimiento'),
+      ),
+    ],
+  );
+}
+
+class _TheirSheet extends StatelessWidget {
+  const _TheirSheet(this.tx);
+  final Tx tx;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SheetTitle('Detalle'),
+      TxTile(tx, showDate: true),
+      const SizedBox(height: 8),
+      Text(
+        'Lo anotó ${tx.author}. Solo ${tx.author} puede cambiarlo o borrarlo.',
+        style: TextStyle(color: context.muted),
       ),
     ],
   );

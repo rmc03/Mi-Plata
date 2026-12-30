@@ -291,6 +291,15 @@ class _MovementsScreenState extends State<MovementsScreen> {
                         padding: const EdgeInsets.only(right: 24),
                         child: const Icon(AppIcons.trash2, color: Colors.white),
                       ),
+                      confirmDismiss: (_) async {
+                        if (!context.read<Store>().isLocked(t)) return true;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Solo ${t.author} puede borrarlo'),
+                          ),
+                        );
+                        return false;
+                      },
                       onDismissed: (_) => deleteWithUndo(context, t),
                       // Sin relleno: un renglón por movimiento, sobre el papel.
                       child: Material(

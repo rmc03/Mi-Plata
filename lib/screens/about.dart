@@ -56,7 +56,8 @@ class AboutScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 'El control de tu dinero, pensado para Cuba. Funciona sin internet '
-                'y sin anuncios: tus datos no salen de tu dispositivo.',
+                'y sin anuncios: tus datos solo salen del teléfono si compartes una '
+                'billetera.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: context.muted),
               ),

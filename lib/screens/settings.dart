@@ -198,8 +198,8 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'Funciona sin internet y sin anuncios. Tus datos no salen de tu '
-            'dispositivo.',
+            'Funciona sin internet y sin anuncios. Tus datos solo salen del '
+            'teléfono si compartes una billetera.',
             textAlign: TextAlign.center,
             style: TextStyle(color: context.muted, fontSize: 12.5),
           ),

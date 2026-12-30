@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/money_selector.dart' show currencyColor;
 import '../widgets/ledger.dart';
 import 'home.dart';
+import 'shared.dart';
 import 'tools.dart';
 import 'tx_form.dart';
 import '../util/app_icons.dart';
@@ -146,9 +147,17 @@ class _AccountLine extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                account.name,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              Row(
+                spacing: 6,
+                children: [
+                  Flexible(
+                    child: Text(
+                      account.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (account.shareId != null) const SharedMark(),
+                ],
               ),
               Text(
                 '${account.kind.label} · ${account.currency}',
@@ -201,6 +210,14 @@ class _AccountScreenState extends State<AccountScreen> {
         title: Text(a.name),
         actions: [
           IconButton(
+            tooltip: 'Compartir',
+            icon: Icon(
+              AppIcons.users,
+              color: a.shareId == null ? null : context.colors.primary,
+            ),
+            onPressed: () => openSharing(context, a),
+          ),
+          IconButton(
             tooltip: 'Editar billetera',
             icon: const Icon(AppIcons.pencil),
             onPressed: () => editAccount(context, a),
@@ -211,6 +228,7 @@ class _AccountScreenState extends State<AccountScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           _balance(context, store, a),
+          if (a.shareId != null) SharedWith(a),
           const SizedBox(height: 14),
           Row(
             spacing: 8,
@@ -548,6 +566,10 @@ class _AccountFormState extends State<_AccountForm> {
         kind: _kind,
         color: _color,
         initial: initial,
+        archived: widget.account?.archived ?? false,
+        shareId: widget.account?.shareId,
+        code: widget.account?.code,
+        people: widget.account?.people,
       ),
     );
   }
@@ -556,6 +578,22 @@ class _AccountFormState extends State<_AccountForm> {
     final store = context.read<Store>();
     final a = widget.account!;
     final navigator = Navigator.of(context);
+    if (a.shareId != null) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Está compartida'),
+          content: const Text('Deja de compartirla antes de eliminarla.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Entendido'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     final ok = await confirm(
       context,
       'Eliminar ${a.name}',
@@ -587,9 +625,25 @@ class _AccountFormState extends State<_AccountForm> {
 
   @override
   Widget build(BuildContext context) {
+    // La de otra persona la cambia ella.
+    if (widget.account?.guest ?? false) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          SheetTitle(widget.account!.name),
+          Text(
+            'Esta billetera te la compartieron: su nombre y su dinero inicial '
+            'los cambia quien la creó.',
+            style: TextStyle(color: context.muted),
+          ),
+        ],
+      );
+    }
     final used =
         widget.account != null &&
-        context.read<Store>().accountHasHistory(widget.account!.id);
+        (widget.account!.shareId != null ||
+            context.read<Store>().accountHasHistory(widget.account!.id));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,

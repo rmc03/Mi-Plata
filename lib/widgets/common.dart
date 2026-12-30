@@ -362,18 +362,23 @@ class TxTile extends StatelessWidget {
       case TxType.moneyIn || TxType.moneyOut:
         final incoming = tx.type == TxType.moneyIn;
         title = switch (tx.ref) {
+          TxRef.move => incoming ? 'Dinero que entró' : 'Dinero que salió',
           TxRef.adjustment => 'Ajuste de dinero',
           TxRef.debtPayment => incoming ? 'Cobro de deuda' : 'Pago de deuda',
           _ => incoming ? 'Préstamo recibido' : 'Préstamo entregado',
         };
-        icon = tx.ref == TxRef.adjustment
-            ? AppIcons.slidersHorizontal
-            : AppIcons.handshake;
+        icon = switch (tx.ref) {
+          TxRef.adjustment => AppIcons.slidersHorizontal,
+          TxRef.move => AppIcons.arrowLeftRight,
+          _ => AppIcons.handshake,
+        };
         sign = incoming ? '+' : '−';
     }
 
     final details = [
       subtitle,
+      // En una compartida interesa primero quién fue.
+      ?tx.author,
       if (tx.note.isNotEmpty && tx.ref != TxRef.adjustment) tx.note,
       if (showDate) shortDate(tx.date),
     ].where((s) => s.isNotEmpty).join(' · ');
