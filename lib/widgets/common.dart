@@ -648,10 +648,6 @@ class _AmountDialogState extends State<_AmountDialog> {
                   decoration: InputDecoration(
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
-                    hintText: '0',
-                    hintStyle: TextStyle(
-                      color: context.muted.withValues(alpha: 0.45),
-                    ),
                     border: none,
                     enabledBorder: none,
                     focusedBorder: none,

@@ -26,7 +26,9 @@ class Currency {
     Currency('EUR', 'Euro'),
     // En la calle no se cambia igual que el dólar en efectivo.
     Currency('Zelle', 'Dólar por Zelle'),
+    Currency('Bizum', 'Euro por Bizum'),
     Currency('Clásica', 'Tarjeta Clásica'),
+    Currency('MLC', 'Moneda libremente convertible'),
     Currency('USDT', 'Tether (cripto)'),
     Currency('CAD', 'Dólar canadiense'),
     Currency('MXN', 'Peso mexicano'),

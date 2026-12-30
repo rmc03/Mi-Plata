@@ -537,6 +537,8 @@ class _TxFormScreenState extends State<TxFormScreen> {
         hintText: hint,
         hintStyle: TextStyle(color: context.muted, fontWeight: FontWeight.w500),
         suffixText: suffix == null ? null : ' $suffix',
+        // Si no, la moneda solo sale al tocar el campo.
+        floatingLabelBehavior: FloatingLabelBehavior.always,
         filled: false,
         isDense: true,
         border: InputBorder.none,
@@ -675,6 +677,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
                             hintText: '0',
                             hintStyle: TextStyle(color: context.muted),
                             suffixText: currency,
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
                             suffixStyle: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,

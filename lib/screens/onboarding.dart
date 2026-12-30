@@ -64,6 +64,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _Wallet('Efectivo EUR', 'EUR', AccountKind.cash, palette[5]),
     _Wallet('Zelle', 'Zelle', AccountKind.wallet, palette[3]),
     _Wallet('USDT', 'USDT', AccountKind.wallet, palette[4]),
+    _Wallet('Bizum', 'Bizum', AccountKind.wallet, palette[5]),
+    _Wallet('Tarjeta MLC', 'MLC', AccountKind.card, palette[6]),
   ];
 
   @override
