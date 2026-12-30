@@ -8,6 +8,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../util/icons.dart';
+import '../widgets/cheque.dart';
 import '../widgets/common.dart';
 import '../widgets/discount.dart';
 import 'categories.dart';
@@ -157,6 +158,42 @@ class _TxFormScreenState extends State<TxFormScreen> {
   var _rateEdited = false;
   var _triedToSave = false;
 
+  /// La billetera sin dinero que se pasó de origen a destino.
+  String? _flipped;
+
+  @override
+  void initState() {
+    super.initState();
+    _aimTransfer();
+  }
+
+  /// De una billetera sin dinero no se puede pasar nada: en una transferencia
+  /// nueva es a la que llega, y sale de la que más tiene.
+  void _aimTransfer() {
+    if (widget.tx != null) return;
+    if (!_isTransfer) {
+      if (_flipped != null && _toId == _flipped) {
+        _accountId = _flipped;
+        _toId = null;
+      }
+      _flipped = null;
+      return;
+    }
+    final from = _from;
+    if (from == null || _toId != null || _store.balanceOf(from.id) > 0) return;
+    final funded = [
+      for (final a in _store.accounts)
+        if (a.id != from.id && _store.balanceOf(a.id) > 0) a,
+    ]..sort((a, b) => _store.balanceOf(b.id) - _store.balanceOf(a.id));
+    // Mejor de su misma moneda, para no hacer un cambio sin querer.
+    final source =
+        funded.where((a) => a.currency == from.currency).firstOrNull ??
+        funded.firstOrNull;
+    if (source == null) return;
+    _flipped = _toId = from.id;
+    _accountId = source.id;
+  }
+
   /// La última billetera usada, o la primera.
   String? _defaultAccount() {
     final accounts = _store.accounts;
@@ -277,9 +314,27 @@ class _TxFormScreenState extends State<TxFormScreen> {
     );
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    // Anotar a mano un pago fijo no debe dejarlo pendiente ni duplicarlo.
+    final pending = widget.tx == null ? _store.pendingFor(tx) : null;
+    Recurring? fixed;
+    if (pending != null) {
+      FocusScope.of(context).unfocus();
+      final same = await showDialog<bool>(
+        context: context,
+        builder: (_) => _SameAsFixed(pending, _store.now()),
+      );
+      // Cerrado sin contestar: no se anota nada todavía.
+      if (same == null || !mounted) return;
+      if (same) {
+        fixed = pending;
+        tx.recurringId = pending.id;
+      }
+    }
     navigator.pop();
     // El movimiento ya cuenta en los totales antes de terminar de guardarse.
     final saving = _store.saveTx(tx);
+    // Ya está anotado: solo pasa a la próxima fecha.
+    if (fixed != null) _store.skipRecurring(fixed);
     Haptics.play(_overBudget(tx) ? Haptic.warning : Haptic.success);
     // Un cobro nuevo se puede repartir desde el aviso, sin preguntar nada.
     if (widget.tx == null) {
@@ -643,6 +698,7 @@ class _TxFormScreenState extends State<TxFormScreen> {
                       setState(() {
                         _type = type;
                         _categoryId = null;
+                        _aimTransfer();
                       });
                     },
                   ),
@@ -815,6 +871,57 @@ class _TxFormScreenState extends State<TxFormScreen> {
     if (fee > 0) return 'Comisión: ${money(fee, from.currency)}';
     if (fee < 0) return 'Ganancia: ${money(-fee, from.currency)}';
     return 'Cámbialo si cobran comisión';
+  }
+}
+
+/// ¿Lo que se va a guardar es ese pago fijo?
+class _SameAsFixed extends StatelessWidget {
+  const _SameAsFixed(this.item, this.now);
+
+  final Recurring item;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = item.isIncome ? 'cobro' : 'pago';
+    return ChequeDialog(
+      label: '$kind fijo',
+      stamp: item.name,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Text(
+            '¿Es el $kind de ${item.name}?',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          Text(
+            'Fecha: ${dayLabel(item.nextDate, now).toLowerCase()}. Si es ese, '
+            'queda hecho y pasa al próximo.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.muted, fontSize: 13.5),
+          ),
+        ],
+      ),
+      actions: Row(
+        spacing: 10,
+        children: [
+          Expanded(
+            child: TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('No, es otro'),
+            ),
+          ),
+          Expanded(
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sí, es ese'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

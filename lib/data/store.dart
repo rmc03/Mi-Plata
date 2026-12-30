@@ -378,6 +378,24 @@ class Store extends ChangeNotifier {
     return sortedRecurring.where((r) => r.nextDate.isBefore(limit)).toList();
   }
 
+  /// El pago o cobro fijo que parece ser este movimiento anotado a mano: la
+  /// misma billetera y categoría, y ya toca o falta poco.
+  Recurring? pendingFor(Tx tx) {
+    if (tx.type != TxType.expense && tx.type != TxType.income) return null;
+    for (final r in sortedRecurring) {
+      // Lo casi diario no se adelanta: el de mañana es otro.
+      final early = r.isFrequent ? 0 : 3;
+      final limit = DateTime(tx.date.year, tx.date.month, tx.date.day + early);
+      if (r.isIncome == (tx.type == TxType.income) &&
+          r.accountId == tx.accountId &&
+          r.categoryId == tx.categoryId &&
+          !dayOf(r.nextDate).isAfter(limit)) {
+        return r;
+      }
+    }
+    return null;
+  }
+
   // -------------------------------------------------------------- movimientos
 
   Future<void> saveTx(Tx tx) {

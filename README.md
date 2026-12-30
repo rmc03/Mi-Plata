@@ -5,7 +5,7 @@ Funciona sin internet y los datos se quedan en el teléfono.
 
 ## Qué hace
 
-- **Varias monedas:** CUP, saldo móvil, USD, EUR, Zelle, Clásica, USDT, CAD y
+- **Varias monedas:** CUP, saldo móvil, USD, EUR, Zelle, Bizum, Clásica, MLC, USDT, CAD y
   MXN, con la tasa que tú pongas. Cada movimiento guarda la tasa de su día.
 - **Tasas de elTOQUE:** con internet trae las del mercado informal, dice cuánto
   subieron o bajaron desde ayer y las pone solas (se puede apagar). Sin internet

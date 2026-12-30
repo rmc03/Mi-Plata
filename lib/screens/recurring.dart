@@ -118,7 +118,7 @@ class RecurringScreen extends StatelessWidget {
                             style: OutlinedButton.styleFrom(
                               foregroundColor: context.muted,
                             ),
-                            onPressed: () => store.skipRecurring(r),
+                            onPressed: () => _skip(context, r),
                             child: const FittedBox(child: Text('Saltar')),
                           ),
                         ),
@@ -140,6 +140,28 @@ class RecurringScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pasa a la próxima fecha sin anotar nada, y deja deshacerlo.
+void _skip(BuildContext context, Recurring r) {
+  final store = context.read<Store>();
+  final before = r.nextDate;
+  store.skipRecurring(r);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('${r.name}: saltado sin anotar'),
+        persist: false,
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () {
+            r.nextDate = before;
+            store.saveRecurring(r);
+          },
+        ),
+      ),
+    );
 }
 
 /// Anota el pago o el cobro. Si el pago sale por transferencia, antes pregunta

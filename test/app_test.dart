@@ -997,7 +997,7 @@ void main() {
     await tap(tester, find.text('Acerca de'));
     expect(find.text('rmc03'), findsOneWidget);
     expect(find.text('github.com/rmc03'), findsOneWidget);
-    expect(find.text('Versión 1.0.12'), findsOneWidget);
+    expect(find.text('Versión 1.0.13'), findsOneWidget);
     expect(find.text('Buscar actualizaciones'), findsOneWidget);
 
     // La otra app del autor, con sus tres contactos.
@@ -1603,6 +1603,8 @@ void main() {
     await tap(tester, find.text('Tarjeta CUP'));
     await tap(tester, find.text('10 %'));
     await tap(tester, find.text('Guardar 324 CUP'));
+    // Los datos de ejemplo tienen un pago fijo parecido: este es aparte.
+    await tap(tester, find.text('No, es otro'));
 
     Tx saved() => store.data.txs.firstWhere((t) => t.discount > 0);
     expect(saved().amount, 32400);
@@ -1632,6 +1634,83 @@ void main() {
     await tap(tester, find.text('Guardar gasto'));
     expect(store.data.txs.where((t) => t.discount > 0), isEmpty);
     expect(store.balanceOf('card'), before - 36000);
+  });
+
+  /// Una billetera con dinero, otra en cero y un pago fijo que toca hoy.
+  Future<Store> twoWallets() async {
+    final s = emptyStore();
+    await s.updateSettings((v) => v.onboarded = true);
+    await s.saveAccount(account('a', 'Con dinero', 'CUP', initial: 500000));
+    await s.saveAccount(account('b', 'En cero', 'CUP'));
+    await s.saveRecurring(
+      Recurring(
+        id: 'r',
+        name: 'La luz',
+        isIncome: false,
+        amount: 10000,
+        accountId: 'a',
+        categoryId: 'power',
+        frequency: Frequency.monthly,
+        nextDate: dayOf(today),
+      ),
+    );
+    return s;
+  }
+
+  testWidgets('a la billetera en cero se le puede pasar dinero', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = await twoWallets();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.text('En cero'));
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Transferir'));
+    await tester.enterText(find.byKey(const Key('amount')), '100');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Guardar transferencia'));
+
+    expect(store.balanceOf('a'), 490000);
+    expect(store.balanceOf('b'), 10000);
+  });
+
+  for (final same in [true, false]) {
+    testWidgets('anotar a mano un pago fijo: ¿es ese? $same', (tester) async {
+      usePhone(tester);
+      final store = await twoWallets();
+      await tester.pumpWidget(MiPlataApp(store: store));
+      await tester.pumpAndSettle();
+
+      await tap(tester, add);
+      await tester.enterText(find.byKey(const Key('amount')), '100');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Categoría'));
+      await tap(tester, find.text(store.category('power')!.name));
+      await tap(tester, find.text('Guardar gasto'));
+      expect(find.text('¿Es el pago de La luz?'), findsOneWidget);
+      await tap(tester, find.text(same ? 'Sí, es ese' : 'No, es otro'));
+
+      expect(store.data.txs.single.recurringId, same ? 'r' : null);
+      expect(
+        store.data.recurring.single.nextDate,
+        same ? DateTime(2027, 1, 23) : dayOf(today),
+      );
+    });
+  }
+
+  testWidgets('saltar un pago fijo se puede deshacer', (tester) async {
+    usePhone(tester);
+    final store = await twoWallets();
+    await tester.pumpWidget(MiPlataApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.textContaining('Pendiente: La luz'));
+    await tap(tester, find.text('Saltar'));
+    expect(store.data.recurring.single.nextDate, DateTime(2027, 1, 23));
+    await tap(tester, find.text('Deshacer'));
+    expect(store.data.recurring.single.nextDate, dayOf(today));
+    expect(store.data.txs, isEmpty);
   });
 }
 
